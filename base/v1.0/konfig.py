@@ -26,7 +26,7 @@ import secrets
 import threading
 from pathlib import Path
 
-VERSION = "1.4.1"
+VERSION = "1.4.2"
 API_VERSION = 1
 
 # Samspel med SNOWMAN Snowdeep (pc/). Endrar du casteren, skal kompatibilitetstesten (test/test_base.py,
@@ -50,7 +50,7 @@ DEFAULT = {
     "ddns": {"url": "", "intervall_min": 10},   # oppdaterings-URL for dynamisk DNS (t.d. DuckDNS)
 }
 ROLLER = ("ntrip", "kontor")
-MIN_PASSORD = 8
+MIN_PASSORD = 5
 
 MOUNT_DEFAULT = {
     "namn": "",

@@ -279,7 +279,7 @@ def cmd_mountpoint(a, cfg):
 def ask_pw():
     if not sys.stdin or not sys.stdin.isatty():
         sys.exit("Oppgi passordet med --passord (eller køyr kommandoen i eit vindauge, så blir du spurd).")
-    p1 = getpass.getpass("Nytt passord (minst 8 teikn, blir ikkje vist): ")
+    p1 = getpass.getpass("Nytt passord (minst 5 teikn, blir ikkje vist): ")
     valid_pw(p1)
     if getpass.getpass("Skriv passordet ein gong til: ") != p1:
         sys.exit("Passorda var ikkje like. Ingenting er endra.")

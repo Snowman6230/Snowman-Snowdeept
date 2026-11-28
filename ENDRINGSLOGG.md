@@ -9,6 +9,15 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-11-28
 
+### SNOWMAN Base v1.4.2 – passord på minst 5 teikn
+- **Bakgrunn (eigaren):** «Når eg skal legge inn nye brukarar så treng eg ikkje meir enn 5 teikn langt passord.»
+- **Endra:** minstelengda på passord er 5 teikn (før 8) for alle brukarar: på oppsettsida, i første oppsett og på
+  kommandolinja.
+- **Avgjerd:** 5 teikn er nok fordi sperra står fast. Etter 10 feil frå same adresse blir ho sperra i 10 min, så ein som
+  prøver å gjette, får berre om lag 60 forsøk i timen. Port 8780 (oppsettsida) er aldri open mot internett. Lengre
+  passord for administrator er framleis lurt.
+- **Testar:** Base-testane OK (4 teikn blir avvist, 5 teikn blir godteke).
+
 ### SNOWMAN Base v1.4.1 – DDNS-adresse med mellomrom, og token blir aldri vist
 - **Bakgrunn (oppsett av DuckDNS på Pi-en):** token vart limt inn med eit mellomrom framfor seg. Oppdateringa feila
   med «URL can't contain control characters», og feilmeldinga på sida viste heile tokenen.

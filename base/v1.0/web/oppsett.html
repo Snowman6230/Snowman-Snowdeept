@@ -66,12 +66,12 @@ input,select,textarea{width:100%}
   <h2>Lag administrator</h2>
   <p class="dim">SNOWMAN Base har ingen administrator enno. Vel brukarnamn og passord for oppsettsida. Skriv dei ned – dei blir ikkje viste att.</p>
   <label>Brukarnamn (administrator)</label><input id="sUser" autocomplete="username" autocapitalize="off" placeholder="t.d. hans">
-  <label>Passord (minst 8 teikn)</label><input id="sPw" type="password" autocomplete="new-password">
+  <label>Passord (minst 5 teikn)</label><input id="sPw" type="password" autocomplete="new-password">
   <label>Same passord ein gong til</label><input id="sPw2" type="password" autocomplete="new-password">
   <h2 style="margin-top:16px">Maskinene (NTRIP)</h2>
   <p class="dim small">Brukarnamnet og passordet tråkkemaskinene skriv i SNOWMAN Snowdeep under NTRIP. Kan òg lagast seinare under «Brukarar». Finst det alt ein NTRIP-brukar, blir han verande.</p>
   <label>Brukarnamn (maskinene)</label><input id="sNUser" autocapitalize="off" placeholder="t.d. pb600">
-  <label>Passord (minst 8 teikn)</label><input id="sNPw" type="password" autocomplete="new-password">
+  <label>Passord (minst 5 teikn)</label><input id="sNPw" type="password" autocomplete="new-password">
   <div class="row"><button class="pri" id="setupBtn">Lag og logg inn</button><span id="setupMsg" class="msg"></span></div>
   <p id="setupRemote" class="dim small hidden">Administrator kan berre lagast frå det lokale nettet. Opne sida frå ein PC på anlegget, eller køyr <code>brukar legg-til NAMN --rolle kontor</code> på maskina Base køyrer på.</p>
 </section>
@@ -134,7 +134,7 @@ input,select,textarea{width:100%}
     <section class="card"><h2 id="uTitle">Ny brukar</h2>
       <div class="grid">
         <div><label>Brukarnamn</label><input id="uName" autocapitalize="off" maxlength="32"></div>
-        <div><label>Passord (minst 8 teikn)</label><input id="uPw" type="password" autocomplete="new-password" placeholder=""></div>
+        <div><label>Passord (minst 5 teikn)</label><input id="uPw" type="password" autocomplete="new-password" placeholder=""></div>
         <div><label>Same passord ein gong til</label><input id="uPw2" type="password" autocomplete="new-password"></div>
       </div>
       <div class="row"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="uNtrip" style="width:auto" checked> ntrip (maskin)</label>

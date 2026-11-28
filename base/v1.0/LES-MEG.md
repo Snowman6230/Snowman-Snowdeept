@@ -286,7 +286,8 @@ cd base/v1.0 && python -m unittest discover -s test -v
 - Opne berre port **2101** mot internett, aldri 8780 (statusside og oppsett). Bruk Tailscale eller VPN for oppsettet utanfrå.
 - Tilrådd oppsett: Base åleine på ein **Raspberry Pi ved antenna** (Pi 4 eller 5) med eit minnekort for kontinuerleg
   skriving (t.d. SanDisk High Endurance) eller SSD, og UPS. Ikkje på ein PC som blir brukt til anna.
-- Bruk sterke passord (minst 8 teikn). Etter 10 feil passord frå same IP-adresse blir adressa sperra i 10 minutt
+- Passord må ha minst 5 teikn (avgjerd 28.11.2026). Bruk gjerne lengre for administrator. Etter 10 feil passord frå
+  same IP-adresse blir adressa sperra i 10 minutt
   (`vern` i `data/base.json`). Maks 20 samtidige tilkoplingar per adresse og 200 i alt.
 - NTRIP sender brukarnamn og passord ukryptert (som alle NTRIP 1/2-castarar, også TH og CPOS). Bruk difor ein eigen
   NTRIP-brukar for maskinene, ikkje same passord som administratoren.

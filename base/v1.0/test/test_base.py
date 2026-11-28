@@ -554,8 +554,10 @@ class TestInnlogging(BaseCase):
             PCN.open_stream("127.0.0.1", self.port, "FJELL", "admin", "kontor-passord-1", "1", "t")
 
     def test_brukarar_på_kontorsida(self):
-        c, d = self.call("/api/v1/brukar", {"namn": "pb2", "passord": "kort"}, self.kkey)
+        c, d = self.call("/api/v1/brukar", {"namn": "pb2", "passord": "kort"}, self.kkey)   # 4 teikn: for kort
         self.assertEqual(c, 400)
+        c, d = self.call("/api/v1/brukar", {"namn": "pb5", "passord": "pb555", "roller": ["ntrip"]}, self.kkey)
+        self.assertEqual(c, 200, d)                                                             # 5 teikn: greitt
         c, d = self.call("/api/v1/brukar", {"namn": "pb2", "passord": "pb2-passord", "roller": ["ntrip"]}, self.kkey)
         self.assertEqual(c, 200, d)
         st = PCN.open_stream("127.0.0.1", self.port, "FJELL", "pb2", "pb2-passord", "1", "t")
