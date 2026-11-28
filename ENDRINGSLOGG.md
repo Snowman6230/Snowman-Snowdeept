@@ -7,6 +7,24 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ---
 
+## 2026-11-28
+
+### SNOWMAN Snowdeep v1.6.156 – betre melding og ingen sjølvsperre ved feil NTRIP-passord
+- **Bakgrunn (test mot SNOWMAN Base):** med feil brukarnamn/passord prøvde SNOWMAN på nytt kvart 10. sekund. Etter
+  10 feil sperra Base adressa i 10 min og lukka sambandet utan svar – og SNOWMAN viste berre «Casteren svarte ikkje
+  på førespurnaden», som såg ut som at casteren var nede. Eigaren bad om eit betre hint.
+- **Retta:** tomt svar frå casteren (ved tilkopling og HENT MOUNTPOINTS) seier no at casteren kan ha sperra maskina
+  etter fleire feil innloggingar (SNOWMAN Base: 10 min), og kva ein gjer: rett brukarnamn/passord, lagre, vent –
+  eller start casteren på nytt.
+- **Endra:** etter feil passord (401) ventar SNOWMAN 90 s før neste forsøk (før 10 s). Då blir det høgst 7 forsøk på
+  10 min, så SNOWMAN sperrar seg ikkje ute sjølv. Ventinga sluttar med ein gong NTRIP-innstillingane blir endra, så
+  LAGRE / KOPLE TIL med rett passord koplar til med det same.
+- **Avgjerd:** Base skal framleis lukke utan svar når ei adresse er sperra (gir ingenting til den som gjettar passord).
+  Forklaringa høyrer heime i klienten.
+- **Testar:** Base-testane (44) OK, testkontorkopling ALT OK. Ende-til-ende med simulert GNSS mot lokal Base: feil
+  passord gav 2 avviste forsøk på 150 s og inga sperre; rett passord lagra → tilkopla etter 1,5 s. Med 11 feil frå
+  same adresse (som før) blir maskina sperra, og meldinga viser hintet.
+
 ## 2026-11-24
 
 ### SNOWMAN Snowdeep v1.6.155 – dempa bakgrunnskart med høgdekurver og hindringar i rapporten

@@ -159,6 +159,12 @@ class Stream:
             pass
 
 
+# Ein caster som har sperra ei adresse (t.d. SNOWMAN Base etter 10 feil innloggingar) lukkar sambandet utan svar,
+# med vilje. Difor seier tomt svar ofte «feil passord for ei stund sidan», ikkje «casteren er nede».
+SPERRE_HINT = ("Har det vore fleire feil innloggingar frå denne maskina, kan casteren ha sperra ho ei stund "
+               "(SNOWMAN Base: 10 min). Rett brukarnamn/passord, lagre, og vent – eller start casteren på nytt.")
+
+
 def _open(host, port, mp, user, pw, version, ver, gga):
     s, first = _request(host, port, "/" + mp, user, pw, version, ver, gga)
     up = first.upper()
@@ -167,7 +173,7 @@ def _open(host, port, mp, user, pw, version, ver, gga):
             raise NtripError(f"Mountpointet «{mp}» finst ikkje på casteren (casteren sende kjeldetabellen i staden "
                              f"for korreksjonar). Bruk HENT MOUNTPOINTS for å sjå kva som finst.", "mount")
         if not first:
-            raise NtripError("Casteren svarte ikkje på førespurnaden", "proto")
+            raise NtripError("Casteren svarte ikkje på førespurnaden. " + SPERRE_HINT, "proto")
         if "401" in first:
             raise NtripError(f"NTRIP svar: {first} – feil brukarnamn/passord, kontoen har ikkje tilgang til "
                              f"mountpointet, eller kontoen er i bruk på ei anna eining", "auth")
@@ -262,7 +268,8 @@ def fetch_sourcetable(caster, port, user="", pw="", ver="", lat=None, lon=None, 
             raise NtripError(f"Får ikkje kontakt med {host}:{port} – {e}")
         try:
             if " 200" not in " " + first:
-                last = NtripError("Casteren svarte: " + (first or "(ingenting)"))
+                last = NtripError("Casteren svarte: " + first if first else
+                                  "Casteren svarte ikkje (ingenting). " + SPERRE_HINT)
                 continue
             chunked = False
             if not first.upper().startswith("SOURCETABLE") or version == 2:

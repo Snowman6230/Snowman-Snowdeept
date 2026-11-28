@@ -12,7 +12,7 @@ No third-party packages required for the core service.
 Windows COM ports are supported through a tiny PowerShell serial bridge if pyserial
 is not installed; installing pyserial is recommended for reliable binary RTCM.
 """
-VERSION="1.6.155"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
+VERSION="1.6.156"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
 import sys
 import argparse, base64, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
 from pathlib import Path
@@ -868,6 +868,10 @@ def rtk_hint(st):
         return f"RTK i SNOWMAN: motoren reknar ({m.get('last_name')}, ratio {m.get('last_ratio')}). Vent med fri sikt."
     return ""
 
+def ntrip_key():
+    """Innstillingane som avgjer NTRIP-sambandet – endrar dei seg, blir det kopla opp på nytt med ein gong."""
+    return tuple(str(CFG.get(k) or "") for k in ("caster","caster_port","mountpoint","username","password","ntrip_version"))
+
 def ntrip_loop():
     """Hentar korreksjonar frå casteren til RTK-motoren i SNOWMAN (aldri til mottakaren), og sender GGA frå mottakaren
     uredigert til casteren.
@@ -918,7 +922,13 @@ def ntrip_loop():
             LOG.event(f"NTRIP-feil: {e}{'' if isinstance(e,(OSError,NK.NtripError)) else where(e)}",err=True)
             if stream: stream.close()
             ntrip_sock=None
-            time.sleep(10 if isinstance(e,NK.NtripError) and e.code in ("auth","mount") else 3)
+            # v1.6.156: feil passord → vent 90 s, så SNOWMAN ikkje sperrar seg ute sjølv (SNOWMAN Base sperrar etter
+            # 10 feil på 10 min). Ventinga sluttar med ein gong NTRIP-innstillingane blir endra (rett passord lagra).
+            code=e.code if isinstance(e,NK.NtripError) else None
+            wait=90 if code=="auth" else 10 if code=="mount" else 3
+            key=ntrip_key(); t0=time.time()
+            while time.time()-t0<wait and not STOP.is_set() and ntrip_key()==key:
+                time.sleep(0.5)
 
 # v1.6.129: framdrift for terrenganalyse (opplasting og lesing av store filer) – førarskjermen spør kvart sekund
 TPROG={"active":False}
