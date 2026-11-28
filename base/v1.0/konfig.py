@@ -26,7 +26,7 @@ import secrets
 import threading
 from pathlib import Path
 
-VERSION = "1.4.0"
+VERSION = "1.4.1"
 API_VERSION = 1
 
 # Samspel med SNOWMAN Snowdeep (pc/). Endrar du casteren, skal kompatibilitetstesten (test/test_base.py,

@@ -648,8 +648,15 @@ class TestTilgang(BaseCase):
             r = self.base.tilgang.ddns_now()["ddns"]
             self.assertTrue(r["ok"], r)
             self.assertEqual(r["peikar_til"], "127.0.0.1")
+            # Mellomrom frå innliming (t.d. «token= abc») blir fjerna, og token blir aldri vist i ein feil
+            self.base.cfg.update(lambda d: d["ddns"].__setitem__(
+                "url", f"http://127.0.0.1:{srv.server_address[1]}/update?hostname=localhost&token= hemmeleg"))
+            r = self.base.tilgang.ddns_now()["ddns"]
+            self.assertTrue(r["ok"], r)
         finally:
             srv.shutdown()
+        self.assertEqual(tilgang.skjul_token("feil '/update?domains=x&token= abc-123&ip='"),
+                         "feil '/update?domains=x&token=***&ip='")
         self.assertEqual(self.call("/api/v1/ddns", {"url": "http://usikker"}, self.kkey)[0], 400)
         c, d = self.call("/api/v1/tilgang", key=self.kkey)
         self.assertEqual(c, 200)

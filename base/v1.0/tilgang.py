@@ -55,6 +55,11 @@ def host_from_url(url):
     return ""
 
 
+def skjul_token(tekst):
+    """Token i DDNS-adressa er hemmeleg – skal aldri visast på sida, i hendingane eller i loggen."""
+    return re.sub(r"(token|password|pass|key)=\s*[^&\s'\"]*", r"\1=***", str(tekst), flags=re.I)
+
+
 class Tilgang:
     def __init__(self, base):
         self.base = base
@@ -81,7 +86,7 @@ class Tilgang:
 
     def ddns_now(self):
         """Køyr oppdateringa av dynamisk DNS no og sjekk kvar namnet peikar."""
-        url = (self.base.cfg["ddns"].get("url") or "").strip()
+        url = re.sub(r"\s+", "", self.base.cfg["ddns"].get("url") or "")   # eldre lagra adresser med mellomrom
         name = host_from_url(url)
         res = {"t": time.time(), "ok": None, "svar": "", "namn": name, "peikar_til": None}
         if url:
@@ -92,7 +97,7 @@ class Tilgang:
                 res["svar"] = text[:120]
                 res["ok"] = not re.match(r"^(KO|ERROR|badauth|nohost|abuse|911|notfqdn)", text, re.I)
             except Exception as e:
-                res.update(ok=False, svar=nett.forklar(e))
+                res.update(ok=False, svar=skjul_token(nett.forklar(e)))
             if not res["ok"]:
                 self.base.events.add(f"Dynamisk DNS feila: {res['svar']}", "feil")
         if name:

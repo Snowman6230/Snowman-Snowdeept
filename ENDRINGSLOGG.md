@@ -9,6 +9,15 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-11-28
 
+### SNOWMAN Base v1.4.1 – DDNS-adresse med mellomrom, og token blir aldri vist
+- **Bakgrunn (oppsett av DuckDNS på Pi-en):** token vart limt inn med eit mellomrom framfor seg. Oppdateringa feila
+  med «URL can't contain control characters», og feilmeldinga på sida viste heile tokenen.
+- **Retta:** alle mellomrom blir fjerna frå oppdateringsadressa, både når ho blir lagra og når ho blir brukt. Adresser
+  som alt er lagra med mellomrom, verkar difor etter oppdateringa utan at noko må skrivast inn på nytt.
+- **Retta:** token (og password/key) i DDNS-adressa blir skjult som `***` i feilmeldingar, i hendingane og på sida.
+  Tokenen er hemmeleg: med han kan kven som helst flytte namnet.
+- **Testar:** Base-testane OK, med ny test for mellomrom og skjult token.
+
 ### SNOWMAN Snowdeep v1.6.156 – betre melding og ingen sjølvsperre ved feil NTRIP-passord
 - **Bakgrunn (test mot SNOWMAN Base):** med feil brukarnamn/passord prøvde SNOWMAN på nytt kvart 10. sekund. Etter
   10 feil sperra Base adressa i 10 min og lukka sambandet utan svar – og SNOWMAN viste berre «Casteren svarte ikkje

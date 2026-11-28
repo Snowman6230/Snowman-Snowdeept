@@ -39,6 +39,7 @@ import io
 import json
 import mimetypes
 import os
+import re
 import socketserver
 import threading
 import time
@@ -327,7 +328,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 b.events.add(f"Brukar «{name}» sletta av {self._user('kontor')}", "info")
             return self.send_json({"ok": ok})
         if p == "ddns":
-            url = str(d.get("url") or "").strip()
+            url = re.sub(r"\s+", "", str(d.get("url") or ""))   # mellomrom kjem lett med når token blir limt inn
             if url and not url.lower().startswith("https://"):
                 raise ValueError("Adressa må byrje med https://")
             b.cfg.update(lambda data: data["ddns"].__setitem__("url", url[:500]))
