@@ -75,7 +75,16 @@ def _snowman_steps(S, st, r, now):
         for sid, t in (("raw", "Rådata frå mottakaren"), ("baseobs", "Basedata til motoren"), ("eph", "Satellittbaner")):
             _step(S, sid, t, SKIP)
         return
-    _step(S, "motor", "RTK-motoren i SNOWMAN", OK, "RTKLIB klar")
+    rs = m.get("rtk_sys") or {}
+    if rs.get("brukt"):
+        ikkje = rs.get("ikkje_brukt") or []
+        _step(S, "motor", "RTK-motoren i SNOWMAN", OK, f"RTKLIB klar · reknar med {rs['brukt']}"
+              + (f" ({', '.join(ikkje)} ikkje med i RTK)" if ikkje else ""),
+              "SNOWMAN vel sjølv: Galileo når både basen og mottakaren sender Galileo, elles GLONASS. BeiDou blir ikkje "
+              "brukt: RTK-motoren (RTKLIB 2.4.3) handterer ikkje BeiDou-3-signala frå nye mottakarar, og FIX blir då "
+              "ustabil (opptak 29.11). Fleire satellittar i straumen gjer ingen skade." if ikkje else "")
+    else:
+        _step(S, "motor", "RTK-motoren i SNOWMAN", OK, "RTKLIB klar")
     ra = m.get("rover_age")
     types = ", ".join(sorted(m.get("rover_types") or {})) or "ingen"
     if not m.get("rover_obs"):
@@ -126,8 +135,12 @@ def _snowman_steps(S, st, r, now):
     # Felles satellittar i utrekninga (v1.6.101): per system – rover, base, felles og felles med gyldig bane
     sd = m.get("sats")
     if isinstance(sd, dict) and sd and "feil" not in sd:
-        main = [k for k in ("GPS", "GLONASS", "Galileo", "BeiDou") if k in sd and sd[k]["base"]]
+        alle = [k for k in ("GPS", "GLONASS", "Galileo", "BeiDou") if k in sd and sd[k]["base"]]
+        brukt = (m.get("rtk_sys") or {}).get("brukt")
+        main = [k for k in alle if not brukt or k in brukt]        # v1.6.158: berre systema RTK-motoren reknar med
         txt = " · ".join(f"{k} {sd[k]['bane']}/{sd[k]['felles']} (rover {sd[k]['rover']}, base {sd[k]['base']})" for k in main)
+        if len(main) < len(alle):
+            txt += " · ikkje i RTK: " + ", ".join(k for k in alle if k not in main)
         brukbar = sum(sd[k]["bane"] for k in main)
         utan = [k for k in main if sd[k]["bane"] < sd[k]["felles"]]
         if utan:

@@ -9,6 +9,33 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-11-29
 
+### SNOWMAN Snowdeep v1.6.158 – RTK-motoren vel satellittsystem: GPS + Galileo, ikkje BeiDou
+- **Bakgrunn (felttest 29.11):** UM981 i bil mot eigen base (UM980, stasjon 980), 935 m, bilen heilt i ro. FIX kom og
+  gjekk sjølv om basen, nettet og sikta var i orden. Eigaren bad om ein analyse av kvifor, før det vart gjort endringar.
+- **Analyse (same opptak, 94 epokar):**
+  - Med alle fire system i dagens motor (RTKLIB 2.4.3 i pyrtklib) fall ratio kvart 10. s, og FIX/FLOAT skifta.
+  - Det skjedde berre når BeiDou var med. Med GPS + Galileo var det ingen fall, og ratio steig jamt til om lag 600.
+  - Standard RTKLIB 2.4.3 (rnx2rtkp, RINEX frå same opptak): alle system 49 FIX, GPS + Galileo **92 FIX**.
+  - RTKLIB demo5: alle system 86 FIX, GPS + Galileo 80 FIX.
+  - **Årsak:** RTKLIB 2.4.3 er eldre enn BeiDou-3-signala (B1C, B2a, B2b) som UM980/UM981 sender. GLONASS mellom to
+    mottakarar gav også svakare løysing.
+- **Endra:** RTK-motoren vel satellittsystem ut frå kva **både** basen og mottakaren sender (sett siste 30 s):
+  - Galileo hos begge: GPS + Galileo.
+  - Elles: GPS + GLONASS, som før. Det gjeld TH og andre basar med berre GPS + GLONASS.
+  - BeiDou blir aldri brukt i RTK. Systema blir framleis tekne imot og vist, berre ikkje rekna med.
+- **Feilsøkaren:**
+  - «RTK-motoren i SNOWMAN» viser kva system som blir brukte, og kvifor BeiDou og GLONASS står utanfor.
+  - «Felles satellittar» tel berre systema i bruk, og viser resten som «ikkje i RTK».
+- **Avgjerd:** færre, rett modellerte satellittar er betre enn fleire som motoren ikkje handterer. BeiDou kan kome
+  tilbake med ein nyare RTK-motor (t.d. demo5), men berre etter test på opptak.
+- **Avgjerd:** SNOWMAN Base er uendra. Basen sender framleis alle fire systema.
+- **Testar:**
+  - Opptaket frå 29.11: ratio stig jamt til 610 utan fall.
+  - Same opptak med basen avgrensa til GPS + GLONASS (som TH): motoren vel GPS + GLONASS, 44 FIX.
+  - replay.py: 108/115 FIX som før. testubx, testrekkjefolgje og testraim: ALT OK.
+  - e2e_kjelder (heile SNOWMAN, falsk caster og mottakar): «reknar med GPS», 106 FIX.
+  - Simulert GNSS (simuler-leica): RTK FIX.
+
 ### SNOWMAN Snowdeep v1.6.157 – snødjupne ved skjeret, nøyaktigheit i cm, profil frå sida og tilbake til førre versjon
 - **Bakgrunn (eigaren):** samanlikning med Leica iCON alpine (MCP80) og Snowright. «Gjer 1 til 7 og resten i vegen
   vidare. For å få skjeret må eg vel sette på fleire gps? Analyser før du gjer endringar. Og gjer det slik at eg kan gå

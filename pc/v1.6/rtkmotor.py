@@ -174,6 +174,12 @@ def _nmea(body):
 # heiltal i testen, ratio fall under 3 og FIX forsvann – 23 skifte på 7 min, 32 % FIX. Med 5: 90 % FIX, same posisjon
 # (≤ 2 mm) der begge hadde FIX, jamt spor. R12i-opptaket 29.10 (i ro): uendra, 225 av 227.
 MIN_LOCK = 5
+# v1.6.158: kva satellittsystem RTK-motoren reknar med. RTKLIB 2.4.3 (pyrtklib) er eldre enn BeiDou-3-signala som nye
+# mottakarar sender (Unicore UM980/UM981: B1C, B2a, B2b). Opptak 29.11 (UM981 mot eigen UM980-base, 935 m, i ro):
+# med BeiDou fall ratio kvart 10. s og FIX kom og gjekk (49 av 94 epokar); med GPS + Galileo 92 av 94, ratio opp mot 685.
+# GPS + GLONASS + Galileo var også svakare (GLONASS-skilnad mellom mottakarar). Regelen: Galileo når både basen og
+# mottakaren har han, elles GLONASS (som før – TH og eldre basar sender berre GPS + GLONASS). BeiDou blir aldri brukt.
+SYS_SAMAN_S = 30.0    # s – eit system tel som «sendt» når det har vore med i ein epoke så nyleg
 RAIM_FDE = 1          # v1.6.113: RTKLIB RAIM-FDE – kastar ut éin satellitt med stor feil i staden for heile epoka
 GLO_EXT_MIN = 90        # min – GLONASS-baner blir rekna fram i tid så langt (sjå extend_glonass)
 GLO_EXT_STEP = 15       # min mellom framrekna baner
@@ -250,7 +256,8 @@ class RtkMotor:
                       "none": 0, "last_stat": None, "last_ratio": None, "last_sol": 0.0, "base_time": 0.0,
                       "rover_time": 0.0, "base_pos": None, "rover_types": {}, "base_types": {}, "err": "",
                       "rover_fmt": None, "eph_rover": 0, "eph_fixed": 0, "clock_off": None, "tdiff": None,
-                      "ubx_bad": 0, "sats": None, "glo_ext": 0, "fix_wait": 0}
+                      "ubx_bad": 0, "sats": None, "glo_ext": 0, "fix_wait": 0, "rtk_sys": None}
+        self._sys_seen = {"base": {}, "rover": {}}        # system → sist sett (time.time()), for valet av navsys
         self._diag_t = 0.0
         self._fixrun = 0
         self.base_obs = None
@@ -357,6 +364,7 @@ class RtkMotor:
                         self.base_obs[i].rcv = 2
                     self.base_n = n
                     self.base_t = self.rb.obs.data[0].time if n else None
+                    self._seen("base", (self.base_obs[i].sat for i in range(n)))
                     self.stats["base_obs"] += 1
                     self.stats["base_time"] = time.time()
                 elif ret == 2:
@@ -508,6 +516,37 @@ class RtkMotor:
         self.stats["eph"] += 1
         self.stats["eph_rover"] += 1
 
+    # ---------- val av satellittsystem (v1.6.158) ----------
+    def _seen(self, who, sats):
+        now = time.time()
+        d = self._sys_seen[who]
+        prn = R.Arr1Dint(1)
+        for sat in sats:
+            d[R.satsys(sat, prn)] = now
+
+    def _choose_sys(self):
+        """Set opt.navsys etter kva både basen og mottakaren sender: GPS + Galileo, elles GPS + GLONASS. Aldri BeiDou."""
+        now = time.time()
+        have = [{k for k, t in self._sys_seen[w].items() if now - t < SYS_SAMAN_S} for w in ("base", "rover")]
+        if not have[0] or not have[1]:
+            return
+        common = have[0] & have[1]
+        if R.SYS_GPS in common:
+            other = R.SYS_GAL if R.SYS_GAL in common else R.SYS_GLO if R.SYS_GLO in common else 0
+            ns = R.SYS_GPS | other
+        else:                                               # (uvanleg) utan GPS: Galileo og/eller GLONASS
+            ns = (R.SYS_GAL if R.SYS_GAL in common else 0) | (R.SYS_GLO if R.SYS_GLO in common else 0)
+        if not ns:
+            return
+        label = " + ".join(n for k, n in ((R.SYS_GPS, "GPS"), (R.SYS_GAL, "Galileo"), (R.SYS_GLO, "GLONASS")) if k & ns)
+        if self.rtk.opt.navsys != ns:
+            self.rtk.opt.navsys = ns
+            if self.log:
+                self.log(f"RTK-motoren reknar no med {label}")
+        unused = [n for k, n in ((R.SYS_GLO, "GLONASS"), (R.SYS_GAL, "Galileo"), (R.SYS_CMP, "BeiDou"))
+                  if k in common and not k & ns]
+        self.stats["rtk_sys"] = {"brukt": label, "ikkje_brukt": unused}
+
     def _solve(self, obs):
         nr = min(obs.n, 128)
         if nr == 0:
@@ -531,6 +570,8 @@ class RtkMotor:
         for k, i in enumerate(sorted(range(nb), key=lambda i: self.base_obs[i].sat)):
             arr[nr + k] = self.base_obs[i]
         nav = self._nav()
+        self._seen("rover", (obs.data[i].sat for i in range(nr)))
+        self._choose_sys()
         if time.time() - self._diag_t > 5.0:                 # oversikt til feilsøkaren kvart 5. s
             self._diag_t = time.time()
             try:
