@@ -66,6 +66,18 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
   - Chrome (headless) på 1920 × 1080, 1280 × 800 og 1024 × 768: ingen JS-feil, og toppfeltet får plass.
   - Tilbakegangen er testa mot zip frå greina: v1.6.157 → v1.6.156, og `data/` vart ikkje rørt.
 
+### SNOWMAN Base – skript som sjekkar kva portar som slepp trafikk gjennom
+- **Bakgrunn (eigaren):** «Korleis kan eg sjekke kva porter som slipp trafikk igjennom? Lag eit skript» – før Norman
+  skal kople seg til FJELL utanfrå.
+- **Nytt:** `base/v1.0/installasjon/sjekk-portar.ps1` (PowerShell på Windows-PC-en). Skriptet:
+  - testar 2101 (NTRIP), 8780 (oppsettsida), 22 (SSH) og 9090 (Cockpit), både lokalt (Pi-en) og utanfrå (DuckDNS-namnet)
+  - seier OK eller FARE etter regelen: berre 2101 skal vere open utanfrå
+  - hentar mountpoint-lista på 2101, slik at det ser at det er SNOWMAN Base med FJELL som svarar
+  - åtvarar når PC-en står på same nett som basen, sidan testen utanfrå då ikkje er til å stole på (NAT loopback)
+- `.gitattributes`: `*.ps1` får CRLF. Skriptet er lagra med UTF-8 BOM, så æøå blir rett i Windows PowerShell 5.1.
+- **Testar:** PowerShell 7 parsar skriptet utan feil. Køyrt mot test-tenarar på 2101 og 8780: rett «OK» for 2101, «FARE» for
+  8780 og funne FJELL i mountpoint-lista.
+
 ### SNOWMAN Base v1.5.0 – last ned rådata som ZIP frå oppsettsida
 - **Bakgrunn (eigaren):** «Kan du lage ei oppdatering på BASE som gjer at eg kan trykke på ein knapp som gjer at eg kan
   laste ned zip fil med dette.» Basepunktet skal målast inn med ein statisk baseline mot TH. Det krev rådata frå
