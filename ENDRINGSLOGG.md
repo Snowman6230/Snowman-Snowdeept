@@ -9,6 +9,23 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-11-29
 
+### Avgjerd: RTK-motoren i SNOWMAN blir verande RTKLIB 2.4.3. UM981 er hovudmotoren
+- **Bakgrunn:** eigaren spurde om nyare og opne RTK-motorar og bad om «det beste valet for SNOWMAN».
+- **Prøvd på dei to opptaka frå 29.11:**
+  - **Slik SNOWMAN reknar** (korreksjonar og rådata som straum gjennom rtkmotor.py). Talet er FIX-skifte, med valde
+    system og med alle fire:
+    - RTKLIB 2.4.3: 40 og 49 på opptak 1, 59 og 68 på opptak 2.
+    - RTKLIB-EX 2.5.0 (pyrtklib5 0.2.8): 32 og 42 på opptak 1, 35 og 47 på opptak 2.
+  - **Etterprosessering** (rnx2rtkp med same oppsett som motoren): RTKLIB-EX 2.5.1 gav 85–91 % og 74–77 % FIX.
+    RTKLIB 2.4.3 gav 64–100 % og 0 %. Dette er ikkje same vegen som i maskina, så det avgjer ikkje.
+  - **Andre opne motorar:** GICI-LIB er forsking, laga for Linux og truleg GPL. Ginan er for PPP, ikkje RTK mot lokal
+    base. rtklib-py reknar berre i ettertid. Laika og gnss_lib_py har ikkje RTK. Ingen av dei passar betre enn RTKLIB.
+- **Avgjerd:**
+  - UM981 («I UM981», v1.6.160) er tenkt som hovudmotor for maskiner med Unicore-kort, når han er prøvd ute.
+  - RTKLIB 2.4.3 blir verande i SNOWMAN som kontroll og reserve, og for andre mottakarar.
+  - RTKLIB-EX blir ikkje teke inn no. Han kan prøvast på nytt med fleire opptak, også i fart.
+- **Ingen kodeendring.**
+
 ### SNOWMAN Snowdeep v1.6.160 – nytt val: «I UM981» – Unicore-kortet reknar RTK, RTKLIB kontrollerer
 - **Avgjerd (eigaren):** «Ok då prøver vi å la UM981 rekne sjølv. Men gjer slik at vi kan rulle tilbake til tidlegare
   versjon.» Avgjerda gjeld berre det nye valet. Avgjerda frå v1.6.94 («SNOWMAN skal aldri sende noko til GPS-antenna»)
