@@ -2118,6 +2118,228 @@
         font-size: 10px;
         color: #c9d6de;
       }
+      /* v1.6.157: snødjupne ved skjeret – venstre og høgre ende (som Leica iCON alpine) */
+      .skjer {
+        height: 64px;
+        box-sizing: border-box;
+        margin-left: 10px;
+        padding: 2px 8px;
+        border: 1px solid #3d5c6e;
+        border-radius: 14px;
+        text-align: center;
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .skjer label {
+        display: block;
+        font-size: 10px;
+        font-weight: 800;
+        color: #cfe6f3;
+      }
+      .skjer .skjerTal {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+      }
+      .skjer .skjerTal span {
+        min-width: 66px;
+        border: 2px solid #3d5c6e;
+        border-radius: 8px;
+        padding: 0 6px;
+        line-height: 1.1;
+      }
+      .skjer .skjerTal i {
+        font-style: normal;
+        font-size: 10px;
+        font-weight: 800;
+        color: #e8f2f7;
+        margin-right: 4px;
+        vertical-align: 6px;
+      }
+      .skjer .skjerTal b {
+        font-size: 24px;
+        color: #fff;
+        text-shadow: 0 1px 2px #000a;
+      }
+      .skjer .skjerTal span.barmark {
+        animation: skjerBlink 0.8s steps(2) infinite;
+      }
+      @keyframes skjerBlink {
+        50% {
+          border-color: #ff6b5b;
+        }
+      }
+      .skjer small {
+        display: block;
+        font-size: 10px;
+        font-weight: 700;
+        color: #c9d6de;
+        white-space: nowrap;
+      }
+      @media (max-width: 1300px) {
+        .skjer .skjerTal span {
+          min-width: 52px;
+        }
+        .skjer .skjerTal b {
+          font-size: 19px;
+        }
+      }
+      @media (max-width: 1200px) {
+        .skjer {
+          margin-left: 6px;
+          padding: 2px 5px;
+        }
+        .skjer small {
+          display: none;
+        }
+        .skjer .skjerTal span {
+          min-width: 44px;
+          padding: 0 3px;
+        }
+        .skjer .skjerTal b {
+          font-size: 17px;
+        }
+        .top .depth {
+          max-width: 220px;
+        }
+      }
+      @media (max-width: 700px) {
+        .skjer {
+          display: none;
+        }
+      }
+      /* v1.6.157: profil frå sida (lengdesnitt og tverrsnitt), i feltet til høgre for maskina */
+      .profil {
+        position: absolute;
+        z-index: 1000;
+        right: 10px;
+        top: 80px;
+        bottom: 88px;
+        width: min(40vw, 560px);
+        min-width: 280px;
+        background: #02121bee;
+        border: 1px solid #315063;
+        border-radius: 12px;
+        padding: 8px 10px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        color: #e8f2f7;
+      }
+      .profil canvas {
+        flex: 1 1 0;
+        min-height: 80px;
+        width: 100%;
+        background: #0b1d27;
+        border-radius: 8px;
+      }
+      .profTop {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .profTop small {
+        flex: 1;
+        color: #9ab3c1;
+        font-weight: 700;
+      }
+      .profTop button {
+        min-width: 56px;
+        min-height: 44px;
+        border: 1px solid #3d5c6e;
+        border-radius: 10px;
+        background: #0d2531;
+        color: #fff;
+        font-size: 20px;
+        font-weight: 800;
+      }
+      .profCap {
+        font-size: 11px;
+        font-weight: 800;
+        color: #cfe6f3;
+      }
+      .profCap small {
+        font-weight: 600;
+        color: #9ab3c1;
+        margin-left: 6px;
+      }
+      .profLeg {
+        font-size: 11px;
+        color: #c9d6de;
+      }
+      .profLeg i {
+        display: inline-block;
+        width: 18px;
+        height: 8px;
+        border-radius: 2px;
+        margin: 0 4px 0 10px;
+        vertical-align: 0;
+      }
+      .profLeg i.dash {
+        background: none;
+        border-top: 2px dashed #ffe7a6;
+        height: 0;
+        vertical-align: 3px;
+      }
+      @media (max-width: 700px) {
+        .profil {
+          left: 10px;
+          width: auto;
+          top: auto;
+          height: 45vh;
+        }
+      }
+      /* v1.6.157: store knappar for hanskar (Innst. › Maskin) – høgare knapperad og meir luft mellom knappane */
+      .toolbar {
+        gap: 6px;
+      }
+      body.bigbtn .toolbar {
+        height: 100px;
+        gap: 10px;
+        padding: 8px;
+      }
+      body.bigbtn .tool {
+        /* knappane deler breidda: så store som plassen gir (minst ca. 15 mm), utan å rulle på vanlege skjermar */
+        flex: 1 1 0;
+        min-width: 58px;
+        max-width: 130px;
+        font-size: 15px;
+        border-width: 2px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      @media (max-width: 1500px) {
+        body.bigbtn .toolbar {
+          gap: 5px;
+          padding: 8px 4px;
+        }
+        body.bigbtn .tool {
+          font-size: 11px;
+          padding: 2px 1px;
+        }
+      }
+      body.bigbtn .tool i {
+        font-size: 28px;
+      }
+      body.bigbtn .tele {
+        bottom: 110px;
+      }
+      body.bigbtn .profil {
+        bottom: 110px;
+      }
+      body.bigbtn #t3d {
+        height: calc(100% - 172px);
+      }
+      body.bigbtn #wx {
+        bottom: 106px;
+      }
+      body.bigbtn .settings h2 button {
+        font-size: 36px !important;
+        min-width: 56px;
+      }
       #app.view3d .groomer .tag {
         display: none;
       }
@@ -2718,6 +2940,15 @@
         </div>
         <div id="ovrHint">Dra: snu og vipp · To fingrar eller høgre museknapp: flytt · Klyp eller hjul: zoom</div>
       </div>
+      <!-- v1.6.157: profil frå sida (inspirert av Snowright) – lengdesnitt og tverrsnitt gjennom maskina -->
+      <div id="profil" class="profil hide">
+        <div class="profTop"><b>PROFIL</b><small id="profInfo">Ventar på posisjon …</small><button onclick="PROF.toggle()" title="Lukk profilen">✕</button></div>
+        <div class="profCap">LANGS KØYRERETNINGA <small>bak ← maskina → fram</small></div>
+        <canvas id="profLangs"></canvas>
+        <div class="profCap">PÅ TVERS <small>venstre ← → høgre (sett bakfrå)</small></div>
+        <canvas id="profTvers"></canvas>
+        <div class="profLeg"><i style="background:#c8402f"></i>Terreng <i style="background:#f4f8fb"></i>Snøflate (minne) <i class="dash"></i>Planet maskina står i</div>
+      </div>
       <div class="top">
         <div class="brand" title="SNOWMAN by Alpindata">
           <svg class="brandPeaks" viewBox="0 0 120 30" aria-hidden="true">
@@ -2728,6 +2959,11 @@
           <small>by Alpindata · <span id="brandVer">Snowdeep v1.6</span></small>
         </div>
         <div class="depth"><label id="depthLabel">SNØDJUPNE (MIDT)</label><b id="depth">--</b><small id="depthNote">IKKJE MÅLT</small></div>
+        <div id="skjerBox" class="skjer hide" title="Snødjupne der venstre og høgre ende av frontskjeret er – rekna med at skjeret ligg i same plan som beltet">
+          <label id="skjerLbl">SKJER</label>
+          <div class="skjerTal"><span><i>V</i><b id="skjerV">--</b></span><span><i>H</i><b id="skjerH">--</b></span></div>
+          <small id="skjerNote"></small>
+        </div>
         <div id="aheadBox" class="ahead hide"><label id="aheadLabel">FRAMFOR · ESTIMERT</label><b id="aheadD">--</b><small id="aheadNote"></small></div>
         <div id="legend" class="legend"></div>
         <div class="rtk" onclick="toggleSatStatus()">
@@ -2803,6 +3039,9 @@
           <div class="mfig"><svg id="machineFig" viewBox="0 0 10 10"></svg><small id="machineFigTxt"></small></div>
           <div class="row"><span>Frontskjer full</span><input id="blade" type="number" step=".1" /></div>
           <div class="row"><span>Frontskjer innkøyrd</span><input id="bladeN" type="number" step=".1" /></div>
+          <div class="row"><span>Skjeret framfor midten av beltet (m) – til snødjupna ved skjeret. Tomt = 3,0 m (ikkje målt)</span><input id="bladeX" type="number" step=".05" /></div>
+          <label class="chk" style="display: block"><input id="skjerShow" type="checkbox" onchange="toggleSkjerShow(this.checked)" /> Vis snødjupna ved skjeret (venstre og høgre) øvst på skjermen</label>
+          <label class="chk" style="display: block"><input id="bigBtnChk" type="checkbox" onchange="toggleBigBtn(this.checked)" /> Store knappar (for hanskar)</label>
           <div class="row"><span>Maskinbreidde</span><input id="machine" type="number" step=".1" /></div>
           <div class="row"><span>Fres full</span><input id="tiller" type="number" step=".1" /></div>
           <div class="row"><span>Fres innkøyrd</span><input id="tillerN" type="number" step=".1" /></div>
@@ -2912,8 +3151,8 @@
         <section id="panelCal" class="panel">
           <h3>MASKINKALIBRERING</h3>
           <div class="row"><span>Maskinnamn (blir vist i rapportane)</span><input id="mname" type="text" style="width: 170px" /></div>
-          <div class="row"><span>Antenne framfor midten av beltet (m, + = fram, − = bak) – førebels berre til informasjon</span><input id="antX" type="number" step=".001" /></div>
-          <div class="row"><span>Antenne til sida for midtlinja (m, + = høgre, − = venstre) – førebels berre til informasjon</span><input id="antY" type="number" step=".001" /></div>
+          <div class="row"><span>Antenne framfor midten av beltet (m, + = fram, − = bak) – brukt til skjeret (v1.6.157)</span><input id="antX" type="number" step=".001" /></div>
+          <div class="row"><span>Antenne til sida for midtlinja (m, + = høgre, − = venstre) – brukt til skjeret (v1.6.157)</span><input id="antY" type="number" step=".001" /></div>
           <div class="row"><span>Tal på GPS-antenner på maskina</span
             ><select id="antN" onchange="save()"><option value="1">1 antenne</option><option value="2">2 antenner (t.d. for retning)</option></select></div>
           <div id="ant2Rows" style="display: none">
@@ -3119,6 +3358,11 @@
           <button class="btn" onclick="updateSnowman()">HENT SISTE VERSJON</button>
           <div id="updOut" class="history" style="white-space: pre-wrap">Krev nett. Terrengmodellar, kalibrering og historikk blir ikkje rørte.</div>
           <button id="updRestart" class="btn hide" onclick="restartSnowman()">START SNOWMAN PÅ NYTT</button>
+          <button class="btn" onclick="tilbakeSnowman()" title="Hentar den førre versjonen som er kjend god frå GitHub">↶ GÅ TILBAKE TIL FØRRE VERSJON</button>
+          <div class="history">
+            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.156). Innstillingar, terreng,
+            kalibrering og historikk blir verande. «Hent siste versjon» går fram att til nyaste.
+          </div>
         </section>
         <section id="panelKontor" class="panel">
           <div class="ksNav">
@@ -3382,6 +3626,7 @@
         ><button class="tool" onclick="zoomBtn(-1)"><i>−</i>Zoom ut</button
         ><button class="tool" onclick="zoomBtn(1)"><i>＋</i>Zoom inn</button
         ><button id="viewBtn" class="tool" onclick="openViewMenu(event)"><i>◭</i>Kart</button
+        ><button id="profilBtn" class="tool" onclick="PROF.toggle()" title="Profil frå sida: terreng, snøflate, maskin og skjer – langs og på tvers"><i>⛰</i>Profil</button
         ><button id="bgBtn" class="tool on" onclick="toggleBg()"><i>▦</i>Bakgrunn</button
 
         ><button id="surfBtn" class="tool on" onclick="openSurfMenu(event)" title="Estimat frå tidlegare trakka snøoverflate: vel kor mange timar tilbake, eller AV"><i>≋</i><span id="surfBtnTxt">Flate 24 t</span></button
@@ -3497,7 +3742,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.156";
+      const APP_VERSION = "1.6.157";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -3534,6 +3779,10 @@
           kbMode: "auto", // tastatur på skjermen: auto | alltid | av
           teleOn: true, // fart, kurs, spor, areal og tid nede til venstre
           tiltShow: true, // v1.6.118: hellinga (fram/bak og side) nede til venstre
+          skjerShow: true, // v1.6.157: snødjupne ved skjeret, venstre og høgre ende, i toppfeltet
+          bladeX: null, // v1.6.157: midten av beltet fram til skjeret (m) – null = standard 3,0 m (ikkje målt)
+          profilOn: false, // v1.6.157: profil frå sida (lengdesnitt og tverrsnitt) i feltet til høgre
+          bigBtn: false, // v1.6.157: store knappar for hanskar
           surfMem: true, // estimat frå tidlegare trakka overflate
           surfH: 24, // … frå dei siste surfH timane (3–72)
           terrain: null,
@@ -3655,11 +3904,21 @@
         if (window.KMFIX) return window.KMFIX();   // kontormodus: status for kontoret, ikkje GNSS
         if (src === "demo") return ["DEMO", "SIMULERT RTK", "Ikkje ekte posisjon"];
         if (src === "gnss" && gnss) {
-          let h = gnss.hdop == null ? "--" : gnss.hdop;
-          return [gnss.fix, "SAT " + gnss.satellites + " · HDOP " + h, gnss.ntrip_connected ? "GNSS + NTRIP" : "GNSS"];
+          let h = gnss.hdop == null ? "--" : gnss.hdop,
+            sd = posSd();
+          // v1.6.157: nøyaktigheit i cm (3D, som «CQ 3D» hos Leica) når RTK-motoren eller mottakaren (GST) gir han
+          return [gnss.fix, "SAT " + gnss.satellites + " · " + (sd ? "± " + sdCm(sd.d3) + " cm" : "HDOP " + h), gnss.ntrip_connected ? "GNSS + NTRIP" : "GNSS"];
         }
         if (src === "mobile") return ["MOBIL GPS", $("acc").textContent, "Test – ikkje RTK"];
         return ["GNSS AV", backendOK ? "IKKJE TILKOPLA" : "INGA TENESTE", "Innst. › Kart og GNSS"];
+      }
+      // v1.6.157: standardavvik for posisjonen (m) frå RTK-motoren eller GST – berre når han er fersk
+      function posSd() {
+        let s = gnss && gnss.pos_sd;
+        return s && gnss.pos_sd_age != null && gnss.pos_sd_age < 3 && s.d3 != null ? s : null;
+      }
+      function sdCm(m) {
+        return (m * 100).toFixed(m < 0.1 ? 1 : 0).replace(".", ",");
       }
       function toggleSatStatus() {
         if (window.KMFIX) return KONTORM.opne("oversikt");
@@ -3676,7 +3935,10 @@
         } else if (src === "gnss" && gnss) {
           $("satCount").textContent = gnss.satellites;
           $("satFix").textContent = gnss.fix;
-          $("satAcc").textContent = gnss.hdop == null ? "--" : "HDOP " + gnss.hdop;
+          let sd = posSd();
+          $("satAcc").innerHTML = sd
+            ? "± " + sdCm(sd.d3) + " cm 3D<small style='display:block;font-size:11px;font-weight:600;color:#9ab3c1'>side ± " + sdCm(sd.h) + " · høgd ± " + sdCm(sd.v) + " cm<br>" + esc(sd.src || "") + " · HDOP " + (gnss.hdop == null ? "--" : gnss.hdop) + "</small>"
+            : gnss.hdop == null ? "--" : "HDOP " + gnss.hdop;
           $("satSource").textContent = gnss.ntrip_connected ? "GNSS + NTRIP" : "GNSS";
           $("satRtk").textContent = gnss.rtk_hint ? "Utan RTK FIX: " + gnss.rtk_hint : "";
         } else {
@@ -3693,7 +3955,8 @@
         $("fix").textContent = f;
         $("acc").textContent = a;
         $("fixSub").textContent = (preparing ? "PREPARERER · " : "") + s;
-        box.classList.toggle("warn", src === "gnss" && gnss && gnss.fix === "RTK FLOAT");
+        let sdw = src === "gnss" && gnss && gnss.fix === "RTK FIX" && posSd() && posSd().d3 > 0.05; // FIX, men over 5 cm
+        box.classList.toggle("warn", src === "gnss" && gnss && (gnss.fix === "RTK FLOAT" || !!sdw));
         box.classList.toggle("bad", src === "gnss" && gnss && !/RTK/.test(gnss.fix));
       }
       async function pollGNSS() {
@@ -3743,6 +4006,7 @@
         simGnss = !!x.simulated; // simulatoren: alt blir merka som TEST
         if ($("panelCal").classList.contains("on") && !$("settings").classList.contains("hide")) showTilt(x);
         tiltCell(x.tilt);
+        skjerCell(x);
         $("demoTag").textContent = simGnss ? "TEST – SIMULERT MOTTAKAR OG SNØ" : "DEMO – SIMULERTE DATA";
         $("demoTag").classList.toggle("hide", !simGnss);
         let p = [x.lat, x.lon],
@@ -5261,6 +5525,19 @@
           $("updOut").textContent = "Oppdateringa feila: " + e.message;
         }
       }
+      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.156 på GitHub)
+      async function tilbakeSnowman() {
+        if (!confirm("Gå tilbake til førre versjon (v1.6.156)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
+        $("updOut").textContent = "Hentar førre versjon …";
+        $("updRestart").classList.add("hide");
+        try {
+          let r = await api("api/tilbake", {});
+          $("updOut").textContent = r.output;
+          $("updRestart").classList.toggle("hide", !r.changed);
+        } catch (e) {
+          $("updOut").textContent = "Fekk ikkje gått tilbake: " + e.message;
+        }
+      }
       async function restartSnowman() {
         if (!WINSTATE.launcher) return toast("Avslutt SNOWMAN og start han på nytt frå snarvegen eller menyen");
         if (preparing && !confirm("Prepareringa blir stoppa og lagra. Halde fram?")) return;
@@ -5528,7 +5805,8 @@
           $("tiltRot").setAttribute("transform", "");
           return;
         }
-        $("tiltV").innerHTML = "<em>FRAM</em>" + f(t.pitch) + " <em>SIDE</em>" + f(t.roll);
+        // v1.6.157: bakkehellinga totalt (som hos Leica), i tillegg til fram/bak og side
+        $("tiltV").innerHTML = "<em>FRAM</em>" + f(t.pitch) + " <em>SIDE</em>" + f(t.roll) + (t.total != null ? " <em>BAKKE</em>" + Math.abs(t.total).toFixed(0) + "°" : "");
         let r = Math.max(-45, Math.min(45, t.roll || 0));
         $("tiltRot").setAttribute("transform", "rotate(" + r.toFixed(1) + " 0 9)");
       }
@@ -5537,6 +5815,253 @@
         persistCfg();
         tiltCell(lastTilt);
       }
+      /* ---------- v1.6.157: snødjupne ved skjeret (venstre og høgre ende) ----------
+         Tala kjem frå tenesta (skjer.py): ei linje på tvers av maskina der skjeret er, kvar 0,25 m. Her blir breidda vald
+         (frontskjer full eller innkøyrd). Rekna med at skjeret ligg i same plan som beltet – ikkje målt på skjeret. */
+      function skjerVed(l, side) {
+        if (!l || !l.x || !l.x.length) return null;
+        let xs = l.x,
+          ds = l.d;
+        if (side <= xs[0]) return ds[0];
+        if (side >= xs[xs.length - 1]) return ds[ds.length - 1];
+        let st = xs[1] - xs[0],
+          i = Math.max(0, Math.min(xs.length - 2, Math.floor((side - xs[0]) / st))),
+          a = ds[i],
+          b = ds[i + 1];
+        if (a == null || b == null) return a == null ? b : a;
+        return a + ((b - a) * (side - xs[i])) / (xs[i + 1] - xs[i]);
+      }
+      function skjerCell(x) {
+        let on = cfg.skjerShow !== false && !(window.KMFIX);
+        $("skjerBox").classList.toggle("hide", !on);
+        if (!on) return;
+        let l = x && x.skjer,
+          w = Math.max(0.5, +(toolsFull ? cfg.blade : cfg.bladeN) || 4),
+          sim = src === "gnss" && simGnss;
+        $("skjerLbl").textContent = "SKJER" + (sim ? " · TEST" : "") + " · " + w.toFixed(1).replace(".", ",") + " m";
+        let set = (id, d) => {
+          let el = $(id),
+            sp = el.parentElement;
+          if (d == null) {
+            el.textContent = "--";
+            sp.style.background = "";
+            sp.classList.remove("barmark");
+            return;
+          }
+          el.textContent = Math.max(0, d).toFixed(2).replace(".", ",");
+          let c = snowColor(Math.max(0, d));
+          sp.style.background = c + "55";
+          sp.style.borderColor = c;
+          sp.classList.toggle("barmark", d < 0.1); // under 10 cm: skjeret er nær barmark
+        };
+        if (!l) {
+          set("skjerV", null);
+          set("skjerH", null);
+          $("skjerNote").textContent = src === "demo" ? "IKKJE I DEMO" : "KREV RTK FIX OG KURS";
+          return;
+        }
+        let v = skjerVed(l, -w / 2),
+          h = skjerVed(l, w / 2);
+        set("skjerV", v);
+        set("skjerH", h);
+        let lav = [v, h].filter((d) => d != null && d < 0.1).length;
+        $("skjerNote").textContent = lav
+          ? "⚠ NÆR BARMARK"
+          : (l.std ? "3,0 m FRAM · STANDARD" : (+cfg.bladeX).toFixed(1).replace(".", ",") + " m FRAM") + (sim ? " · SIMULERT" : "");
+        $("skjerNote").title = l.std ? "Mål avstanden frå midten av beltet fram til skjeret og legg han inn under Innst. › Maskin" : "";
+      }
+      function toggleSkjerShow(on) {
+        cfg.skjerShow = !!on;
+        persistCfg();
+        skjerCell(gnss);
+      }
+      function toggleBigBtn(on) {
+        cfg.bigBtn = !!on;
+        persistCfg();
+        applyBigBtn();
+      }
+      function applyBigBtn() {
+        document.body.classList.toggle("bigbtn", !!cfg.bigBtn);
+        setTimeout(() => {
+          try {
+            map.invalidateSize({ animate: false });
+          } catch (e) {}
+          PROF.draw();
+        }, 50);
+      }
+      /* ---------- v1.6.157: profil frå sida (lengdesnitt og tverrsnitt) ----------
+         Terreng (raudt), lagra snøoverflate frå snøflateminnet (kvit), planet maskina står i (stipla, berre med RTK FIX),
+         maskina og skjeret. Høgdeskala er overdriven (sjå talet i hjørnet) så snødjupna syner. */
+      const PROF = (function () {
+        let open = false,
+          data = null,
+          timer = null;
+        function toggle() {
+          open = !open;
+          cfg.profilOn = open;
+          persistCfg();
+          $("profil").classList.toggle("hide", !open);
+          $("profilBtn").classList.toggle("on", open);
+          if (open) poll();
+          else clearTimeout(timer);
+        }
+        async function poll() {
+          clearTimeout(timer);
+          if (!open) return;
+          try {
+            let r = await fetch("api/profil", { cache: "no-store" });
+            let x = await r.json();
+            data = x.ok ? x : null;
+            $("profInfo").textContent = x.ok
+              ? (x.test ? "TEST · " : "") + (x.profil.surface == null ? "Snødjupna krev RTK FIX – viser terreng og minne" : "Snødjupne " + (x.depth == null ? "--" : x.depth.toFixed(2).replace(".", ",") + " m"))
+              : x.error || "Ingen data";
+          } catch (e) {
+            data = null;
+            $("profInfo").textContent = src === "demo" ? "Ikkje i demo – krev mottakar" : "Ingen kontakt med tenesta";
+          }
+          draw();
+          timer = setTimeout(poll, 1000);
+        }
+        function canv(id) {
+          let c = $(id),
+            r = c.getBoundingClientRect(),
+            dpr = window.devicePixelRatio || 1;
+          if (c.width !== Math.round(r.width * dpr) || c.height !== Math.round(r.height * dpr)) {
+            c.width = Math.round(r.width * dpr);
+            c.height = Math.round(r.height * dpr);
+          }
+          let g = c.getContext("2d");
+          g.setTransform(dpr, 0, 0, dpr, 0, 0);
+          g.clearRect(0, 0, r.width, r.height);
+          return [g, r.width, r.height];
+        }
+        function snitt(id, sn, langs) {
+          let [g, W, H] = canv(id);
+          if (!sn || !data) {
+            g.fillStyle = "#9ab3c1";
+            g.font = "600 13px system-ui";
+            g.fillText(open ? "Ingen profil" : "", 10, 20);
+            return;
+          }
+          let s = sn.s,
+            vals = [].concat(sn.ter, sn.sno, sn.plan).filter((v) => v != null);
+          if (!vals.length) return;
+          let lo = Math.min(...vals),
+            hi = Math.max(...vals);
+          // høgdeskala: minst 4 m synleg, overdriven i forhold til lengda
+          let span = Math.max(4, hi - lo) * 1.15,
+            mid = (hi + lo) / 2,
+            pad = 6,
+            X = (v) => pad + ((v - s[0]) / (s[s.length - 1] - s[0])) * (W - 2 * pad),
+            Y = (z) => H / 2 - ((z - mid) / span) * (H - 2 * pad);
+          // rutenett kvar 5. m
+          g.strokeStyle = "#ffffff14";
+          g.lineWidth = 1;
+          for (let v = Math.ceil(s[0] / 5) * 5; v <= s[s.length - 1]; v += 5) {
+            g.beginPath();
+            g.moveTo(X(v), 0);
+            g.lineTo(X(v), H);
+            g.stroke();
+          }
+          // terreng (fylt raudt, som Snowright)
+          g.beginPath();
+          let first = true;
+          sn.ter.forEach((z, i) => {
+            if (z == null) return;
+            if (first) {
+              g.moveTo(X(s[i]), H);
+              first = false;
+            }
+            g.lineTo(X(s[i]), Y(z));
+          });
+          if (!first) {
+            g.lineTo(X(s[s.length - 1]), H);
+            g.closePath();
+            g.fillStyle = "#c8402fdd";
+            g.fill();
+          }
+          // snøflate frå minnet (kvit, fylt lyst mellom terreng og snø)
+          g.strokeStyle = "#f4f8fb";
+          g.lineWidth = 2.5;
+          g.beginPath();
+          let pen = false;
+          sn.sno.forEach((z, i) => {
+            if (z == null) return (pen = false);
+            pen ? g.lineTo(X(s[i]), Y(z)) : g.moveTo(X(s[i]), Y(z));
+            pen = true;
+          });
+          g.stroke();
+          // planet maskina står i (stipla)
+          if (sn.plan.some((v) => v != null)) {
+            g.setLineDash([6, 5]);
+            g.strokeStyle = "#ffe7a6";
+            g.lineWidth = 1.5;
+            g.beginPath();
+            pen = false;
+            sn.plan.forEach((z, i) => {
+              if (z == null) return (pen = false);
+              pen ? g.lineTo(X(s[i]), Y(z)) : g.moveTo(X(s[i]), Y(z));
+              pen = true;
+            });
+            g.stroke();
+            g.setLineDash([]);
+          }
+          // maskina ved 0 og skjeret (langs: framfor, tvers: breidda)
+          let i0 = s.indexOf(0),
+            z0 = sn.plan[i0] != null ? sn.plan[i0] : sn.sno[i0] != null ? sn.sno[i0] : sn.ter[i0];
+          if (z0 != null) {
+            let ppm = (W - 2 * pad) / (s[s.length - 1] - s[0]),
+              mw = langs ? 4.5 * ppm : Math.max(+cfg.machine || 4, 1) * ppm,
+              mh = Math.max(14, Math.min(26, 1.6 * ppm * 2));
+            g.fillStyle = "#e23b32";
+            g.strokeStyle = "#fff";
+            g.lineWidth = 1.2;
+            g.beginPath();
+            g.roundRect ? g.roundRect(X(0) - mw / 2, Y(z0) - mh, mw, mh, 3) : g.rect(X(0) - mw / 2, Y(z0) - mh, mw, mh);
+            g.fill();
+            g.stroke();
+            g.fillStyle = "#cfe6f3";
+            g.fillRect(X(langs ? -0.6 : 0) - mw * 0.18, Y(z0) - mh * 1.55, mw * 0.36, mh * 0.55);
+            let bx = data.bladeX || 3;
+            if (langs) {
+              let zb = sn.plan[s.indexOf(Math.round(bx))];
+              zb = zb == null ? z0 : zb;
+              g.strokeStyle = "#b8c6cf";
+              g.lineWidth = 4;
+              g.beginPath();
+              g.moveTo(X(bx), Y(zb));
+              g.lineTo(X(bx), Y(zb) - mh * 0.8);
+              g.stroke();
+            } else {
+              let w = Math.max(0.5, +(toolsFull ? cfg.blade : cfg.bladeN) || 4) / 2;
+              g.strokeStyle = "#b8c6cf";
+              g.lineWidth = 3;
+              g.beginPath();
+              g.moveTo(X(-w), Y(z0) + 2);
+              g.lineTo(X(w), Y(z0) + 2);
+              g.stroke();
+            }
+          }
+          // skala: høgd per rute
+          g.fillStyle = "#9ab3c1";
+          g.font = "600 11px system-ui";
+          g.fillText("5 m rute · høgd ×" + Math.max(1, (H - 2 * pad) / span / ((W - 2 * pad) / (s[s.length - 1] - s[0]))).toFixed(1).replace(".", ","), 8, H - 8);
+        }
+        function draw() {
+          if (!open) return;
+          let p = data && data.profil;
+          snitt("profLangs", p && p.langs, true);
+          snitt("profTvers", p && p.tvers, false);
+        }
+        addEventListener("resize", () => open && draw());
+        return {
+          toggle,
+          draw,
+          init() {
+            if (cfg.profilOn) toggle();
+          },
+        };
+      })();
       // v1.6.122 (eigaren): kursen som himmelretning (N, NØ, Ø, SØ, S, SV, V, NV) i staden for grader
       function retning(h) {
         if (h == null || isNaN(h)) return "--";
@@ -5849,7 +6374,7 @@
       }
 
       /* ---------- Innstillingar ---------- */
-      const NUM = ["machine", "blade", "bladeN", "tiller", "tillerN", "demoD", "target", "tol", "antX", "antY", "ant2X", "ant2Y", "antZ", "zOff"];
+      const NUM = ["machine", "blade", "bladeN", "tiller", "tillerN", "demoD", "target", "tol", "antX", "antY", "ant2X", "ant2Y", "antZ", "zOff", "bladeX"];
       function load() {
         NUM.forEach((x) => {
           $(x).value = cfg[x] != null ? (x === "demoD" ? +(+cfg[x]).toFixed(2) : cfg[x]) : "";
@@ -5878,6 +6403,11 @@
         updateFsButtons();
         loadWindowState();
         if (IN_KIOSK) keepAwake(true);
+        applyBigBtn();
+        if (!window._profInit) {
+          window._profInit = true;
+          PROF.init();
+        }
         $("estSet").classList.toggle("on", cfg.estOn !== false);
         $("estSet").textContent = "SNØDJUPNE FRAMFOR (ESTIMAT): " + (cfg.estOn !== false ? "PÅ" : "AV");
         surfLabel();
@@ -5907,7 +6437,7 @@
       function save() {
         NUM.forEach((x) => {
           let v = parseFloat($(x).value);
-          cfg[x] = isNaN(v) ? cfg[x] : v;
+          cfg[x] = isNaN(v) ? (x === "bladeX" ? null : cfg[x]) : v; // bladeX tomt = standard (ikkje målt)
         });
         cfg.mname = $("mname").value.trim() || cfg.mname;
         cfg.antN = parseInt($("antN").value) || 1;
@@ -7177,6 +7707,8 @@
           $("tiltFlipPitch").checked = !!c.tiltFlipPitch;
           $("tiltFlipRoll").checked = !!c.tiltFlipRoll;
           $("tiltShow").checked = cfg.tiltShow !== false;
+          $("skjerShow").checked = cfg.skjerShow !== false;
+          $("bigBtnChk").checked = !!cfg.bigBtn;
           TILT_SENT = TERR.tiltSentences || [];
           $("heightOld").classList.toggle("hide", !c.heightOld);
           $("heightOld").textContent = c.heightOld

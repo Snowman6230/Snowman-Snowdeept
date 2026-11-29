@@ -12,7 +12,8 @@ førarskjermen i nettlesaren. Ctrl + C (eller å lukke vindauget) stoppar alt.
   python start_snowman.py simanlegg       simulert mottakar over terrengmodellane du har lagt inn
   python start_snowman.py stopp           stopp SNOWMAN som køyrer
   python start_snowman.py meny            meny (brukt av SNOWMAN.bat på Windows)
-  python start_snowman.py oppdater        hent siste versjon frå GitHub (krev git)
+  python start_snowman.py oppdater        hent siste versjon frå GitHub
+  python start_snowman.py tilbake         gå tilbake til førre versjon som er kjend god (TILBAKE_REF)
   python start_snowman.py versjon         skriv versjonsnummeret
   --kiosk   kioskmodus (berre SNOWMAN på skjermen)      --hud   HUD i eige vindauge   --lan   HUD på mobil
   --auto    bruk innstillinga i SNOWMAN (Innst. › System) for kiosk – brukt ved autostart
@@ -152,7 +153,82 @@ def version():
     return m.group(1) if m else HERE.name
 
 
-ZIP_URL = "https://github.com/Snowman6230/Snowman-Snowdeept/archive/refs/heads/main.zip"
+GH = "https://github.com/Snowman6230/Snowman-Snowdeept/archive/refs/heads/"
+ZIP_URL = GH + "main.zip"
+# v1.6.157: «Gå tilbake til førre versjon». Greina på GitHub med den siste versjonen som er kjend god i bakken.
+# Når ein ny versjon er prøvd og verkar, blir han lagra som ny greinsnamn her (snowdeep-<versjon>).
+TILBAKE_REF, TILBAKE_VER = "snowdeep-1.6.156", "1.6.156"
+TILBAKE_FIL = HERE / "data" / "tilbake.json"   # finst når maskina køyrer ein eldre versjon etter «gå tilbake»
+
+
+def _last_ned(url):
+    import urllib.request
+    try:
+        import nett                      # sertifikat frå Windows (truststore), same som Vêr
+        return nett.urlopen(urllib.request.Request(url), timeout=60).read()
+    except ImportError:
+        return urllib.request.urlopen(url, timeout=60).read()
+
+
+def tilbake():
+    """Gå tilbake til versjonen i TILBAKE_REF (v1.6.157). Hentar heile pc-mappa frå den greina og skriv filene som er
+    ulike. Mappene data og .venv blir aldri rørte: innstillingar, terrengmodellar, kalibrering og historikk blir verande.
+    «Hent siste versjon» går fram att til nyaste."""
+    old = version()
+    repo = HERE.parent.parent
+    if (repo / ".git").exists() and shutil.which("git"):
+        print(f"Hentar v{TILBAKE_VER} frå GitHub (git) …")
+        r = subprocess.run(["git", "-C", str(repo), "fetch", "origin", TILBAKE_REF])
+        if r.returncode != 0:
+            return print("Fekk ikkje henta den førre versjonen. Sjekk nettet.")
+        r = subprocess.run(["git", "-C", str(repo), "checkout", "FETCH_HEAD", "--", "pc"])
+        if r.returncode != 0:
+            return print("Fekk ikkje skrive den førre versjonen.")
+        n = "alle"
+    else:
+        print(f"Lastar ned v{TILBAKE_VER} frå GitHub …")
+        try:
+            data = _last_ned(GH + TILBAKE_REF + ".zip")
+        except Exception as e:
+            return print(f"Fekk ikkje lasta ned ({e}). Sjekk at PC-en er på nett.")
+        n = _skriv_zip(data)
+    try:
+        TILBAKE_FIL.parent.mkdir(parents=True, exist_ok=True)
+        TILBAKE_FIL.write_text(json.dumps({"fra": old, "til": TILBAKE_VER, "ref": TILBAKE_REF, "t": time.time()}), "utf-8")
+    except Exception:
+        pass
+    print(f"{n} filer skrivne. Ferdig: v{old} → v{version()}.")
+    print("Start SNOWMAN på nytt for å bruke den førre versjonen.")
+    print("Vil du fram att til nyaste versjon seinare: «Hent siste versjon».")
+    if (repo / ".git").exists() and shutil.which("git"):
+        print(f"(git: før «git pull», køyr «git -C {repo} checkout HEAD -- pc»)")
+
+
+def _skriv_zip(data):
+    """Skriv filene i pc-mappa frå ein GitHub-zip (berre dei som er ulike). data og .venv blir aldri rørte."""
+    import io, zipfile
+    pcdir, n = HERE.parent, 0
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        # berre versjonsmapper som kan køyrast (har start_snowman.py) – ikkje dei gamle prototypane
+        names = z.namelist()
+        apps = {n.split("/")[2] for n in names if n.count("/") == 3 and n.endswith("/start_snowman.py") and n.split("/")[1] == "pc"}
+        for m in z.infolist():
+            parts = m.filename.split("/")
+            if m.is_dir() or len(parts) < 3 or parts[1] != "pc":
+                continue
+            rel = parts[2:]
+            if len(rel) > 1 and rel[0] not in apps:
+                continue
+            if "data" in rel or ".venv" in rel or "__pycache__" in rel:
+                continue
+            dst = pcdir.joinpath(*rel)
+            new_bytes = z.read(m)
+            if dst.exists() and dst.read_bytes() == new_bytes:
+                continue  # uendra (viktig for .bat-fila som køyrer no)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(new_bytes)
+            n += 1
+    return n
 
 
 def oppdater():
@@ -162,45 +238,23 @@ def oppdater():
     old = version()
     if (repo / ".git").exists() and shutil.which("git"):
         print("Hentar siste versjon frå GitHub …")
+        if TILBAKE_FIL.exists():   # etter «gå tilbake» er pc-mappa skriven frå ei anna grein – rydd før pull
+            subprocess.run(["git", "-C", str(repo), "checkout", "HEAD", "--", "pc"])
         r = subprocess.run(["git", "-C", str(repo), "pull", "--ff-only"])
         if r.returncode != 0:
             return print("Oppdateringa feila. Sjekk nettet, eller om du har endra filer i SNOWMAN-mappa.")
     else:
-        import io, urllib.request, zipfile
         print("Lastar ned siste versjon frå GitHub …")
         try:
-            try:
-                import nett                      # sertifikat frå Windows (truststore), same som Vêr
-                data = nett.urlopen(urllib.request.Request(ZIP_URL), timeout=60).read()
-            except ImportError:
-                data = urllib.request.urlopen(ZIP_URL, timeout=60).read()
+            data = _last_ned(ZIP_URL)
         except Exception as e:
             return print(f"Fekk ikkje lasta ned ({e}). Sjekk at PC-en er på nett.")
-        pcdir, n = HERE.parent, 0
-        with zipfile.ZipFile(io.BytesIO(data)) as z:
-            # berre versjonsmapper som kan køyrast (har start_snowman.py) – ikkje dei gamle prototypane
-            names = z.namelist()
-            apps = {n.split("/")[2] for n in names if n.count("/") == 3 and n.endswith("/start_snowman.py") and n.split("/")[1] == "pc"}
-            for m in z.infolist():
-                parts = m.filename.split("/")
-                if m.is_dir() or len(parts) < 3 or parts[1] != "pc":
-                    continue
-                rel = parts[2:]
-                if len(rel) > 1 and rel[0] not in apps:
-                    continue
-                if "data" in rel or ".venv" in rel or "__pycache__" in rel:
-                    continue
-                dst = pcdir.joinpath(*rel)
-                new_bytes = z.read(m)
-                if dst.exists() and dst.read_bytes() == new_bytes:
-                    continue  # uendra (viktig for .bat-fila som køyrer no)
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                dst.write_bytes(new_bytes)
-                n += 1
+        n = _skriv_zip(data)
         print(f"{n} filer oppdaterte.")
         req = HERE / "requirements.txt"
         if req.exists():
             subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--disable-pip-version-check", "-r", str(req)])
+    TILBAKE_FIL.unlink(missing_ok=True)
     new = version()
     if new != old:
         print(f"Ferdig: v{old} → v{new}. Start SNOWMAN på nytt for å bruke den nye versjonen.")
@@ -218,6 +272,7 @@ def meny():
     print("  4  Start i kioskmodus (trakkemaskin)")
     print("  5  Hent siste versjon")
     print("  6  Stopp SNOWMAN")
+    print(f"  7  Gå tilbake til førre versjon (v{TILBAKE_VER})")
     print("  0  Avslutt")
     print()
     try:
@@ -228,6 +283,10 @@ def meny():
         return oppdater()
     if v == "6":
         return stopp()
+    if v == "7":
+        if input(f"  Gå tilbake til v{TILBAKE_VER}? Innstillingar og terreng blir verande. (j/n): ").strip().lower() in ("j", "ja", "y"):
+            return tilbake()
+        return
     args = {"1": [], "2": ["sim"], "3": ["simanlegg"], "4": ["--kiosk"]}.get(v)
     if args is not None:
         sys.argv = [sys.argv[0]] + args
@@ -251,6 +310,8 @@ def main():
         return meny()
     if a.mode == "oppdater":
         return oppdater()
+    if a.mode == "tilbake":
+        return tilbake()
     if a.mode == "versjon":
         return print(version())
     if a.mode == "installer":  # val i installasjonen: kontor eller maskin

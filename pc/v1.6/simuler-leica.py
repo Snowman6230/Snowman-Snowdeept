@@ -280,6 +280,10 @@ while True:
         alt, sep = alt + sep, 0.0
     body = f"GNGGA,{time.strftime('%H%M%S')}.00,{dm(lat,2)},N,{dm(lon,3)},E,{q},19,0.6,{alt:.3f},M,{sep:.3f},M,1.0,0001"
     send(f"${body}*{cs(body)}\r\n".encode())
+    # v1.6.157: GST (standardavvik breidd/lengd/høgd) som ein RTK-mottakar: ca. 1 cm sidevegs og 1,5 cm i høgd ved FIX
+    sdh, sdv = (0.008, 0.015) if q == 4 else (0.15, 0.30) if q == 5 else (1.2, 2.5)
+    gst = f"GNGST,{time.strftime('%H%M%S')}.00,0.02,{sdh:.3f},{sdh:.3f},0.0,{sdh:.3f},{sdh * 1.1:.3f},{sdv:.3f}"
+    send(f"${gst}*{cs(gst)}\r\n".encode())
     if a.helling and grad is not None:
         if a.ins:
             if int(time.time()) != getattr(inspvaxa, "sist", None):   # INSPVAXA 1 = éin gong i sekundet

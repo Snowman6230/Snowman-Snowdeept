@@ -1,6 +1,6 @@
 # Vegen vidare – moglege framtidige løysingar
 
-SNOWMAN by Alpindata · Oppdatert 2026-10-05
+SNOWMAN by Alpindata · Oppdatert 2026-11-29
 
 Idear og analysar som er vurderte, men ikkje bestemte. Eigaren avgjer rekkjefølgja.
 
@@ -8,7 +8,9 @@ Idear og analysar som er vurderte, men ikkje bestemte. Eigaren avgjer rekkjeføl
 
 ## 1. Maskingeometri: snødjupne ved fres og skjer
 
-**Status:** analysert 2026-10-05, utsett av eigaren.
+**Status:** analysert 2026-10-05, utsett av eigaren. **Første steg ferdig i v1.6.157:** snødjupne ved venstre og høgre
+ende av frontskjeret (éi antenne + IMU + mål frå beltemidten fram til skjeret), rekna med at skjeret ligg i same plan som
+beltet. Neste steg (følar på skjeret) står i kap. 22.
 
 GNSS-antenna (midt på taket mellom førar og passasjer, om ho ikkje er i vegen for vinsjen) gir posisjon og høgd for eitt punkt.
 Med måla til maskina og køyreretninga kan SNOWMAN rekne ut kvar fres og skjer er – utan eigne følarar.
@@ -701,6 +703,43 @@ av og på, og strekt over 3D-terrenget.
 
 **Ventar:** eigaren sjekkar kva filer dronefirmaet leverte (.tif eller .jgw ved sida av biletet), storleik og filnamn.
 Ingen endringar før eigaren seier frå. Ikkje plassert i vegplanen.
+
+## 22. Idear frå konkurrentane: Leica iCON alpine, Snowright og SNOWsat (2026-11-29)
+
+Eigaren viste skjermbilete av Leica iCON alpine (MCP80-panel i ein Prinoth) og Snowright (Panasonic Toughpad), og bad om
+forbetringar. Samanlikninga ligg i prosjektdokumentet «SNOWMAN samanlikna med konkurrentane». Punkt 1–7 vart gjorde i
+**v1.6.157** (sjå ENDRINGSLOGG):
+
+| | Frå | Status |
+|---|---|---|
+| 1 Snødjupne ved venstre og høgre ende av skjeret | Leica | ✅ v1.6.157 – rekna i planet til beltet, ikkje målt på skjeret |
+| 2 Nøyaktigheit i cm (3D, side, høgd) | Leica «CQ 3D» | ✅ v1.6.157 – frå RTK-motoren eller GST frå mottakaren |
+| 3 Fast fargeskala raud → blå med eigne grenser | Leica, Snowright | ✅ fanst alt (Innst. › Snødjupne) |
+| 4 Bakkehelling i grader | Leica | ✅ v1.6.157 – BAKKE i hellingsfeltet (FRAM/SIDE fanst) |
+| 5 Profil frå sida (langs og på tvers) | Snowright | ✅ v1.6.157 – knappen Profil |
+| 6 Delt skjerm: kart til venstre, profil til høgre | Snowright | ✅ v1.6.157 – profilfeltet til høgre |
+| 7 Store knappar for hanskar | Leica (fysiske knappar) | ✅ v1.6.157 – Innst. › Maskin › Store knappar |
+
+**Vidare (ikkje plassert i vegplanen):**
+
+1. **Følar på skjeret (heving og tilt).** Leica har hellingssensorar på sjølve skjeret («dual slope») og måler tre punkt
+   under skjeret. SNOWMAN veit i dag ikkje om skjeret er heva eller tilta i forhold til maskina.
+   - Billigast: ein liten IMU/hellingsmålar på skjeret (krenging og stamp) + ein vinkelgivar eller lengdegivar på
+     løftesylinderen. Då kan SNOWMAN rekne ut den verkelege høgda på skjerkanten og vise kor mykje snø skjeret tek.
+   - Ekstra GNSS-antenner på skjeret (to mastar, som på gravemaskin/doser) gir best presisjon, men er dyrt og
+     unødvendig når éi antenne + IMU på maskina + givarar på skjeret gir det same.
+   - Krev ny maskinvare og kopling (seriell/CAN) – sjå kap. 12 for CAN på PB600.
+2. **Fargekartet drapert på terrengnettet i 3D (TIN).** SNOWMAN har 3D-terreng med snødjupnefargar. Sjekk at fargane
+   kjem like tydeleg fram som hos Leica, særleg i Frontrute.
+3. **Import av 3D-design** (snøpark, hopp, renntrasé) som målflate: føraren ser kor mykje som manglar mot designet.
+   Leica sitt salsargument mot snøparkar og World Cup. Heng saman med «målflate og snøvolum» i kap. 7.
+4. **Snøkanon-timar** (Snowright «Smart Snow Gun Timer»): lærer produksjonsraten til kvar kanon i ulikt vêr og set
+   køyretid for å nå ei måldjupne. Høyrer heime i Snowman Hydrantstyring, saman med vêrvindauget (kap. 13).
+5. **Daglege snødjupnerapportar** til snøprodusentar og driftsleiar (fargekart → tal per trasé) og **kostnad per trasé**
+   (timar, drivstoff, snøvolum, tomgang per natt og sesong). Byggjer på rapporten og drivstoff (kap. 5) – passar i
+   driftsportalen (v1.9).
+6. **Fleire visingar?** Snowright har 13. Tilrådd: halde seg til 2–3 gode visingar med éin knapp, så SNOWMAN blir
+   verande enkel.
 
 ## Vegplan (bestemt av eigaren 2026-10-06)
 

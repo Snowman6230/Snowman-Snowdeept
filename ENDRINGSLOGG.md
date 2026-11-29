@@ -9,6 +9,63 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-11-29
 
+### SNOWMAN Snowdeep v1.6.157 – snødjupne ved skjeret, nøyaktigheit i cm, profil frå sida og tilbake til førre versjon
+- **Bakgrunn (eigaren):** samanlikning med Leica iCON alpine (MCP80) og Snowright. «Gjer 1 til 7 og resten i vegen
+  vidare. For å få skjeret må eg vel sette på fleire gps? Analyser før du gjer endringar. Og gjer det slik at eg kan gå
+  tilbake på den versjonen som eg har no som eg veit virker.»
+- **Analyse før endring:** punkt 3 (fast fargeskala raud → blå med eigne grenser) fanst alt. Punkt 4 (helling FRAM/SIDE)
+  og 7 (knapperad langs kanten, ca. 17 mm høg) fanst delvis. Punkt 1, 2, 5 og 6 var nye.
+- **Nytt – snødjupne ved skjeret (V og H) øvst på skjermen**, med fargane til snødjupna. Ved under 10 cm blinkar feltet
+  og det står «⚠ NÆR BARMARK».
+  - Kjem frå tenesta (`skjer.py`): ei linje på tvers av maskina der skjeret er (kvar 0,25 m, ±4 m). Førarskjermen vel sjølv
+    breidda (frontskjer full eller innkøyrd).
+  - Ny innstilling: Innst. › Maskin › **Skjeret framfor midten av beltet (m)**. Tomt = 3,0 m, merka «STANDARD».
+  - Antenneplasseringa (fram/side) blir no brukt til skjeret. Ho var før «berre til informasjon».
+- **Avgjerd – éi antenne er nok for dette steget:** IMU-en (krenging, stamp og kurs) og målet fram til skjeret gir kvar
+  skjerhjørna er. Snøflata blir rekna i same plan som beltet og samanlikna med terrenget der.
+  - SNOWMAN veit ikkje om skjeret er heva eller tilta i forhold til maskina, og dét er grunnen til at Leica har følarar
+    på skjeret.
+  - Neste steg er ein hellingsfølar eller givar på skjeret (VEGEN-VIDARE kap. 22), ikkje fleire GPS-ar.
+  - Ingen kurs (står i ro utan IMU), eller ikkje RTK FIX: «KREV RTK FIX OG KURS».
+- **Nytt – nøyaktigheit i cm:** RTK-boksen viser «SAT 19 · ± 1,9 cm» (3D, som «CQ 3D» hos Leica), med side og høgd i
+  satellittpanelet.
+  - Talet kjem frå kovariansen til RTKLIB med RTK i SNOWMAN, eller frå `$xxGST` når mottakaren reknar sjølv.
+  - Utan tal står HDOP som før.
+  - RTK FIX med meir enn 5 cm blir gul.
+  - RTKLIB er ofte optimistisk ved FIX, så talet er eit kvalitetsmål.
+- **Nytt – BAKKE:** bakkehellinga totalt i hellingsfeltet (FRAM, SIDE, BAKKE).
+- **Nytt – knappen Profil:** feltet til høgre for maskina viser to profilar frå sida, éin langs køyreretninga
+  (−15 til +35 m) og éin på tvers (±12 m).
+  - Innhald: terreng (raudt, som Snowright), snøflate frå minnet (kvit), planet maskina står i (stipla, berre ved
+    RTK FIX), maskina og skjeret.
+  - Høgda er overdriven, og faktoren står i hjørnet.
+  - Nytt API: `GET /api/profil`.
+- **Nytt – store knappar for hanskar** (Innst. › Maskin):
+  - knapperad 100 px
+  - knappane deler breidda, så dei ikkje må rullast på vanlege skjermar
+  - større ikon og større lukkeknapp i innstillingane
+- **Nytt – gå tilbake til førre versjon:**
+  - Versjonen eigaren veit verkar, ligg som greina **`snowdeep-1.6.156`** på GitHub.
+  - Menyval **7** og Innst. › System › **↶ GÅ TILBAKE TIL FØRRE VERSJON** hentar akkurat den.
+  - Mappene `data` og `.venv` blir ikkje rørte, så innstillingar, terreng, kalibrering og historikk blir verande.
+  - «Hent siste versjon» går fram att til nyaste.
+  - Når ein ny versjon er prøvd i bakken, blir han lagra som ny grein og sett i `TILBAKE_REF` i `start_snowman.py`.
+- **Avgjerd:** bygd i v1.6, ikkje i ei ny v1.7-mappe (som i v1.6.98). Kvar versjonsmappe har eigne innstillingar,
+  terreng og `.venv`, så ei ny mappe ville ha starta tomt. Tilbakegangen skjer med greina på GitHub.
+- **Simulatoren** sender `$GNGST` (ca. 1 cm sidevegs og 1,5 cm i høgd ved FIX).
+- **Testar:**
+  - Ny `test/testskjer.py` (ALT OK) dekkjer:
+    - skjeret i bakke for fire kursar
+    - søkk til høgre og venstre ved kurs nord, sør, aust og vest
+    - profilen
+    - kovarians frå RTKLIB til side, høgd og 3D
+  - testimu, testautoport, testsnoklynge og testkontorkopling: ALT OK. Base- og Office-testane: OK.
+  - Simulator med testterreng og IMU: skjeret blir rekna med RTK FIX, og ± cm frå GST blir vist.
+  - Midten av skjeret var innanfor 1 cm av fasit. Endane var innanfor om lag 4 cm, sidan den simulerte snøflata ikkje
+    er plan.
+  - Chrome (headless) på 1920 × 1080, 1280 × 800 og 1024 × 768: ingen JS-feil, og toppfeltet får plass.
+  - Tilbakegangen er testa mot zip frå greina: v1.6.157 → v1.6.156, og `data/` vart ikkje rørt.
+
 ### SNOWMAN Base v1.5.0 – last ned rådata som ZIP frå oppsettsida
 - **Bakgrunn (eigaren):** «Kan du lage ei oppdatering på BASE som gjer at eg kan trykke på ein knapp som gjer at eg kan
   laste ned zip fil med dette.» Basepunktet skal målast inn med ein statisk baseline mot TH. Det krev rådata frå

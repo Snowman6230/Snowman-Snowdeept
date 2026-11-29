@@ -563,7 +563,34 @@ class RtkMotor:
             return None
         self.stats["sol"] += 1
         self.stats["last_sol"] = time.time()
-        return self._gga(sol, st), {"stat": st, "ratio": float(sol.ratio), "ns": int(sol.ns), "age": float(sol.age)}
+        return self._gga(sol, st), {"stat": st, "ratio": float(sol.ratio), "ns": int(sol.ns), "age": float(sol.age),
+                                    "sd": self._sd(sol)}
+
+    @staticmethod
+    def _sd(sol):
+        """Standardavvik for posisjonen frå RTKLIB (v1.6.157): {"h": horisontalt, "v": høgd, "d3": 3D} i meter, eller
+        None. sol.qr er kovariansen i ECEF {xx, yy, zz, xy, yz, zx} (m²). Høgda er variansen langs loddlinja
+        (u·Q·u), horisontalt er resten av sporet. RTKLIB er ofte optimistisk ved FIX – talet er eit kvalitetsmål, ikkje
+        ein garanti."""
+        try:
+            q = [float(sol.qr[k]) for k in range(6)]
+            x, y, z = (float(sol.rr[k]) for k in range(3))
+            if not (q[0] > 0 and q[1] > 0 and q[2] > 0):
+                return None
+            r = math.sqrt(x * x + y * y + z * z)
+            if r < 6.0e6:
+                return None
+            lat = math.asin(z / r)  # geosentrisk breidd – godt nok for å finne loddlinja til variansen
+            lon = math.atan2(y, x)
+            u = (math.cos(lat) * math.cos(lon), math.cos(lat) * math.sin(lon), math.sin(lat))
+            xx, yy, zz, xy, yz, zx = q
+            vu = (u[0] * u[0] * xx + u[1] * u[1] * yy + u[2] * u[2] * zz
+                  + 2 * (u[0] * u[1] * xy + u[1] * u[2] * yz + u[2] * u[0] * zx))
+            tr = xx + yy + zz
+            vu = max(0.0, min(vu, tr))
+            return {"h": round(math.sqrt(max(0.0, tr - vu)), 4), "v": round(math.sqrt(vu), 4), "d3": round(math.sqrt(tr), 4)}
+        except Exception:
+            return None
 
     def _satdiag(self, arr, nr, nb, nav):
         """Kor mange satellittar per system hos roveren, basen, felles, og felles med gyldig bane i nav.

@@ -12,7 +12,7 @@ No third-party packages required for the core service.
 Windows COM ports are supported through a tiny PowerShell serial bridge if pyserial
 is not installed; installing pyserial is recommended for reliable binary RTCM.
 """
-VERSION="1.6.156"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
+VERSION="1.6.157"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
 import sys
 import argparse, base64, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
 from pathlib import Path
@@ -35,6 +35,7 @@ FROST=FR.Frost(DATA/"frost-cache.json",VERSION)  # målingar frå næraste vêrs
 import kontroll as K
 import helling as HL
 HEL=HL.Helling()   # hellingskorreksjon: antenna står ikkje rett over beltet når maskina står på skrå
+import skjer as SK_   # v1.6.157: snødjupne ved skjeret (venstre/høgre) og profil frå sida
 import feltlogg as F
 LOG=F.FeltLogg(DATA/"logg")   # feltlogg: alt frå mottakaren + det SNOWMAN rekna ut (Innst. › System)
 
@@ -441,6 +442,50 @@ def tiller_w():
             _TW.update(mt=mt,w=float(c.get("tiller") or 0))
     except Exception: pass
     return _TW["w"]
+_UIC={"mt":None,"c":{}}
+def ui_cfg():
+    """Innstillingane i førarskjermen (UI_CFG), lesne på nytt berre når fila er endra (v1.6.157)."""
+    try:
+        mt=UI_CFG.stat().st_mtime
+        if mt!=_UIC["mt"]:
+            u=json.loads(UI_CFG.read_text("utf-8")); _UIC.update(mt=mt,c=u.get("cfg",u) if isinstance(u,dict) else {})
+    except Exception: pass
+    return _UIC["c"]
+BLADE_X_STD=3.0   # m frå midten av beltet fram til skjeret når det ikkje er målt (Innst. › Maskin)
+def kurs_no(h):
+    """Kursen til maskina: frå IMU/antenne når ho sender kurs (gjeld òg når maskina står), elles frå køyreretninga."""
+    a=HEL.ant
+    if HEL.antenna_ok() and a and a.get("heading") is not None: return float(a["heading"])
+    return h if h is not None else STATE.get("course")
+def skjer_upd(dstat,det,lat,lon,g,h):
+    """v1.6.157: snødjupne på tvers ved skjeret, og planet maskina står i (til profilen)."""
+    hk=kurs_no(h)
+    if g is None and T.AVAILABLE and lat is not None:
+        try: g=HL.Helling._terrain_grad(TERR,lat,lon)
+        except Exception: g=None
+    surface=det.get("surface") if dstat=="OK" else None
+    STATE["mplan"]={"lat":lat,"lon":lon,"g":None if g is None else [round(g[0],4),round(g[1],4)],"hdg":hk,"surface":surface,"t":time.time()}
+    if surface is None or hk is None or not T.AVAILABLE:
+        STATE["skjer"]=None; return
+    try:
+        u=ui_cfg(); fx=float(u.get("bladeX") or BLADE_X_STD)
+        # posisjonen er antenna (retta for helling); skjeret er målt frå midten av beltet → trekk frå antenneplasseringa
+        ax=float(u.get("antX") or 0); ay=float(u.get("antY") or 0)
+        lin=SK_.skjerlinje(TERR,lat,lon,surface,g,hk,fx-ax,-ay)
+        if lin: lin["std"]=not ui_cfg().get("bladeX")
+        STATE["skjer"]=lin
+    except Exception as e:
+        STATE["skjer"]=None
+        if time.time()-LOGRATE.get("skjer",0)>60: LOGRATE["skjer"]=time.time(); LOG.event(f"Skjer-utrekning: {e}{where(e)}",err=True)
+def parse_gst(line):
+    """$xxGST frå mottakaren: standardavvik breidd/lengd/høgd (felt 6–8, m). Berre når posisjonen er mottakaren sin –
+    med RTK i SNOWMAN kjem talet frå motoren (v1.6.157)."""
+    if STATE.get("rtk_src")=="snowman" and MOTOR[0] is not None: return
+    try:
+        p=line.split("*")[0].split(",")
+        a,b,c=float(p[6]),float(p[7]),float(p[8])
+        h=math.hypot(a,b); update(pos_sd={"h":round(h,4),"v":round(c,4),"d3":round(math.sqrt(a*a+b*b+c*c),4),"src":"mottakar (GST)","t":time.time()})
+    except Exception: pass
 def surf_upd(dstat,det,lat,lon,ter,hdg=None):
     """Snøflateminnet: lagre overflata ved gyldig snødjupne, og rekn ut til HUD-en
     – endring i overflata sidan førre preparering (median av dei siste målingane), og
@@ -487,7 +532,7 @@ def parse_gga(line):
         lat,lon=nmea_coord(p[2],p[3],True), nmea_coord(p[4],p[5],False)
         v,h=_motion(lat,lon); HEL.add_position(lat,lon,alt)
         # Hellingskorreksjon: finn punktet der maskina står (under midten) og høgda ned til snøflata
-        cal=CFG; mlat,mlon=lat,lon; tilt={"src":"av"}
+        cal=CFG; mlat,mlon=lat,lon; tilt={"src":"av"}; g=None
         gN=T.GEOID.n(lat,lon) if T.AVAILABLE else None   # Kartverket-geoiden der antenna er
         cal=dict(CFG,_N=gN)   # høgda er alltid NN2000 = ellipsoidisk − N (v1.6.95, berre geoide)
         if T.AVAILABLE and lat is not None and lon is not None:
@@ -505,6 +550,7 @@ def parse_gga(line):
                       f"høgd {det.get('H')}, overflate {det.get('surface')}, terreng {det.get('terrain')}, rå {det.get('raw')}, "
                       f"lag {(ter or {}).get('name','-')}",err=dstat in ("NEGATIVE","NO_GEOID","NO_HEIGHT","NO_ENGINE"))
         surf_upd(dstat,det,mlat,mlon,ter,h if v>=0.3 else None)
+        skjer_upd(dstat,det,mlat,mlon,g,h)
         update(last_gga=line.strip(), fix=fix,
                satellites=int(p[7] or 0), hdop=float(p[8]) if p[8] else None,
                altitude=alt, geoid_sep=sep, lat=lat, lon=lon, tilt=tilt, geoid_model=None if gN is None else round(gN,3),
@@ -562,6 +608,7 @@ class LesePort:
 def motor_solution(gga,info):
     """Løysing frå RTK-motoren → same veg som GGA frå mottakaren (snødjupne, kart, logg)."""
     update(rtk_src="snowman",rtk_ratio=round(info.get("ratio",0),1))
+    if info.get("sd"): update(pos_sd=dict(info["sd"],src="RTK i SNOWMAN",t=time.time()))   # v1.6.157: ± cm på skjermen
     parse_gga(gga)
 def motor_start():
     """Start RTK-motoren i bakgrunnen (installerer pyrtklib første gong). Kallast ved oppstart og når valet blir slått på."""
@@ -824,6 +871,7 @@ def serial_loop():
                             # ikkje har hatt løysing på 3 s (kart og status held fram, men utan RTK frå mottakaren).
                             if m is None or not m.stats.get("last_sol") or time.time()-m.stats["last_sol"]>3:
                                 update(rtk_src="mottakar"); parse_gga(line)
+                        elif line.startswith("$") and line[3:6]=="GST": parse_gst(line)   # v1.6.157: nøyaktigheit frå mottakaren
                         elif line.startswith("$") or line.startswith("#INSPVAXA"): HEL.feed(line)   # hellingsmålar i antenna/IMU, om ho har
                         elif line and line.isprintable(): update(rx_text=line[:120],rx_time=time.time())   # svar på kommandoar o.l. (t.d. «<OK»)
                 else: time.sleep(.02)
@@ -1005,6 +1053,7 @@ class API(http.server.BaseHTTPRequestHandler):
             st=dict(STATE); gt=st.get("gga_time"); st["gga_age"]=None if not gt else round(time.time()-gt,1)
             st["rtk_mode"]=rtk_mode()
             if MOTOR[0] is not None: st["motor"]=MOTOR[0].status()
+            ps=st.get("pos_sd"); st["pos_sd_age"]=None if not ps else round(time.time()-ps.get("t",0),1)
             try: st["rtk_hint"]=rtk_hint(st)
             except Exception: st["rtk_hint"]=""
             self.headers_ok(); self.wfile.write(json.dumps(st).encode()); return
@@ -1296,6 +1345,18 @@ class API(http.server.BaseHTTPRequestHandler):
                 P=TERR.patch(float(q["lat"][0]),float(q["lon"][0]),half,step) if T.AVAILABLE else None
                 r={"ok":False} if P is None else {"ok":True,"lat0":P["lat0"],"lon0":P["lon0"],"half":P["half"],"step":P["step"],"n":P["n"],
                    "layers":P["layers"],"h":base64.b64encode(P["h"].astype("<f4").tobytes()).decode()}
+            except Exception as e: r={"ok":False,"error":str(e)}
+            self.headers_ok(); self.wfile.write(json.dumps(r).encode()); return
+        if u.path=="/api/profil":   # v1.6.157: profil frå sida – lengdesnitt og tverrsnitt gjennom maskina
+            mp=STATE.get("mplan") or {}; test=bool(STATE.get("simulated"))
+            try:
+                if not T.AVAILABLE or mp.get("lat") is None or time.time()-mp.get("t",0)>5: r={"ok":False,"error":"Ingen posisjon"}
+                else:
+                    pr=SK_.profil(TERR,lambda la,lo:SURF.at(la,lo,TERR.height,test=test),mp["lat"],mp["lon"],mp.get("hdg"),
+                                  mp.get("surface"),mp.get("g"))
+                    r={"ok":pr is not None,"profil":pr,"depth":STATE.get("depth"),"test":test,
+                       "bladeX":float(ui_cfg().get("bladeX") or BLADE_X_STD),"bladeXstd":not ui_cfg().get("bladeX"),
+                       "error":None if pr else "Manglar kurs eller terrengmodell"}
             except Exception as e: r={"ok":False,"error":str(e)}
             self.headers_ok(); self.wfile.write(json.dumps(r).encode()); return
         if u.path=="/api/terrain/height":
@@ -1767,7 +1828,7 @@ class API(http.server.BaseHTTPRequestHandler):
                 try:
                     old=json.loads(UI_CFG.read_text("utf-8")); oc=old.get("cfg",old); nc=d.get("cfg",d)
                     log_changes("førarskjerm",oc,nc,("mname","machine","blade","bladeN","tiller","tillerN","target","tol","bounds","northUp",
-                                "detail3d","snow3d","snow3dMode","targetColors","estOn","bgOn","viewMode","demoD","antX","antY","antN","ant2X","ant2Y","surfMem","surfH","kbMode","teleOn","wxGood","wxMarg","wxWind","aiOpen","aiGunRate","voiceOn","voiceProactive"))
+                                "detail3d","snow3d","snow3dMode","targetColors","estOn","bgOn","viewMode","demoD","antX","antY","antN","ant2X","ant2Y","bladeX","bigBtn","profilOn","surfMem","surfH","kbMode","teleOn","wxGood","wxMarg","wxWind","aiOpen","aiGunRate","voiceOn","voiceProactive"))
                 except Exception: pass
                 write_atomic(UI_CFG,json.dumps(d,ensure_ascii=False,indent=1))
                 self.headers_ok(); self.wfile.write(b'{"ok":true}')
@@ -1786,6 +1847,14 @@ class API(http.server.BaseHTTPRequestHandler):
             buf=io.StringIO(); old=VERSION
             with contextlib.redirect_stdout(buf): SS.oppdater()
             new=SS.version()
+            self.headers_ok(); self.wfile.write(json.dumps({"ok":True,"output":buf.getvalue().strip(),"changed":new!=old,"version":new}).encode()); return
+        if self.path=="/api/tilbake":   # v1.6.157: Innst. › System › Gå tilbake til førre versjon (same som menyval 7)
+            if MODUS[0]=="kontor":
+                self.headers_ok(400); self.wfile.write(json.dumps({"ok":False,"error":"Ikkje i kontormodus"}).encode()); return
+            import io, contextlib, start_snowman as SS
+            buf=io.StringIO(); old=VERSION
+            with contextlib.redirect_stdout(buf): SS.tilbake()
+            new=SS.version(); LOG.event(f"Gå tilbake til førre versjon: v{old} → v{new}")
             self.headers_ok(); self.wfile.write(json.dumps({"ok":True,"output":buf.getvalue().strip(),"changed":new!=old,"version":new}).encode()); return
         if self.path=="/api/restart":
             RESTART[0]=True; save_cfg()
