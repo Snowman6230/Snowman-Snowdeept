@@ -7,6 +7,33 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ---
 
+## 2026-11-29
+
+### SNOWMAN Base v1.5.0 – last ned rådata som ZIP frå oppsettsida
+- **Bakgrunn (eigaren):** «Kan du lage ei oppdatering på BASE som gjer at eg kan trykke på ein knapp som gjer at eg kan
+  laste ned zip fil med dette.» Basepunktet skal målast inn med ein statisk baseline mot TH. Det krev rådata frå
+  begge kjeldene samtidig, og til no måtte dei hentast med `scp` frå kommandolinja.
+- **Nytt:** oppsettsida › System › **Rådata (innmåling og feilsøking)**:
+  - Vel mountpoint, tidsrom (siste time, 3 t, 6 t, døgn, 3 døgn eller alt) og kjelder, og trykk **Last ned ZIP**.
+  - Tabellen viser kva som finst per kjelde: frå, til, filer og MB.
+- **Nytt:** ZIP-fila inneheld:
+  - timefilene (`radata/<dato>/<kjelde>_<dato>_<time>.raw`, UTC)
+  - `LES-MEG.txt` med ein RTKLIB-kommando
+  - `info.json` med versjon, tidsrom og innmålt punkt, og for kvar kjelde type, aktiv, satellittsystem, sist kjende
+    baseposisjon og stasjons-ID. Inga innlogging eller passord er med.
+- **Nytt API:**
+  - `GET /api/v1/radata` (oversikt)
+  - `POST /api/v1/radata/billett` (utval → billett)
+  - `GET /api/v1/radata.zip?billett=…`
+  - Endringa er berre eit tillegg, så API-versjonen og `SNOWMAN_MIN` er uendra.
+- **Avgjerd:** nedlastinga går med ein **eingongsbillett** (2 min) som ein innlogga administrator lagar. Grunnen er at
+  ei vanleg nedlasting i nettlesaren ikkje kan sende innlogginga, og nettlesaren skal kunne lagre store filer
+  direkte, også på mobil. Innlogging i adressa (`?okt=`) vart vald bort, sidan ho då blir verande i historikken.
+- **Avgjerd:** ZIP-fila blir laga i `data/tmp/` og sletta med ein gong etter sending, eller etter 1 t om sendinga
+  vart broten. Utval over 2000 MB blir avviste, så Pi-en ikkje skal sende månader med data over mobilnett.
+- **Testar:** Base-testane (45) OK, med ny test for tidsrom, kjeldeval, eingongsbillett og at passord ikkje er med.
+  Nedlasting i nettlesar er testa med Chrome (headless): ZIP-fila vart lasta ned, utan JS-feil.
+
 ## 2026-11-28
 
 ### SNOWMAN Base v1.4.2 – passord på minst 5 teikn

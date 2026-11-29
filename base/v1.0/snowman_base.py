@@ -38,6 +38,7 @@ sys.path.insert(0, str(HERE))
 import api                      # noqa: E402
 import forbetring               # noqa: E402
 import mountoppsett             # noqa: E402
+import radatazip                # noqa: E402
 import straum                   # noqa: E402
 from baner import Baner         # noqa: E402
 from caster import Caster       # noqa: E402
@@ -57,6 +58,7 @@ class SnowmanBase:
         self.events = straum.Events(self.data)
         lg = self.cfg["logg"]
         self.rawlog = straum.RawLog(self.data, lg.get("dagar", 30), lg.get("maks_mb", 5000))
+        self.radata_billettar = radatazip.Billettar()       # eingongsbillettar for nedlasting av rådata
         if mountoppsett.sikre_id(self.cfg):
             self.cfg.save()
         self.mounts = straum.build(self.cfg["mountpoints"], self.events, self.rawlog)

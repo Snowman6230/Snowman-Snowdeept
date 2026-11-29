@@ -32,6 +32,9 @@ API v1 (JSON). Innlogging med brukarnamn og passord:
               GET  /api/v1/tilgang                  lokale og offentleg IP, CGNAT-sjekk, DDNS – kva maskinene skal bruke
               POST /api/v1/ddns {url}               lagre og køyr oppdatering av dynamisk DNS
               POST /api/v1/oppdatering/sjekk  ·  POST /api/v1/oppdater
+              GET  /api/v1/radata                   rådatalogg: mountpoints, kjelder, timar, storleik
+              POST /api/v1/radata/billett           {mountpoint, timar | fra, til, kjelder?} → {billett, filer, mb}
+  Billett:    GET  /api/v1/radata.zip?billett=…     ZIP med rådata + LES-MEG.txt + info.json (eingongs, 2 min)
 """
 import base64
 import http.server
@@ -47,6 +50,7 @@ import urllib.parse
 from pathlib import Path
 
 import mountoppsett
+import radatazip
 import ntripklient
 import vern as vernmod
 from konfig import API_VERSION, FUNKSJONAR, SNOWMAN_MIN, VERSION, valid_name, valid_pw
@@ -200,6 +204,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def api_get(self, p, q):
         b = self.base
+        if p == "radata.zip":                     # billetten er innlogginga (laga av ein administrator)
+            sel = b.radata_billettar.take(q.get("billett"))
+            if sel is None:
+                return self.send_json({"ok": False, "feil": "Billetten er brukt eller gått ut – trykk «Last ned» på nytt"}, 403)
+            path, name = radatazip.build(b, sel, b.data / "tmp")
+            try:
+                b.events.add(f"Rådata for {sel['mountpoint']} lasta ned ({path.stat().st_size / 1e6:.1f} MB) av "
+                             f"{sel.get('av', '?')} frå {self.ip()}", "info")
+                return self.send_file(path, "application/zip", name)
+            finally:
+                try:
+                    path.unlink()
+                except OSError:
+                    pass
         if p == "baner":
             if not self.is_machine():
                 return self.deny()
@@ -230,6 +248,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 ut.append(d)
             return self.send_json({"ok": True, "mountpoints": ut, "caster_port": b.caster_port,
                                    "typar": list(mountoppsett.TYPAR), "baud": list(mountoppsett.BAUD)})
+        if p == "radata":
+            return self.send_json({"ok": True, "radata": radatazip.overview(b.rawlog.folder),
+                                   "maks_mb": radatazip.MAKS_MB, "no": time.time()})
         if p == "serieportar":
             try:
                 from serial.tools import list_ports
@@ -340,6 +361,26 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send_json({"ok": b.fjern_mountpoint(str(d.get("namn") or ""))})
         if p == "kjeldetabell":
             return self.send_json(self.sourcetable(d))
+        if p == "radata/billett":
+            mp = str(d.get("mountpoint") or "")
+            if mp not in {x["mountpoint"] for x in radatazip.overview(b.rawlog.folder)}:
+                raise ValueError("Fann ikkje rådata for dette mountpointet")
+            if d.get("timar"):
+                til = time.time() + 3600
+                fra = time.time() - float(d["timar"]) * 3600
+            else:
+                fra, til = d.get("fra"), d.get("til")
+            kjelder = [str(x) for x in (d.get("kjelder") or [])]
+            files = radatazip.select(b.rawlog.folder, mp, fra, til, kjelder)
+            if not files:
+                raise ValueError("Ingen rådata i dette tidsrommet")
+            mb = round(sum(f["bytes"] for f in files) / 1e6, 1)
+            if mb > radatazip.MAKS_MB:
+                raise ValueError(f"Utvalet er {mb} MB – vel eit kortare tidsrom (maks {radatazip.MAKS_MB} MB)")
+            tok = b.radata_billettar.new({"mountpoint": mp, "fra": fra, "til": til, "kjelder": kjelder,
+                                          "av": self._user("kontor")})
+            return self.send_json({"ok": True, "billett": tok, "filer": len(files), "mb": mb,
+                                   "url": f"/api/v1/radata.zip?billett={tok}"})
         if p == "oppdatering/sjekk":
             return self.send_json({"ok": True, **b.updates.check()})
         if p == "oppdater":

@@ -26,14 +26,14 @@ import secrets
 import threading
 from pathlib import Path
 
-VERSION = "1.4.2"
+VERSION = "1.5.0"
 API_VERSION = 1
 
 # Samspel med SNOWMAN Snowdeep (pc/). Endrar du casteren, skal kompatibilitetstesten (test/test_base.py,
 # «Kompatibilitet») køyrast mot pc/v1.6. Casteren (NTRIP 1/2) fungerer med alle SNOWMAN-versjonar.
 SNOWMAN_MIN = "1.0.0"
 FUNKSJONAR = ["ntrip-caster", "ntrip-opplasting", "rele", "reserve", "tillegg-baner", "radata-logg", "basekontroll",
-              "mountpoint-oppsett", "innlogging-brukar", "ddns", "baner-brdc", "atvaringar"]
+              "mountpoint-oppsett", "innlogging-brukar", "ddns", "baner-brdc", "atvaringar", "radata-nedlasting"]
 
 DEFAULT = {
     "namn": "SNOWMAN Base",

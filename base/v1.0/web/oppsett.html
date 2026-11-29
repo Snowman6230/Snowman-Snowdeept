@@ -146,6 +146,13 @@ input,select,textarea{width:100%}
     <section class="card"><h2>Oppdatering</h2><div id="updInfo" class="dim"></div>
       <div class="row"><button id="updCheck">Sjekk etter ny versjon</button><button class="pri" id="updRun">Oppdater og start på nytt</button></div>
       <pre id="updOut" class="hidden"></pre></section>
+    <section class="card"><h2>Rådata (innmåling og feilsøking)</h2>
+      <p class="dim">Alt kjeldene har sendt, éi fil per kjelde per time. Brukast til å måle inn basepunktet (mot ein annan base eller med PPP) og til feilsøking. ZIP-fila har også LES-MEG.txt og info.json med baseposisjon og stasjons-ID per kjelde.</p>
+      <div class="grid"><div><label>Mountpoint</label><select id="rdMp"></select></div>
+        <div><label>Tidsrom</label><select id="rdTid"><option value="1">Siste time</option><option value="3" selected>Siste 3 timar</option><option value="6">Siste 6 timar</option><option value="24">Siste døgn</option><option value="72">Siste 3 døgn</option><option value="0">Alt som er lagra</option></select></div></div>
+      <div id="rdSrc" class="row"></div>
+      <div class="row"><button class="pri" id="rdGet">Last ned ZIP</button><span id="rdMsg" class="msg"></span></div>
+      <div class="scroll" id="rdList"></div></section>
     <section class="card"><h2>Hendingar</h2><div class="scroll" id="events"></div></section>
     <section class="card"><h2>Innstillingar (utan passord)</h2><pre id="cfg"></pre><p class="dim">Mountpoints blir sette opp under «Mountpoints». Anna: endre i data/base.json og start Base på nytt, eller bruk kommandoane i LES-MEG.md.</p></section>
   </div>
@@ -342,7 +349,30 @@ async function system(){
   const e=await api("/api/v1/hendingar?n=300");
   $("#events").innerHTML=`<table>${e.hendingar.map(x=>`<tr><td class="dim" style="white-space:nowrap">${tid(x.t)}</td><td style="color:${x.niva==='feil'?'var(--err)':x.niva==='ok'?'var(--ok)':'inherit'}">${esc(x.tekst)}</td></tr>`).join("")}</table>`;
   const c=await api("/api/v1/konfig");$("#cfg").textContent=JSON.stringify(c.konfig,null,1);
+  radata();
 }
+let RD=[];
+async function radata(){
+  try{const d=await api("/api/v1/radata");RD=d.radata||[]}catch(e){RD=[];$("#rdMsg").textContent="Feil: "+e.message;return}
+  const sel=$("#rdMp"),cur=sel.value;
+  sel.innerHTML=RD.length?RD.map(x=>`<option value="${esc(x.mountpoint)}">${esc(x.mountpoint)}</option>`).join(""):'<option value="">(ingen rådata enno)</option>';
+  if(cur&&RD.some(x=>x.mountpoint===cur))sel.value=cur;
+  rdShow()}
+function rdShow(){
+  const m=RD.find(x=>x.mountpoint===$("#rdMp").value);
+  $("#rdSrc").innerHTML=m?m.kjelder.map(k=>`<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" class="rdK" value="${esc(k.kjelde)}" style="width:auto;flex:none;min-width:0" checked> ${esc(k.kjelde)}</label>`).join(""):"";
+  $("#rdList").innerHTML=m?`<table><tr><th>Kjelde</th><th>Frå</th><th>Til</th><th>Filer</th><th>MB</th></tr>${m.kjelder.map(k=>`<tr><td>${esc(k.kjelde)}</td><td>${tid(k.fra)}</td><td>${tid(k.til)}</td><td>${k.filer}</td><td>${k.mb}</td></tr>`).join("")}</table>`:"";
+  $("#rdGet").disabled=!m}
+$("#rdMp").onchange=rdShow;
+$("#rdGet").onclick=async()=>{const msg=$("#rdMsg");
+  const kjelder=[...document.querySelectorAll(".rdK")].filter(x=>x.checked).map(x=>x.value);
+  if(!kjelder.length){msg.textContent="Vel minst éi kjelde.";return}
+  const t=Number($("#rdTid").value),body={mountpoint:$("#rdMp").value,kjelder};if(t)body.timar=t;
+  msg.textContent="Lagar ZIP …";
+  try{const d=await api("/api/v1/radata/billett",{method:"POST",json:body});
+    msg.textContent=`${d.filer} filer, ${d.mb} MB før pakking – nedlastinga startar.`;
+    const a=document.createElement("a");a.href=d.url;a.download="";document.body.appendChild(a);a.click();a.remove()}
+  catch(e){msg.textContent="Feil: "+e.message}};
 $("#updCheck").onclick=async()=>{await api("/api/v1/oppdatering/sjekk",{method:"POST",json:{}});system()};
 $("#updRun").onclick=async()=>{if(!confirm("Oppdatere SNOWMAN Base no? Maskinene mistar korreksjonane i nokre sekund medan Base startar på nytt."))return;
   $("#updOut").classList.remove("hidden");$("#updOut").textContent="Oppdaterer …";

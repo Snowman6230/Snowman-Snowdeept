@@ -670,6 +670,43 @@ class TestApi(BaseCase):
         return [{"namn": "FJELL", "kjelder": [{"type": "fil", "sti": self.write("a.rtcm3", epoch() * 40),
                                                 "byte_per_s": 20000}]}]
 
+    def test_radata_zip(self):
+        import io
+        import zipfile
+        time.sleep(1.5)                                   # fil-kjelda skriv rådata
+        old = time.gmtime(time.time() - 5 * 3600)         # ei timefil frå 5 timar sidan, frå ein annan kjelde
+        d = self.dir / "data" / "radata" / "FJELL" / time.strftime("%Y%m%d", old)
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"rele-TH_{time.strftime('%Y%m%d_%H', old)}.raw").write_bytes(epoch() * 3)
+        self.assertEqual(self.call("/api/v1/radata")[0], 401)                       # krev administrator
+        c, ov = self.call("/api/v1/radata", key=self.kkey)
+        self.assertEqual(c, 200, ov)
+        fj = [x for x in ov["radata"] if x["mountpoint"] == "FJELL"][0]
+        self.assertEqual({k["kjelde"] for k in fj["kjelder"]} >= {"rele-TH"}, True)
+        # Siste time: berre fil-kjelda, ikkje fila frå 5 timar sidan
+        c, b = self.call("/api/v1/radata/billett", {"mountpoint": "FJELL", "timar": 1}, self.kkey)
+        self.assertEqual(c, 200, b)
+        c, z = self.call(b["url"])
+        self.assertEqual(c, 200)
+        zf = zipfile.ZipFile(io.BytesIO(z))
+        names = zf.namelist()
+        self.assertIn("LES-MEG.txt", names)
+        info = json.loads(zf.read("info.json"))
+        self.assertEqual(info["mountpoint"], "FJELL")
+        self.assertTrue(any(n.endswith(".raw") for n in names))
+        self.assertFalse(any("rele-TH" in n for n in names))
+        self.assertNotIn("passord", zf.read("info.json").decode())
+        self.assertEqual(self.call(b["url"])[0], 403)                                # billetten gjeld éin gong
+        # Alt som er lagra, berre éi kjelde
+        c, b = self.call("/api/v1/radata/billett", {"mountpoint": "FJELL", "kjelder": ["rele-TH"]}, self.kkey)
+        self.assertEqual(c, 200, b)
+        self.assertEqual(b["filer"], 1)
+        zf = zipfile.ZipFile(io.BytesIO(self.call(b["url"])[1]))
+        self.assertEqual([n for n in zf.namelist() if n.endswith(".raw")][0].split("/")[-1][:8], "rele-TH_")
+        self.assertEqual(self.call("/api/v1/radata/billett", {"mountpoint": "FINST_IKKJE"}, self.kkey)[0], 400)
+        self.assertEqual(self.call("/api/v1/radata.zip?billett=feil")[0], 403)
+        self.assertFalse(list((self.dir / "data" / "tmp").glob("*.zip")))           # mellombels fil sletta
+
     def test_info_utan_nokkel(self):
         c, d = self.call("/api/v1/info")
         self.assertEqual(c, 200)

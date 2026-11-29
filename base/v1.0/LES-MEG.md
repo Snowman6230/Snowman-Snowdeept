@@ -25,7 +25,7 @@ reserve: TH / CPOS ─────────────relé─────�
 | **Vern** | Sperre i 10 min etter 10 feil passord frå same IP-adresse, grense for samtidige tilkoplingar, roterande hendingslogg. |
 | **Tillegg** | Utvalde meldingar (standard: satellittbaner 1019/1020/1042/1045/1046) frå ei anna kjelde blir lagde inn i straumen. RTK-motoren i SNOWMAN treng baner. |
 | **Basekontroll** | Posisjonen basen sender (1005/1006) blir samanlikna med innmålt koordinat. Avvik over 5 cm gir åtvaring. |
-| **Rådatalogg** | Alt mottakaren sender, éi fil per time (grunnlag for PPP-innmåling av basen og feilsøking). Blir sletta etter 30 dagar. |
+| **Rådatalogg** | Alt kjeldene sender, éi fil per kjelde per time (grunnlag for innmåling av basen og feilsøking). Blir sletta etter 30 dagar. Oppsettsida › System › **Rådata** › **Last ned ZIP** (vel mountpoint, tidsrom og kjelder; ZIP-fila har LES-MEG.txt og info.json med baseposisjon og stasjons-ID per kjelde). |
 | **Satellittbaner (BRDC)** | Valfritt: Base hentar dagleg banefil frå BKG/IGS. |
 | **Åtvaringar** | Faste reglar om korreksjonane (MSM3, manglande baner, berre GPS+GLONASS, ikkje innmålt eller avvikande baseposisjon, reserve i bruk, mange byte, låg oppetid, CRC-feil, ustabilt samband, lite diskplass, ny versjon). Viste på statussida. SNOWMAN Office les dei og tek dei med i forbetringslista. |
 | **Oppdatering** | Same som SNOWMAN Snowdeep: git pull eller zip frå GitHub. Knapp på oppsettsida. `data/` blir aldri rørt. Base startar på nytt, så maskinene mistar korreksjonane nokre sekund – oppdater når ingen preparerer. Automatisk oppdatering er av. |
