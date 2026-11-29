@@ -175,7 +175,8 @@ def check(st, cfg, ports=None, net=None, now=None):
     q = QUAL.get(fix, -1)
     err = str(st.get("last_error") or "")
     sim = bool(st.get("simulated"))
-    mode = "mottakar_sjolv" if st.get("rtk_mode") == "mottakar_sjolv" else "snowman"   # SNOWMAN sender aldri noko til mottakaren
+    mode = st.get("rtk_mode") if st.get("rtk_mode") in ("mottakar_sjolv", "unicore") else "snowman"
+    # «unicore» (v1.6.160): UM981 reknar RTK, SNOWMAN sender berre korreksjonane (heile RTCM-rammer) og kontrollerer med RTKLIB
 
     # ---------- 1. Mottakarporten ----------
     pdesc = next((p.get("desc", "") for p in ports if str(p.get("port", "")).upper() == port.upper()), None)
@@ -346,6 +347,8 @@ def check(st, cfg, ports=None, net=None, now=None):
         _step(S, "motor", "RTK-motoren i SNOWMAN", SKIP, "Simulatoren sender ferdig rekna RTK (GGA) – rådata trengst ikkje i test.")
     elif mode == "snowman":
         _snowman_steps(S, st, r, now)
+    elif mode == "unicore":
+        _unicore_steps(S, st, have_pos, now)
     else:   # mottakar_sjolv: mottakaren hentar korreksjonane sjølv – SNOWMAN berre les
         bid = str(st.get("base_id") or "").strip()
         if not have_pos:
@@ -359,7 +362,10 @@ def check(st, cfg, ports=None, net=None, now=None):
 
     # ---------- 14. RTK-løysing ----------
     if fix == "RTK FIX" or fix == "SIMULERT":
-        _step(S, "rtk", "RTK FIX", OK, fix + (" (rekna i SNOWMAN)" if st.get("rtk_src") == "snowman" else ""))
+        src = st.get("rtk_src")
+        _step(S, "rtk", "RTK FIX", OK, fix + (" (rekna i SNOWMAN)" if src == "snowman" else
+                                               " (reserve: RTKLIB i SNOWMAN – UM981 har ikkje FIX no)" if src == "snowman_reserve" else
+                                               " (rekna i UM981)" if mode == "unicore" else ""))
     elif fix == "RTK FLOAT":
         _step(S, "rtk", "RTK FIX", WAIT, "RTK FLOAT – mottakaren reknar seg fram mot FIX.",
               "Vent 1–3 min med fri sikt. Varer det: betre sikt, fleire satellittsystem, eller nærare base.")
@@ -390,6 +396,67 @@ def check(st, cfg, ports=None, net=None, now=None):
 
     first = next((s for s in S if s["status"] == FAIL), None) or next((s for s in S if s["status"] in (WARN, WAIT)), None)
     return {"steps": S, "first": first["id"] if first else None, "ok": first is None, "fix": fix, "time": time.strftime("%Y-%m-%d %H:%M:%S")}
+
+
+def _unicore_steps(S, st, have_pos, now):
+    """v1.6.160: «I UM981» – kortet reknar RTK. Tre steg: korreksjonane blir sende, kortet brukar dei, og RTKLIB i
+    SNOWMAN kontrollerer posisjonen."""
+    rs = st.get("rx_send") or {}
+    age = rs.get("age")
+    if not st.get("ntrip_connected"):
+        _step(S, "send", "Korreksjonar til UM981", SKIP, "Ventar på NTRIP.")
+    elif not st.get("serial_connected") or not rs:
+        _step(S, "send", "Korreksjonar til UM981", WAIT, "Porten til kortet er ikkje open for korreksjonar endå.")
+    elif rs.get("errors") and rs.get("err") and (age is None or age > 5):
+        _step(S, "send", "Korreksjonar til UM981", FAIL, f"Fekk ikkje sendt: {rs.get('err')}",
+              "Kortet tek ikkje imot. Sjekk USB-kabelen, og at UPrecise eller eit anna program ikkje har porten.")
+    elif not rs.get("frames") and (st.get("rtcm") or {}).get("frames"):
+        _step(S, "send", "Korreksjonar til UM981", FAIL, "Korreksjonane kjem frå casteren, men ingen er sende til kortet.",
+              "Vel «I UM981» på nytt og trykk LAGRE / KOPLE TIL (porten blir då opna for korreksjonar). Send rapporten om det varer.")
+    elif not rs.get("frames"):
+        _step(S, "send", "Korreksjonar til UM981", WAIT, "Ingen korreksjonar sendt endå.")
+    elif age is not None and age > 10:
+        _step(S, "send", "Korreksjonar til UM981", FAIL, f"Siste korreksjon sendt for {_dur(age)} sidan.",
+              "Korreksjonane frå casteren har stoppa – sjå stega for NTRIP over.")
+    else:
+        _step(S, "send", "Korreksjonar til UM981", OK,
+              f"{rs['frames']} RTCM-rammer ({rs.get('bytes', 0) // 1024} kB) sendt · siste for {age} s sidan · berre RTCM med rett CRC"
+              + (f" · {rs['refused']} forsøk på å sende anna stoppa" if rs.get("refused") else ""))
+
+    q = st.get("rx_q")
+    rxfix = {4: "RTK FIX", 5: "RTK FLOAT", 1: "GPS", 2: "DGPS", 6: "DR", 0: "NO FIX"}.get(q, f"kvalitet {q}")
+    ca, bid = st.get("rx_corr_age"), str(st.get("rx_base_id") or "").strip()
+    if not have_pos or q is None:
+        _step(S, "accept", "UM981 brukar korreksjonane", SKIP, "Ventar på posisjon frå kortet.")
+    elif ca or q in (4, 5):
+        _step(S, "accept", "UM981 brukar korreksjonane", OK, f"UM981: {rxfix}" + (f" · korreksjonsalder {ca} s" if ca else "")
+              + (f" · base-ID {bid}" if bid else ""))
+    elif not rs.get("frames"):
+        _step(S, "accept", "UM981 brukar korreksjonane", WAIT, f"UM981: {rxfix} – ventar på korreksjonar.")
+    else:
+        _step(S, "accept", "UM981 brukar korreksjonane", FAIL, f"UM981: {rxfix}, tomt korreksjonsfelt i GGA – kortet brukar ikkje korreksjonane.",
+              "Kortet må stå i rovermodus: i UPrecise «MODE ROVER» og «SAVECONFIG» (ikkje basemodus). Basen må sende MSM og "
+              "baseposisjon (1005/1006). Kortet treng nokre sekund til minutt med fri sikt.")
+
+    k, mo = st.get("rtk_kontroll") or {}, st.get("motor") or {}
+    if not mo:
+        _step(S, "ctrl", "Kontroll med RTKLIB i SNOWMAN", WAIT, "RTKLIB startar – ingen kontroll av UM981 endå.")
+    elif k.get("varsel"):
+        _step(S, "ctrl", "Kontroll med RTKLIB i SNOWMAN", WARN,
+              f"UM981 og RTKLIB er ueinige: {k.get('dh')} cm grunnriss, {k.get('dv')} cm høgd "
+              f"(grense {k.get('grense', ['?', '?'])[0]:.0f}/{k.get('grense', ['?', '?'])[1]:.0f} cm)",
+              "Éin av dei har truleg feil FIX. Sjå snødjupna kritisk og kontroller mot eit kjent punkt. Varer det: vel «I SNOWMAN» "
+              "(Innst. › GNSS) og ta opptak til analyse.")
+    elif k and now - (k.get("t") or 0) < 10:
+        _step(S, "ctrl", "Kontroll med RTKLIB i SNOWMAN", OK,
+              f"Einige: {k.get('dh')} cm grunnriss, {k.get('dv')} cm høgd no · median {k.get('dh_median')}/{k.get('dv_median')} cm, "
+              f"maks {k.get('dh_maks')}/{k.get('dv_maks')} cm over {k.get('n')} epokar")
+    elif not mo.get("rover_obs"):
+        _step(S, "ctrl", "Kontroll med RTKLIB i SNOWMAN", WARN, "Kortet sender ikkje rådata – RTKLIB kan ikkje kontrollere UM981.",
+              "Behald RTCM-rådata på kortet (RTCM1074/1084/1094/1124 1 og banene 1019/1020/1042/1046 10).")
+    else:
+        _step(S, "ctrl", "Kontroll med RTKLIB i SNOWMAN", SKIP,
+              f"Ingen felles FIX å samanlikne no (RTKLIB: {mo.get('last_name') or '–'}). UM981 reknar åleine.")
 
 
 def report(res, version=""):
@@ -453,4 +520,22 @@ if __name__ == "__main__":     # sjølvtest: python3 rtksjekk.py
     r = check(dict(ms, fix="RTK FIX", corr_age=1.0, base_id="0000", depth_status="OK", depth=1.0), cfg, ports, None, now)
     assert r["ok"], [(x["id"], x["status"]) for x in r["steps"] if x["status"] not in (OK, SKIP)]
     assert not any(x["id"] in ("send", "accept") for x in r["steps"])   # ingen steg om å sende til mottakaren
+    # v1.6.160: «I UM981» – kortet reknar, SNOWMAN sender korreksjonane og kontrollerer
+    us = dict(base, rtk_mode="unicore", fix="GPS", rx_q=1, rx_send={"frames": 0, "bytes": 0, "refused": 0, "errors": 0, "age": None},
+              motor=dict(motor))
+    r = check(us, cfg, ports, None, now)
+    assert r["first"] == "send", r["first"]
+    us["rx_send"] = {"frames": 900, "bytes": 200000, "refused": 0, "errors": 0, "age": 0.4}
+    r = check(us, cfg, ports, None, now)
+    assert r["first"] == "accept", r["first"]
+    us.update(fix="RTK FIX", rx_q=4, rx_corr_age="1.0", rx_base_id="0980", rtk_src="mottakar", depth_status="OK", depth=0.5,
+              rtk_kontroll={"n": 50, "dh": 0.8, "dv": 1.2, "t": now, "dh_median": 0.7, "dv_median": 1.0, "dh_maks": 1.9,
+                            "dv_maks": 3.0, "varsel": False, "grense": [5, 8]})
+    r = check(us, cfg, ports, None, now)
+    assert r["ok"], [(x["id"], x["status"]) for x in r["steps"] if x["status"] not in (OK, SKIP)]
+    assert "rekna i UM981" in {x["id"]: x for x in r["steps"]}["rtk"]["detail"]
+    print(report(r, "unicore-test"))
+    us["rtk_kontroll"] = dict(us["rtk_kontroll"], varsel=True, dh=12.0)
+    r = check(us, cfg, ports, None, now)
+    assert r["first"] == "ctrl", r["first"]
     print("OK")

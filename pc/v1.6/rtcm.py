@@ -34,6 +34,24 @@ def crc24q(data):
     return c
 
 
+def only_frames(data):
+    """v1.6.160: True berre når data er éi eller fleire heile RTCM 3-rammer med rett CRC, og ingenting anna.
+    Brukt av SendePort i snowman_pc.py: berre slike byte kan nokon gong skrivast til mottakaren (aldri tekst eller kommandoar)."""
+    data = bytes(data or b"")
+    if not data:
+        return False
+    i = 0
+    while i < len(data):
+        if data[i] != 0xD3 or i + 6 > len(data) or data[i + 1] & 0xFC:
+            return False
+        n = ((data[i + 1] & 0x03) << 8) | data[i + 2]
+        end = i + n + 6
+        if end > len(data) or crc24q(data[i:i + n + 3]) != int.from_bytes(data[i + n + 3:end], "big"):
+            return False
+        i = end
+    return True
+
+
 def _bits(buf, pos, n):
     """Les n bit (usignert) frå bitposisjon pos."""
     v = 0

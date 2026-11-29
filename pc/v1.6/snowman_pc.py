@@ -12,7 +12,7 @@ No third-party packages required for the core service.
 Windows COM ports are supported through a tiny PowerShell serial bridge if pyserial
 is not installed; installing pyserial is recommended for reliable binary RTCM.
 """
-VERSION="1.6.159"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
+VERSION="1.6.160"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
 import sys
 import argparse, base64, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
 from pathlib import Path
@@ -72,7 +72,9 @@ def start_log(note):
                   f"lagra {bool(CFG.get('calibrated'))}"
                   +(f" (høgdevalet «{HEIGHT_OLD[0]}» er erstatta av geoide – kontroller høgdekorreksjonen)" if HEIGHT_OLD[0] else ""))
         LOG.event(f"Helling: {CFG.get('tiltMode')}, snu fram/bak {bool(CFG.get('tiltFlipPitch'))}, snu side {bool(CFG.get('tiltFlipRoll'))}")
-        LOG.event(f"Mottakar: port {CFG['serial_port'] or '-'} @ {CFG['baud']}, berre lesing (SNOWMAN sender aldri noko til mottakaren)")
+        LOG.event(f"Mottakar: port {CFG['serial_port'] or '-'} @ {CFG['baud']}, RTK: {rtk_mode()}, "
+                  +("SNOWMAN sender berre korreksjonar (heile RTCM-rammer med rett CRC) til mottakaren" if rtk_unicore()
+                    else "berre lesing (SNOWMAN sender ikkje noko til mottakaren)"))
         LOG.event(f"NTRIP: {CFG['caster'] or '-'}:{CFG['caster_port']}/{CFG['mountpoint'] or '-'}, versjon {CFG.get('ntrip_version')}, "
                   f"vakthund {CFG.get('ntrip_timeout')} s, GGA kvart {CFG['gga_interval']} s, brukar sett {'ja' if CFG['username'] else 'nei'}")
         if T.AVAILABLE:
@@ -283,8 +285,8 @@ CFG = {"serial_port":"","baud":115200,"caster":"","caster_port":2101,"mountpoint
        "ntrip_version":"auto","ntrip_timeout":20,   # NTRIP 1/2/auto, og vakthund: sekund utan korreksjonar før ny oppkopling
        "antZ":2.8,"zOff":0.0,"heightMode":"geoide","calibrated":False,
        "tiltMode":"auto","tiltFlipPitch":False,"tiltFlipRoll":False,
-       "rtk_mode":"snowman",   # "snowman" (RTK i SNOWMAN – standard) eller "mottakar_sjolv" (mottakaren hentar korreksjonane
-                                # sjølv med SIM/radio). SNOWMAN sender ALDRI noko til mottakaren (eigaren 2026-10-11).
+       "rtk_mode":"snowman",   # "snowman" (RTK i SNOWMAN – standard), "unicore" (UM981 reknar, SNOWMAN sender berre heile
+                                # RTCM-rammer til kortet – eigaren 2026-11-29) eller "mottakar_sjolv" (SIM/radio, berre lesing)
        "hudLan":False,
        "auto_port":True,       # v1.6.113: Bluetooth-porten byter nummer i Windows – SNOWMAN finn sjølv porten som sender
        "frost_client_id":"",   # tomt = SNOWMAN sin innebygde Frost-ID (berre opne data); eit anlegg kan setje sin eigen
@@ -385,7 +387,7 @@ def write_atomic(path,text):
         f.write(text); f.flush(); os.fsync(f.fileno())
     os.replace(tmp,path)
 import oppstart as O
-from rtcm import RtcmMonitor
+from rtcm import RtcmMonitor, only_frames
 import ntripklient as NK
 RTCM=RtcmMonitor()   # kontroll av korreksjonane (gyldige rammer, meldingstypar, basestasjon)
 def system_cfg():
@@ -480,7 +482,7 @@ def skjer_upd(dstat,det,lat,lon,g,h):
 def parse_gst(line):
     """$xxGST frå mottakaren: standardavvik breidd/lengd/høgd (felt 6–8, m). Berre når posisjonen er mottakaren sin –
     med RTK i SNOWMAN kjem talet frå motoren (v1.6.157)."""
-    if STATE.get("rtk_src")=="snowman" and MOTOR[0] is not None: return
+    if STATE.get("rtk_src") in ("snowman","snowman_reserve") and MOTOR[0] is not None: return
     try:
         p=line.split("*")[0].split(",")
         a,b,c=float(p[6]),float(p[7]),float(p[8])
@@ -590,14 +592,17 @@ def serial_explain(e,port):
 
 # ---------- RTK i SNOWMAN (v1.6.91): RTKLIB-motor, rådata frå mottakaren + basen frå NTRIP ----------
 import rtkmotor as RM
-MOTOR=[None]   # RtkMotor når rtk_mode = "snowman" og motoren er klar
-RTK_MODES=("snowman","mottakar_sjolv")
+MOTOR=[None]   # RtkMotor når RTKLIB reknar (rtk_mode «snowman», eller «unicore» som kontroll og reserve) og motoren er klar
+RTK_MODES=("snowman","unicore","mottakar_sjolv")
 def rtk_mode():
-    """«snowman» (RTK i SNOWMAN, standard) eller «mottakar_sjolv» (mottakaren hentar korreksjonane sjølv med SIM/radio).
-    Eldre val der SNOWMAN sende korreksjonar («mottakar»/«mottakar_send») finst ikkje lenger og blir «snowman»."""
+    """«snowman» (RTK i SNOWMAN, standard), «unicore» (v1.6.160: UM981 reknar RTK sjølv, SNOWMAN sender korreksjonane
+    og RTKLIB reknar ved sida av som kontroll og reserve) eller «mottakar_sjolv» (mottakaren hentar korreksjonane sjølv
+    med SIM/radio). Eldre val der SNOWMAN sende korreksjonar («mottakar»/«mottakar_send») blir «snowman»."""
     m=str(CFG.get("rtk_mode") or "snowman")
     return m if m in RTK_MODES else "snowman"
 def rtk_snowman(): return rtk_mode()=="snowman"
+def rtk_unicore(): return rtk_mode()=="unicore"
+def motor_on(): return rtk_mode() in ("snowman","unicore")   # RTKLIB i SNOWMAN reknar (i «unicore» som kontroll)
 class LesePort:
     """Mottakarporten – BERRE LESING, alltid (eigaren 2026-10-11: «SNOWMAN skal aldri sende noko til GPS-antenna. Berre
     ta imot.»). Alt som les går gjennom; all skriving blir stoppa, så ingen feil eller seinare endring kan sende noko."""
@@ -605,14 +610,101 @@ class LesePort:
     def write(self,data): raise PermissionError("Berre lesing: SNOWMAN sender ingenting til mottakaren")
     def flush(self): pass
     def __getattr__(self,k): return getattr(self._p,k)
+class SendePort(LesePort):
+    """v1.6.160 – berre i modusen «unicore» (eigaren 2026-11-29: «Ok då prøver vi å la UM981 rekne sjølv»).
+    Porten kan BERRE skrive heile RTCM 3-rammer med rett CRC – korreksjonane frå basen. Tekst, kommandoar, halve eller
+    øydelagde rammer blir stoppa her (same vern som LesePort), så mottakaren aldri kan få ein kommando frå SNOWMAN.
+    Skrivinga har tidsgrense (write_timeout), så ein port som heng aldri stoppar NTRIP-sambandet."""
+    def __init__(self,port):
+        super().__init__(port); self._lock=threading.Lock()
+        self.bytes=0; self.frames=0; self.refused=0; self.errors=0; self.t=0.0; self.err=""
+    def write(self,data):
+        if not only_frames(data):
+            self.refused+=1
+            raise PermissionError("Berre heile RTCM 3-rammer med rett CRC kan sendast til mottakaren")
+        with self._lock:
+            try: n=self._p.write(data)
+            except Exception as e:
+                self.errors+=1; self.err=str(e)[:160]; raise
+        self.bytes+=len(data); self.frames+=_nframes(data); self.t=time.time(); self.err=""
+        return n
+    def status(self):
+        return {"bytes":self.bytes,"frames":self.frames,"refused":self.refused,"errors":self.errors,"err":self.err,
+                "age":round(time.time()-self.t,1) if self.t else None}
+def _nframes(data):
+    i=n=0
+    while i+3<=len(data): i+=(((data[i+1]&3)<<8)|data[i+2])+6; n+=1
+    return n
+def send_to_receiver(clean):
+    """v1.6.160: korreksjonar frå NTRIP til UM981 (berre i «unicore»). Feil blir loggførte, men stoppar aldri NTRIP."""
+    so=serial_obj
+    if not isinstance(so,SendePort):
+        return
+    try:
+        if so.is_open: so.write(clean)
+    except Exception as e:
+        if time.time()-LOGRATE.get("rxsend",0)>60:
+            LOGRATE["rxsend"]=time.time(); LOG.event(f"Fekk ikkje sendt korreksjonar til mottakaren: {e}",err=True)
+    STATE["rx_send"]=so.status()
+
+# v1.6.160: kontroll i «unicore» – same epoke frå UM981 (GGA) og RTKLIB i SNOWMAN, begge med FIX, blir samanlikna.
+AVVIK_H=0.05     # m horisontalt mellom UM981 og RTKLIB før det blir varsla
+AVVIK_V=0.08     # m i høgd (høgda er alltid litt meir usikker enn grunnriss)
+AVVIK_N=10       # så mange epokar på rad over grensa før det blir varsla (eitt hopp er ikkje nok)
+KTRL={"rx":{},"m":{},"d":[],"over":0,"varsel":False,"n":0}
+def _gga_pos(line):
+    """(utc, lat, lon, ellipsoidehøgd, kvalitet) frå ei GGA-linje, eller None."""
+    try:
+        p=line.split("*")[0].split(",")
+        lat,lon=nmea_coord(p[2],p[3],True),nmea_coord(p[4],p[5],False)
+        h=float(p[9])+(float(p[11]) if p[11] else 0.0)
+        return (round(float(p[1]),1),lat,lon,h,int(p[6] or 0))
+    except Exception: return None
+def ktrl_add(kind,line):
+    """kind «rx» (UM981) eller «m» (RTKLIB). Berre FIX blir samanlikna, på same UTC-tid."""
+    g=_gga_pos(line)
+    if not g or g[4]!=4 or g[1] is None: return
+    me,other=KTRL[kind],KTRL["m" if kind=="rx" else "rx"]
+    me[g[0]]=g
+    while len(me)>20: me.pop(next(iter(me)))
+    o=other.get(g[0])
+    if not o: return
+    a,b=(g,o) if kind=="rx" else (o,g)   # a = UM981, b = RTKLIB
+    dn=(a[1]-b[1])*111320.0; de=(a[2]-b[2])*111320.0*math.cos(math.radians(a[1])); dv=a[3]-b[3]
+    dh=math.hypot(dn,de)
+    KTRL["d"].append((dh,dv)); KTRL["d"]=KTRL["d"][-300:]; KTRL["n"]+=1
+    over=dh>AVVIK_H or abs(dv)>AVVIK_V
+    KTRL["over"]=KTRL["over"]+1 if over else 0
+    if KTRL["over"]>=AVVIK_N and not KTRL["varsel"]:
+        KTRL["varsel"]=True
+        LOG.event(f"KONTROLL: UM981 og RTKLIB i SNOWMAN er ueinige i {KTRL['over']} epokar på rad – "
+                  f"{dh*100:.1f} cm grunnriss, {dv*100:+.1f} cm høgd (grense {AVVIK_H*100:.0f}/{AVVIK_V*100:.0f} cm)",err=True)
+    elif KTRL["varsel"] and KTRL["over"]==0:
+        KTRL["varsel"]=False; LOG.event(f"KONTROLL: UM981 og RTKLIB er einige att ({dh*100:.1f} cm, {dv*100:+.1f} cm)")
+    hs=sorted(x[0] for x in KTRL["d"]); vs=sorted(abs(x[1]) for x in KTRL["d"])
+    STATE["rtk_kontroll"]={"n":KTRL["n"],"dh":round(dh*100,1),"dv":round(dv*100,1),"t":time.time(),
+                           "dh_median":round(hs[len(hs)//2]*100,1),"dv_median":round(vs[len(vs)//2]*100,1),
+                           "dh_maks":round(hs[-1]*100,1),"dv_maks":round(vs[-1]*100,1),"varsel":KTRL["varsel"],
+                           "grense":[AVVIK_H*100,AVVIK_V*100]}
 def motor_solution(gga,info):
-    """Løysing frå RTK-motoren → same veg som GGA frå mottakaren (snødjupne, kart, logg)."""
+    """Løysing frå RTK-motoren → same veg som GGA frå mottakaren (snødjupne, kart, logg).
+    I «unicore» (v1.6.160) er UM981 hovudkjelda: løysinga frå RTKLIB blir då samanlikna med UM981, og ho blir berre
+    brukt som reserve når RTKLIB har FIX og UM981 ikkje har det (eller har slutta å sende posisjon)."""
+    if rtk_unicore():
+        ktrl_add("m",gga)
+        rx_fix=STATE.get("rx_q")==4 and time.time()-(STATE.get("rx_q_t") or 0)<3
+        if info.get("stat")==1 and not rx_fix:
+            if STATE.get("rtk_src")!="snowman_reserve": LOG.event("UM981 har ikkje FIX – RTKLIB i SNOWMAN (FIX) tek over som reserve")
+            update(rtk_src="snowman_reserve",rtk_ratio=round(info.get("ratio",0),1))
+            if info.get("sd"): update(pos_sd=dict(info["sd"],src="RTK i SNOWMAN (reserve)",t=time.time()))
+            parse_gga(gga)
+        return
     update(rtk_src="snowman",rtk_ratio=round(info.get("ratio",0),1))
     if info.get("sd"): update(pos_sd=dict(info["sd"],src="RTK i SNOWMAN",t=time.time()))   # v1.6.157: ± cm på skjermen
     parse_gga(gga)
 def motor_start():
     """Start RTK-motoren i bakgrunnen (installerer pyrtklib første gong). Kallast ved oppstart og når valet blir slått på."""
-    if MOTOR[0] is not None or not rtk_snowman() or MODUS[0]=="kontor": return
+    if MOTOR[0] is not None or not motor_on() or MODUS[0]=="kontor": return
     def run():
         m=RM.RtkMotor(on_solution=motor_solution,log=LOG.event)
         update(rtk_motor="startar")
@@ -760,7 +852,7 @@ def autoport_try(why):
             r=_probe_port(d)
             if not r: continue
             frames,nmea,nb=r
-            score=(frames*10+nmea) if rtk_snowman() else (nmea*10+frames)
+            score=(frames*10+nmea) if motor_on() else (nmea*10+frames)
             if (frames>=2 or nmea>=2) and (best is None or score>best[1]): best=(d,score,frames,nmea)
     finally: AUTOPORT["scanning"]=False
     if not best:
@@ -788,15 +880,21 @@ def serial_loop():
             # serial_for_url: vanleg port (COM3, /dev/ttyUSB0) eller simulator over TCP (socket://127.0.0.1:7777)
             # write_timeout: skriving til ein Bluetooth-port som har mista sambandet skal ikkje kunne henge for alltid
             # BERRE LESING: DTR/RTS av før opning, ingen flytkontroll – mottakaren får verken data eller styresignal frå SNOWMAN
+            send=rtk_unicore()   # v1.6.160: berre i «unicore» kan porten skrive – og då berre RTCM-rammer (SendePort)
             sp=serial.serial_for_url(CFG["serial_port"], baudrate=int(CFG["baud"]), timeout=.2, do_not_open=True)
+            if send:
+                try: sp.write_timeout=0.5
+                except Exception: pass
             for k in ("rtscts","xonxoff","dsrdtr","dtr","rts"):
                 try: setattr(sp,k,False)
                 except Exception: pass
             sp.open()
-            serial_obj=LesePort(sp)
-            update(serial_connected=True, port=CFG["serial_port"], baud=int(CFG["baud"]), last_error="", serial_readonly=True)
-            LOG.event(f"Mottakar tilkopla: {CFG['serial_port']} @ {CFG['baud']} – berre lesing")
-            buf=b""; opened=(CFG["serial_port"],int(CFG["baud"])); bad_n=0; gnss_lost=False
+            serial_obj=SendePort(sp) if send else LesePort(sp)
+            update(serial_connected=True, port=CFG["serial_port"], baud=int(CFG["baud"]), last_error="", serial_readonly=not send)
+            if send: STATE["rx_send"]=serial_obj.status()
+            LOG.event(f"Mottakar tilkopla: {CFG['serial_port']} @ {CFG['baud']} – "
+                      +("UM981 reknar RTK: SNOWMAN sender berre korreksjonane (RTCM med rett CRC)" if send else "berre lesing"))
+            buf=b""; opened=(CFG["serial_port"],int(CFG["baud"]),send); bad_n=0; gnss_lost=False
             SERIAL_REOPEN.clear(); last_rx=time.time()
             # v1.6.126: 20.11 på Fjellsætra kom USB-kortet attende etter eit brot (COM3 forsvann i 13 s) og sende bytes,
             # men verken posisjon (GGA) eller rådata i 4 min – til føraren tok USB-kabelen ut og inn. Vakthunden over såg
@@ -805,7 +903,7 @@ def serial_loop():
             t_open=time.time(); last_good=t_open; junk=b""
             rover_t0=(MOTOR[0].stats.get("rover_time") or 0) if MOTOR[0] is not None else 0
             while not STOP.is_set() and serial_obj.is_open:
-                if (CFG["serial_port"],int(CFG["baud"]))!=opened:   # endra i oppsettet: opne på nytt
+                if (CFG["serial_port"],int(CFG["baud"]),rtk_unicore())!=opened:   # endra i oppsettet (også RTK-valet): opne på nytt
                     LOG.event("Mottakaroppsett endra – opnar porten på nytt"); serial_obj.close()
                     update(serial_connected=False); serial_obj=None; break
                 if SERIAL_REOPEN.is_set():   # LAGRE / KOPLE TIL, eller NTRIP får ikkje skrive til porten
@@ -842,7 +940,7 @@ def serial_loop():
                 elif gnss_lost and ga<1:
                     gnss_lost=False; LOG.event("Posisjon frå mottakaren er tilbake")
                 if b: opptak_write("R",b)
-                if b and rtk_snowman() and MOTOR[0] is not None:
+                if b and motor_on() and MOTOR[0] is not None:
                     b=MOTOR[0].rover_bytes(b)   # RTCM-rådata til RTK-motoren; teksten (NMEA) går vidare som før
                 if b:
                     buf+=b
@@ -863,13 +961,26 @@ def serial_loop():
                             last_good=time.time()
                         if line.startswith("$") and "GGA" in line:
                             STATE["rx_gga"]=line   # GGA frå mottakaren, uredigert – blir send slik til casteren (NTRIP)
-                            m=MOTOR[0] if rtk_snowman() else None
+                            m=MOTOR[0] if motor_on() else None
                             if m is not None:
                                 try: m.hdop=float(line.split(",")[8] or 0) or None
                                 except Exception: pass
+                            if rtk_unicore():
+                                # v1.6.160: UM981 reknar RTK – posisjonen hans er hovudkjelda. RTKLIB (FIX) er reserve når
+                                # UM981 ikkje har FIX. Kvaliteten, korreksjonsalderen og base-ID-en til UM981 blir lagra for seg.
+                                g=_gga_pos(line); q=g[4] if g else 0
+                                pp=line.split("*")[0].split(",")
+                                STATE.update(rx_q=q,rx_q_t=time.time(),rx_corr_age=(pp[13] if len(pp)>13 else "") or None,
+                                             rx_base_id=(pp[14].strip() if len(pp)>14 else "") or None)
+                                ktrl_add("rx",line)
+                                reserve=(q!=4 and m is not None and m.stats.get("last_stat")==1
+                                         and time.time()-(m.stats.get("last_sol") or 0)<2)
+                                if not reserve:
+                                    if STATE.get("rtk_src")=="snowman_reserve" and q==4: LOG.event("UM981 har FIX att – posisjonen kjem frå UM981")
+                                    update(rtk_src="mottakar"); parse_gga(line)
                             # I SNOWMAN-modus er posisjonen frå RTK-motoren; GGA frå mottakaren blir berre brukt når motoren
                             # ikkje har hatt løysing på 3 s (kart og status held fram, men utan RTK frå mottakaren).
-                            if m is None or not m.stats.get("last_sol") or time.time()-m.stats["last_sol"]>3:
+                            elif m is None or not m.stats.get("last_sol") or time.time()-m.stats["last_sol"]>3:
                                 update(rtk_src="mottakar"); parse_gga(line)
                         elif line.startswith("$") and line[3:6]=="GST": parse_gst(line)   # v1.6.157: nøyaktigheit frå mottakaren
                         elif line.startswith("$") or line.startswith("#INSPVAXA"): HEL.feed(line)   # hellingsmålar i antenna/IMU, om ho har
@@ -903,6 +1014,17 @@ def rtk_hint(st):
         return (f"Mottakaren står i {fix or 'ukjend'}: han hentar korreksjonane sjølv, og dei kjem ikkje fram. Sjekk på mottakaren "
                 "(t.d. Zenith: 192.168.10.1): RTK Data Source = GSM/GPRS (SIM-kort, caster, mountpoint, konto) eller UHF (radio frå basen), "
                 "og Status Info › Datalink Status. SNOWMAN sender aldri noko til mottakaren.")
+    if rtk_unicore():   # v1.6.160: UM981 reknar RTK sjølv, SNOWMAN sender korreksjonane
+        if not st.get("serial_connected"): return "Mottakaren er ikkje tilkopla – sjå «Feil»."
+        if not st.get("ntrip_connected"): return "UM981 reknar RTK: ventar på korreksjonar frå NTRIP."
+        rs=st.get("rx_send") or {}
+        if rs.get("errors") and rs.get("err"): return f"UM981 reknar RTK: får ikkje sendt korreksjonane til kortet ({rs['err']})."
+        if not rs.get("frames"): return "UM981 reknar RTK: ingen korreksjonar sendt til kortet endå."
+        if st.get("rtk_src")=="snowman_reserve": return "UM981 har ikkje FIX – posisjonen kjem frå RTKLIB i SNOWMAN (reserve)."
+        if not st.get("rx_corr_age"): return ("UM981 får korreksjonane, men brukar dei ikkje (tomt korreksjonsfelt i GGA). "
+                                              "Sjå at kortet står i MODE ROVER, og 🔍 FEILSØK RTK.")
+        if fix=="RTK FLOAT": return "UM981 reknar seg fram mot FIX – vent med fri sikt."
+        return f"UM981 reknar RTK: status {fix or 'ukjend'}. Vent med fri sikt."
     if rtk_snowman():   # RTK blir rekna i SNOWMAN – sjå 🔍 FEILSØK RTK for alle stega
         m=st.get("motor") or {}
         if not m: return "RTK i SNOWMAN: motoren startar ("+str(st.get("rtk_motor") or "…")+")."
@@ -921,7 +1043,7 @@ def ntrip_key():
     return tuple(str(CFG.get(k) or "") for k in ("caster","caster_port","mountpoint","username","password","ntrip_version"))
 
 def ntrip_loop():
-    """Hentar korreksjonar frå casteren til RTK-motoren i SNOWMAN (aldri til mottakaren), og sender GGA frå mottakaren
+    """Hentar korreksjonar frå casteren til RTK-motoren i SNOWMAN (i «unicore» også til UM981), og sender GGA frå mottakaren
     uredigert til casteren.
     Vakthund (v1.6.41): kjem det ingen data på CFG["ntrip_timeout"] sekund, blir sambandet kopla opp på nytt
     (mobilnettet kan «henge» utan at sambandet blir lukka – då ville SNOWMAN elles vente i det uendelege)."""
@@ -958,8 +1080,9 @@ def ntrip_loop():
                     continue
                 last_data=now
                 opptak_write("B",data)
-                clean=RTCM.feed(data)   # berre heile RTCM-rammer med rett CRC – til RTK-motoren, aldri til mottakaren
-                if clean and rtk_snowman() and MOTOR[0] is not None:
+                clean=RTCM.feed(data)   # berre heile RTCM-rammer med rett CRC – til RTK-motoren (og i «unicore» til UM981)
+                if clean and rtk_unicore(): send_to_receiver(clean)   # v1.6.160: først til UM981, så til kontrollmotoren
+                if clean and motor_on() and MOTOR[0] is not None:
                     MOTOR[0].base_feed(clean)
                 if now-last_rtcm_log>=60 and RTCM.frames:
                     st=RTCM.status(STATE.get("lat"),STATE.get("lon"),STATE["bytes_rtcm"]); last_rtcm_log=now
@@ -1053,6 +1176,7 @@ class API(http.server.BaseHTTPRequestHandler):
             st=dict(STATE); gt=st.get("gga_time"); st["gga_age"]=None if not gt else round(time.time()-gt,1)
             st["rtk_mode"]=rtk_mode()
             if MOTOR[0] is not None: st["motor"]=MOTOR[0].status()
+            if isinstance(serial_obj,SendePort): st["rx_send"]=serial_obj.status()   # v1.6.160: alder rekna no
             ps=st.get("pos_sd"); st["pos_sd_age"]=None if not ps else round(time.time()-ps.get("t",0),1)
             try: st["rtk_hint"]=rtk_hint(st)
             except Exception: st["rtk_hint"]=""
@@ -1406,6 +1530,7 @@ class API(http.server.BaseHTTPRequestHandler):
                 except Exception: ports=[]
                 st=dict(STATE); st["rtk_mode"]=rtk_mode()
                 if MOTOR[0] is not None: st["motor"]=MOTOR[0].status()
+                if isinstance(serial_obj,SendePort): st["rx_send"]=serial_obj.status()
                 net=None if st.get("ntrip_connected") else RS.net_check(str(CFG.get("caster") or ""),CFG.get("caster_port") or 2101)
                 cfg={k:CFG.get(k) for k in ("serial_port","baud","caster","caster_port","mountpoint")}
                 r=RS.check(st,cfg,ports,net); r["report"]=RS.report(r,"v"+VERSION); r["ok_api"]=True
@@ -1512,7 +1637,7 @@ class API(http.server.BaseHTTPRequestHandler):
                             "ntrip_version","ntrip_timeout","gga_interval","rtk_mode"))
                 save_cfg(); update(last_error="")
                 if "serial_port" in d: SERIAL_REOPEN.set()   # LAGRE / KOPLE TIL: kople alltid til mottakaren på nytt
-                if rtk_snowman(): motor_start()
+                if motor_on(): motor_start()
                 self.headers_ok(); self.wfile.write(json.dumps({"ok":True,"config":{**CFG,"password":"***" if CFG["password"] else ""}}).encode())
             except Exception as e:
                 self.headers_ok(400); self.wfile.write(json.dumps({"ok":False,"error":str(e)}).encode())

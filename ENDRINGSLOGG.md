@@ -9,6 +9,43 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-11-29
 
+### SNOWMAN Snowdeep v1.6.160 – nytt val: «I UM981» – Unicore-kortet reknar RTK, RTKLIB kontrollerer
+- **Avgjerd (eigaren):** «Ok då prøver vi å la UM981 rekne sjølv. Men gjer slik at vi kan rulle tilbake til tidlegare
+  versjon.» Avgjerda gjeld berre det nye valet. Avgjerda frå v1.6.94 («SNOWMAN skal aldri sende noko til GPS-antenna»)
+  gjeld framleis for «I SNOWMAN» og «Mottakaren hentar sjølv».
+- **Bakgrunn:** RTKLIB 2.4.3 er ustabil med BeiDou-3 og refleksar nær huset (v1.6.158/159). RTKLIB demo5 var ikkje
+  betre. Motoren i UM981 kan ikkje leggjast inn i SNOWMAN: han er lukka fastvare på ein eigen prosessor og brukar
+  signalsporinga og IMU-en inne i kortet. Han kan berre brukast ved at kortet sjølv får korreksjonane.
+- **Nytt val** i Innst. › GNSS › «Kvar blir RTK rekna?»: **I UM981 (Unicore)**. `rtk_mode` er `unicore`.
+  - SNOWMAN sender korreksjonane frå NTRIP til kortet. Porten blir pakka inn i `SendePort`, som berre slepp gjennom
+    **heile RTCM 3-rammer med rett CRC** (`rtcm.only_frames`). Tekst, kommandoar og halve eller øydelagde rammer blir
+    stoppa og talde. Skrivinga har ei tidsgrense på 0,5 s, så ein port som heng, stoppar ikkje NTRIP.
+  - Posisjonen (GGA) frå UM981 er hovudkjelda.
+  - RTKLIB i SNOWMAN reknar samstundes på rådataa frå kortet og samanliknar kvar epoke der begge har FIX. Grensa er
+    5 cm i grunnriss og 8 cm i høgd. Over grensa 10 epokar på rad blir det varsla i feilsøkaren, statusen og
+    feltloggen.
+  - **Reserve:** har UM981 ikkje FIX, men RTKLIB har det, blir posisjonen frå RTKLIB brukt. Statusen viser «reserve».
+  - Feilsøkaren har tre nye steg: «Korreksjonar til UM981», «UM981 brukar korreksjonane» og «Kontroll med RTKLIB i
+    SNOWMAN». RTK FIX viser kven som reknar.
+  - Når valet blir endra, blir porten opna på nytt. «I SNOWMAN» gir berre lesing att med ein gong.
+- **Tilbakerulling:**
+  - Valet «I SNOWMAN» gir same RTK som v1.6.159.
+  - «Gå tilbake til førre versjon» (menyval 7 / Innst. › System) går no til **v1.6.159** (greina `snowdeep-1.6.159`).
+    Der blir `unicore` lese som «I SNOWMAN». Greina `snowdeep-1.6.156` finst framleis.
+- **Kortet:** ingen nye kommandoar. UM981 står i `MODE ROVER` og sender GGA, RTCM-rådata og banar som før (sjå
+  docs/GNSS-OPPSETT). Unicore-korta tek imot RTCM på porten utan eige oppsett. SNOWMAN sender aldri kommandoar.
+- **Testar:**
+  - Ny `test/rtk/e2e_unicore.py`: falsk UM981 og falsk caster med tekst innimellom. Alle fem stega gav OK:
+    - reserve
+    - FIX frå UM981, der kontrollen var einig med median 0,4/0,8 cm
+    - varsel ved 20 cm hopp
+    - kortet fekk berre heile RTCM-rammer og ingen tekst
+    - tilbake til «I SNOWMAN» gav 0 byte til kortet
+  - `rtksjekk.py` sjølvtest med nye scenario: OK.
+  - replay.py 108/115. testubx, testrekkjefolgje og testraim: ALT OK.
+  - e2e_ubx: OK. testkontorkopling: ALT OK.
+  - Simulert GNSS i begge vala: ingen feil.
+
 ### SNOWMAN Snowdeep v1.6.159 – FLOAT-vakt: RTK-motoren startar på nytt når han har sett seg fast
 - **Bakgrunn (felttest 29.11, v1.6.158):** UM981 i ro 40 m frå eigen base, med 20 brukbare satellittar (GPS +
   Galileo). Live gav det 9 FIX og 282 FLOAT. Same data spela av frå kald start gav 59 av 64 FIX etter om lag 20 s.

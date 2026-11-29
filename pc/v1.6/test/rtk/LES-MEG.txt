@@ -49,3 +49,9 @@ RAIM-FDE – éin satellitt med stor feil – v1.6.113
 Automatisk portval for Bluetooth – v1.6.113
 10. python3 ../testautoport.py (frå pc/v1.6: python3 test/testautoport.py) → simulerte portar. Venta: «ALT OK».
 
+
+«I UM981» – kortet reknar RTK, SNOWMAN sender korreksjonane – v1.6.160
+9. python3 e2e_unicore.py      → falsk UM981 (socket://127.0.0.1:7798) og falsk caster (2298) med tekst innimellom.
+                                  Stega: reserve (RTKLIB FIX når kortet ikkje har FIX), FIX frå UM981 med kontroll
+                                  «einige», varsel ved 20 cm hopp, kortet fekk berre heile RTCM-rammer, og «I SNOWMAN»
+                                  gir 0 byte til kortet. Venta: «E2E UNICORE: OK».

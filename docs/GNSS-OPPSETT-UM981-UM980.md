@@ -33,6 +33,18 @@ SAVECONFIG
 ```
 SNOWMAN: same COM-port og baud (venta 115200), «Kvar blir RTK rekna?» = I SNOWMAN.
 
+### UM981 reknar RTK sjølv (v1.6.160)
+- Innst. › GNSS › «Kvar blir RTK rekna?» = **I UM981 (Unicore)**, og trykk LAGRE / KOPLE TIL.
+- Kortet treng ingen nye kommandoar. Oppsettet over gjeld: `MODE ROVER`, GGA, RTCM-rådata og banar. Rådataa trengst
+  framleis, fordi RTKLIB i SNOWMAN brukar dei til kontroll og som reserve.
+- SNOWMAN sender korreksjonane frå basen til kortet, og berre heile RTCM-rammer med rett CRC. SNOWMAN sender aldri tekst
+  eller kommandoar.
+- Posisjonen kjem frå UM981. Når UM981 og RTKLIB er ueinige med meir enn 5 cm i grunnriss eller 8 cm i høgd i 10 s,
+  varslar SNOWMAN. Har UM981 ikkje FIX, men RTKLIB har det, blir RTKLIB brukt som reserve.
+- 🔍 FEILSØK RTK viser stega «Korreksjonar til UM981», «UM981 brukar korreksjonane» og «Kontroll med RTKLIB».
+- **Tilbake:** vel «I SNOWMAN» igjen, eller bruk «Gå tilbake til førre versjon» (v1.6.159).
+- UPrecise og SNOWMAN kan framleis ikkje ha porten open samstundes.
+
 ### IMU-helling (v1.6.117)
 - Kort som alt er sette opp: `INSPVAXA 1` og `SAVECONFIG` i UPrecise (SNOWMAN lukka). Data Stream viser då
   `#INSPVAXA…` kvart sekund.
