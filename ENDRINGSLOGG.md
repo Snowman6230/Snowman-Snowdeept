@@ -9,6 +9,23 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-11-29
 
+### SNOWMAN Snowdeep v1.6.159 – FLOAT-vakt: RTK-motoren startar på nytt når han har sett seg fast
+- **Bakgrunn (felttest 29.11, v1.6.158):** UM981 i ro 40 m frå eigen base, med 20 brukbare satellittar (GPS +
+  Galileo). Live gav det 9 FIX og 282 FLOAT. Same data spela av frå kald start gav 59 av 64 FIX etter om lag 20 s.
+  Motoren hadde altså sett seg fast i ein dårleg tilstand frå oppstarten, då banane for fleire satellittar mangla.
+  Eigaren godkjende rettinga etter analysen.
+- **Nytt:** står RTKLIB i FLOAT samanhengande i 60 s (GNSS-tid) med minst 10 satellittar og basedata, blir filteret
+  starta på nytt med det same oppsettet. Baseposisjonen og valde satellittsystem blir med vidare. Kontrollen av FIX
+  (ratio 3 og 3 FIX på rad) er uendra, så vakta gir ikkje fleire falske FIX.
+- **Feilsøkaren:** «RTK-motoren i SNOWMAN» viser kor mange omstartar det har vore («· 1 omstart etter 60 s FLOAT»).
+- **Avgjerd:** RTKLIB demo5 (pyrtklib5) vart prøvd på dei to opptaka frå 29.11. Han var ikkje betre (32–47 mot
+  40–68 FIX), så motoren blir verande RTKLIB 2.4.3.
+- **Testar:**
+  - Dei to opptaka frå 29.11: same FIX som før (40/58 og 59/64), og vakta slår ikkje inn når det går bra.
+  - Omstart tvinga midt i opptaket: FIX att etter 1–15 epokar, med navsys og baseposisjon behaldne.
+  - replay.py 108/115. testubx, testrekkjefolgje og testraim: ALT OK.
+  - e2e_kjelder: 108 FIX, ingen omstart. Simulert GNSS: RTK FIX.
+
 ### SNOWMAN Snowdeep v1.6.158 – RTK-motoren vel satellittsystem: GPS + Galileo, ikkje BeiDou
 - **Bakgrunn (felttest 29.11):** UM981 i bil mot eigen base (UM980, stasjon 980), 935 m, bilen heilt i ro. FIX kom og
   gjekk sjølv om basen, nettet og sikta var i orden. Eigaren bad om ein analyse av kvifor, før det vart gjort endringar.

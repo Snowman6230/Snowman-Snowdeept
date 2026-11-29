@@ -179,6 +179,11 @@ MIN_LOCK = 5
 # med BeiDou fall ratio kvart 10. s og FIX kom og gjekk (49 av 94 epokar); med GPS + Galileo 92 av 94, ratio opp mot 685.
 # GPS + GLONASS + Galileo var også svakare (GLONASS-skilnad mellom mottakarar). Regelen: Galileo når både basen og
 # mottakaren har han, elles GLONASS (som før – TH og eldre basar sender berre GPS + GLONASS). BeiDou blir aldri brukt.
+# v1.6.159: FLOAT-vakt. Felttest 29.11 (v1.6.158, 40 m frå basen): live 9 FIX og 282 FLOAT, men same data spela av frå
+# kald start gav 59 av 64 FIX etter om lag 20 s – motoren hadde sett seg fast i ein dårleg tilstand frå oppstarten
+# (då mangla banar for fleire satellittar). Står han i FLOAT så lenge med nok satellittar, blir filteret starta på nytt.
+FLOAT_RESET_S = 60.0  # s samanhengande FLOAT (GNSS-tid) før omstart av filteret
+FLOAT_RESET_NS = 10   # minst så mange satellittar i løysinga
 SYS_SAMAN_S = 30.0    # s – eit system tel som «sendt» når det har vore med i ein epoke så nyleg
 RAIM_FDE = 1          # v1.6.113: RTKLIB RAIM-FDE – kastar ut éin satellitt med stor feil i staden for heile epoka
 GLO_EXT_MIN = 90        # min – GLONASS-baner blir rekna fram i tid så langt (sjå extend_glonass)
@@ -256,7 +261,9 @@ class RtkMotor:
                       "none": 0, "last_stat": None, "last_ratio": None, "last_sol": 0.0, "base_time": 0.0,
                       "rover_time": 0.0, "base_pos": None, "rover_types": {}, "base_types": {}, "err": "",
                       "rover_fmt": None, "eph_rover": 0, "eph_fixed": 0, "clock_off": None, "tdiff": None,
-                      "ubx_bad": 0, "sats": None, "glo_ext": 0, "fix_wait": 0, "rtk_sys": None}
+                      "ubx_bad": 0, "sats": None, "glo_ext": 0, "fix_wait": 0, "rtk_sys": None,
+                      "float_reset": 0}
+        self._float_t0 = None                              # GNSS-tida då gjeldande FLOAT-periode byrja
         self._sys_seen = {"base": {}, "rover": {}}        # system → sist sett (time.time()), for valet av navsys
         self._diag_t = 0.0
         self._fixrun = 0
@@ -304,6 +311,7 @@ class RtkMotor:
             opt.refpos = 0                                  # baseposisjon frå opt.rb (set frå RTCM 1005/1006)
             self.rtk = R.rtk_t()
             R.rtkinit(self.rtk, opt)
+            self._opt = opt                                 # til omstart av filteret (FLOAT-vakta)
             self.rb = R.rtcm_t()
             R.init_rtcm(self.rb)                            # basestraumen (frå NTRIP)
             self.rv = R.rtcm_t()
@@ -516,6 +524,30 @@ class RtkMotor:
         self.stats["eph"] += 1
         self.stats["eph_rover"] += 1
 
+    # ---------- FLOAT-vakt (v1.6.159) ----------
+    def _float_guard(self, st, t, ns, nb):
+        """Står RTKLIB i FLOAT i FLOAT_RESET_S (GNSS-tid) med minst FLOAT_RESET_NS satellittar og basedata, blir filteret
+        starta på nytt (som ein kald start). Kontrollen av FIX (ratio og FIX_RUN) er den same, så dette gir ikkje
+        fleire falske FIX – berre ein ny sjanse når motoren har sett seg fast."""
+        if st != 2 or not nb or ns < FLOAT_RESET_NS:
+            self._float_t0 = None
+            return
+        if self._float_t0 is None:
+            self._float_t0 = t
+            return
+        if R.timediff(t, self._float_t0) < FLOAT_RESET_S:
+            return
+        for k in range(3):                                  # baseposisjonen (frå 1005/1006) blir med
+            self._opt.rb[k] = self.rtk.opt.rb[k]
+        self._opt.navsys = self.rtk.opt.navsys
+        R.rtkfree(self.rtk)
+        R.rtkinit(self.rtk, self._opt)
+        self._float_t0 = None
+        self._fixrun = 0
+        self.stats["float_reset"] += 1
+        if self.log:
+            self.log(f"RTK-motoren: {FLOAT_RESET_S:.0f} s i FLOAT med {ns} satellittar – startar utrekninga på nytt")
+
     # ---------- val av satellittsystem (v1.6.158) ----------
     def _seen(self, who, sats):
         now = time.time()
@@ -541,6 +573,7 @@ class RtkMotor:
         label = " + ".join(n for k, n in ((R.SYS_GPS, "GPS"), (R.SYS_GAL, "Galileo"), (R.SYS_GLO, "GLONASS")) if k & ns)
         if self.rtk.opt.navsys != ns:
             self.rtk.opt.navsys = ns
+            self._opt.navsys = ns
             if self.log:
                 self.log(f"RTK-motoren reknar no med {label}")
         unused = [n for k, n in ((R.SYS_GLO, "GLONASS"), (R.SYS_GAL, "Galileo"), (R.SYS_CMP, "BeiDou"))
@@ -585,6 +618,7 @@ class RtkMotor:
         R.rtkpos(self.rtk, arr[0], nr + nb, nav)
         sol = self.rtk.sol
         st = int(sol.stat)
+        self._float_guard(st, obs.data[0].time, int(sol.ns), nb)
         # FIX blir først meldt når RTKLIB har hatt FIX FIX_RUN epokar på rad (v1.6.107). Første FIX etter flyt kan vere
         # feil heiltal (opptak 28.10: éin FIX 7,7 cm feil medan antenna enno flytta seg). Til då blir han meldt som FLOAT.
         self._fixrun = self._fixrun + 1 if st == 1 else 0

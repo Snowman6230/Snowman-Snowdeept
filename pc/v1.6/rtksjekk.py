@@ -76,15 +76,17 @@ def _snowman_steps(S, st, r, now):
             _step(S, sid, t, SKIP)
         return
     rs = m.get("rtk_sys") or {}
+    fr = m.get("float_reset") or 0
+    omst = (f" · {fr} omstart{'ar' if fr != 1 else ''} etter 60 s FLOAT" if fr else "")
     if rs.get("brukt"):
         ikkje = rs.get("ikkje_brukt") or []
         _step(S, "motor", "RTK-motoren i SNOWMAN", OK, f"RTKLIB klar · reknar med {rs['brukt']}"
-              + (f" ({', '.join(ikkje)} ikkje med i RTK)" if ikkje else ""),
+              + (f" ({', '.join(ikkje)} ikkje med i RTK)" if ikkje else "") + omst,
               "SNOWMAN vel sjølv: Galileo når både basen og mottakaren sender Galileo, elles GLONASS. BeiDou blir ikkje "
               "brukt: RTK-motoren (RTKLIB 2.4.3) handterer ikkje BeiDou-3-signala frå nye mottakarar, og FIX blir då "
               "ustabil (opptak 29.11). Fleire satellittar i straumen gjer ingen skade." if ikkje else "")
     else:
-        _step(S, "motor", "RTK-motoren i SNOWMAN", OK, "RTKLIB klar")
+        _step(S, "motor", "RTK-motoren i SNOWMAN", OK, "RTKLIB klar" + omst)
     ra = m.get("rover_age")
     types = ", ".join(sorted(m.get("rover_types") or {})) or "ingen"
     if not m.get("rover_obs"):
