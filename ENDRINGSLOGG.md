@@ -9,6 +9,15 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-11-30
 
+### SNOWMAN Snowdeep v1.6.170 – fotoet ovanfrå med gjennomsiktig bakgrunn frå eigaren
+- **Eigaren:** «Her er transparent» – same bilete som i v1.6.169, men med gjennomsiktig bakgrunn (RGBA).
+- Kantane blir reinare enn med frikoplinga frå svart. Måla er like innanfor ±2 px (skjer y 4–720, beltar y 9–705,
+  fres y 4–719, x 112–2088), så måla frå v1.6.169 gjeld framleis.
+- `vendor/trakkemaskin-ovanfra.webp` er bytt (133 kB, `?v=4`).
+- Teksten på taket er framleis «Sowdeep». Eit bilete med rett tekst kan bytast inn utan nye mål.
+- **Testar:** foto og teikning med tre sett mål, utan JS-feil.
+- **Tilbakerulling:** til v1.6.169 (greina `snowdeep-1.6.169`).
+
 ### SNOWMAN Snowdeep v1.6.169 – nytt foto av maskina rett ovanfrå på kartet
 - **Eigaren:** «Denne er bedre» – nytt bilete rett ovanfrå, 2172 × 724, på svart bakgrunn.
 - **Frikopla:** bakgrunnen er fylt frå kanten for piksler med maks 10 i alle fargane, så svarte delar inne i maskina
