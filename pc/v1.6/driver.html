@@ -3368,7 +3368,7 @@
           <button id="updRestart" class="btn hide" onclick="restartSnowman()">START SNOWMAN PÅ NYTT</button>
           <button class="btn" onclick="tilbakeSnowman()" title="Hentar den førre versjonen som er kjend god frå GitHub">↶ GÅ TILBAKE TIL FØRRE VERSJON</button>
           <div class="history">
-            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.165). Innstillingar, terreng,
+            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.166). Innstillingar, terreng,
             kalibrering og historikk blir verande. «Hent siste versjon» går fram att til nyaste.
           </div>
         </section>
@@ -3750,7 +3750,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.166";
+      const APP_VERSION = "1.6.167";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -5534,9 +5534,9 @@
           $("updOut").textContent = "Oppdateringa feila: " + e.message;
         }
       }
-      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.165 på GitHub)
+      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.166 på GitHub)
       async function tilbakeSnowman() {
-        if (!confirm("Gå tilbake til førre versjon (v1.6.165)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
+        if (!confirm("Gå tilbake til førre versjon (v1.6.166)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
         $("updOut").textContent = "Hentar førre versjon …";
         $("updRestart").classList.add("hide");
         try {
@@ -6647,16 +6647,26 @@
           P = [],
           f = (v) => +v.toFixed(3);
         // v1.6.166 (eigaren: «kan denne brukast på kartet?»): foto av maskina ovanfrå (PB600), front opp.
-        // Mål i fotoet (originalen 2170 × 725, front til venstre): beltekantane y 13 og 712 = maskinbreidda m,
-        // fremste kant av skjeret x 177 = F.bladeFront, bakkant av fresen x 1999 = F.flapBack. Utsnittet x 160–2010 er
-        // rotert så fronten er opp. Breidda på skjer og fres i fotoet følgjer ikkje innstillingane – måla gjer det.
+        // v1.6.167 (eigaren: «gjer også foto som teikning at det justerer seg etter mål»): fotoet er delt i tre band på
+        // langs, og kvart band blir skalert på tvers til breidda frå innstillingane: skjeret til b, maskina (armar og
+        // beltar) til m, fresen til t. Mål i originalen (2170 × 725, front til venstre, x langs, y på tvers):
+        // skjer x 160–370 (y 8–719), maskin x 370–1650 (beltar y 11–714), fres x 1650–2010 (y 2–716). Langs: fremste
+        // kant av skjeret x 177 = F.bladeFront, bakkant av fresen x 1999 = F.flapBack. Utsnittet x 160–2010 er rotert.
         if (o.photo) {
           let ky = (F.flapBack - F.bladeFront) / 1822, // meter per piksel langs
-            kx = m / 699; // meter per piksel på tvers
-          P.push(
-            '<image href="vendor/trakkemaskin-ovanfra.webp" preserveAspectRatio="none" x="' + f(m / 2 - 711 * kx) + '" y="' + f(F.bladeFront - 17 * ky) +
-              '" width="' + f(725 * kx) + '" height="' + f(1850 * ky) + '"/>',
-          );
+            yy = (x) => F.bladeFront + (x - 177) * ky;
+          [
+            [160, 370, 363.5, 711, b],
+            [370, 1650, 362.5, 703, m],
+            [1650, 2010, 359, 714, t],
+          ].forEach(([x0, x1, cy, px, w], i) => {
+            let kx = w / px, // meter per piksel på tvers for dette bandet
+              e = i < 2 ? 0.02 : 0; // litt overlapp, så det ikkje blir glipe mellom banda
+            P.push(
+              '<svg x="' + f((cy - 724) * kx) + '" y="' + f(yy(x0)) + '" width="' + f(725 * kx) + '" height="' + f((x1 - x0) * ky + e) +
+                '" viewBox="0 ' + (x0 - 160) + " 725 " + (x1 - x0) + '" preserveAspectRatio="none" overflow="hidden"><image href="vendor/trakkemaskin-ovanfra.webp" width="725" height="1850" preserveAspectRatio="none"/></svg>',
+            );
+          });
         } else {
         // Belte med slitebanemønster
         [-1, 1].forEach((sd) => {

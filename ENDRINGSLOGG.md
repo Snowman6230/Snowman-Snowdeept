@@ -9,6 +9,19 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-11-30
 
+### SNOWMAN Snowdeep v1.6.167 – fotoet av maskina på kartet følgjer måla
+- **Eigaren:** «Gjer også foto som teikning at det justerer seg etter mål.»
+- Fotoet ovanfrå er delt i tre band på langs. Kvart band blir skalert på tvers til breidda frå Innst. › Maskin:
+  - skjeret (x 160–370 i originalen) → frontskjeret (`blade`/`bladeN`)
+  - maskina med armar og beltar (x 370–1650) → maskinbreidda (`machine`)
+  - fresen med kamplate og flapsar (x 1650–2010) → fresbreidda (`tiller`/`tillerN`)
+- Arbeidsstillinga (full breidde eller innkøyrd) gjeld no også for fotoet, slik ho alltid har gjort for teikninga.
+- **Ope:** eigaren ønskjer eit foto som er meir rett ovanfrå, med Snowman-logoen på taket. Det må vere eit nytt bilete
+  frå eigaren. Måla i fotoet blir då målte på nytt.
+- **Testar:** foto og teikning side om side med 5,5/5,0/5,5 m, 4,2/4,2/6,4 m og 6,5/4,6/4,0 m. Skjer, maskin og fres
+  i fotoet stemmer med mållinjene, utan JS-feil.
+- **Tilbakerulling:** til v1.6.166 (greina `snowdeep-1.6.166`).
+
 ### SNOWMAN Snowdeep v1.6.166 – foto av maskina ovanfrå på kartet
 - **Eigaren:** «kan denne brukast på kartet?» – eit foto av PB600 ovanfrå med frikopla bakgrunn.
 - Fotoet ligg i `vendor/trakkemaskin-ovanfra.webp`: utsnitt rotert så fronten er opp, 360 × 919 pikslar (154 kB, WebP
