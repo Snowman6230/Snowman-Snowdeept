@@ -9,6 +9,22 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-11-30
 
+### SNOWMAN Snowdeep v1.6.165 – foto av maskina i profilet langs køyreretninga
+- **Eigaren:** «Bruk dette bildet» – eit foto av PB600 med SNOWMAN-dekor, frå sida og med frikopla bakgrunn.
+- Fotoet ligg i `vendor/trakkemaskin-side.png`: spegla så fronten peikar mot høgre, som i profilet, og 820 × 273 pikslar
+  (305 kB). Det blir servert på `/vendor/trakkemaskin-side.png`.
+- **Mål i fotoet:** beltet er 1154 px ≈ 4,6 m (251 px/m). Bakken er i rad 706, og skjeret er 4,33 m framfor midten av
+  beltet.
+- **Teikning:**
+  - Maskina blir teikna i rett målestokk, utan å strekkje fotoet.
+  - Fremste kant av skjeret står der `bladeX` seier. Midten av beltet er avgrensa til mellom −2,5 og +0,5 m frå antenna.
+  - Maskina følgjer hellinga, som før.
+  - Den teikna maskina frå v1.6.164 blir brukt til fotoet er lasta.
+- **Merk:** sidan fotoet er spegla, står teksten på maskina baklengs. Han er for liten til å lesast i profilet.
+- **Testar:** førarskjermen med oppdikta profil i motbakke og på flatt. Fotoet står på snøflata, utan JS-feil.
+  `/vendor/trakkemaskin-side.png` svarar 200.
+- **Tilbakerulling:** til v1.6.164 (greina `snowdeep-1.6.164`).
+
 ### SNOWMAN Snowdeep v1.6.164 – tydeleg tråkkemaskin i profilet langs køyreretninga
 - **Eigaren:** «På profil langs køyreretninga er maskina ein dårleg kopi. Gjer ho endå tydelegare som trakkemaskin.»
 - Den raude boksen er bytt ut med eit sidebilete av ei tråkkemaskin (`groomerSide`):

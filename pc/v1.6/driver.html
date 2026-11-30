@@ -3367,7 +3367,7 @@
           <button id="updRestart" class="btn hide" onclick="restartSnowman()">START SNOWMAN PÅ NYTT</button>
           <button class="btn" onclick="tilbakeSnowman()" title="Hentar den førre versjonen som er kjend god frå GitHub">↶ GÅ TILBAKE TIL FØRRE VERSJON</button>
           <div class="history">
-            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.163). Innstillingar, terreng,
+            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.164). Innstillingar, terreng,
             kalibrering og historikk blir verande. «Hent siste versjon» går fram att til nyaste.
           </div>
         </section>
@@ -3749,7 +3749,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.164";
+      const APP_VERSION = "1.6.165";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -5533,9 +5533,9 @@
           $("updOut").textContent = "Oppdateringa feila: " + e.message;
         }
       }
-      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.163 på GitHub)
+      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.164 på GitHub)
       async function tilbakeSnowman() {
-        if (!confirm("Gå tilbake til førre versjon (v1.6.163)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
+        if (!confirm("Gå tilbake til førre versjon (v1.6.164)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
         $("updOut").textContent = "Hentar førre versjon …";
         $("updRestart").classList.add("hide");
         try {
@@ -5945,8 +5945,31 @@
         }
         // v1.6.164: tråkkemaskin frå sida. (x0, y0): punktet under antenna på bakken (pikslar), sx/sy: pikslar per meter
         // langs og opp, bx: skjeret (m framfor antenna), ang: helling på skjermen (radianar, + = fronten opp). Fronten er mot høgre.
+        // v1.6.165 (eigaren: «Bruk dette bildet»): foto av maskina (PB600, spegla så fronten peikar mot høgre).
+        // Mål i fotoet (pikslar i originalen 2172 × 724): beltet 1154 px ≈ 4,6 m, midt på beltet x 1068, bakken y 706,
+        // fremste kant av skjeret x 2156. Teikna i rett målestokk, med skjeret der bladeX seier. Til fotoet er lasta:
+        // teikna maskin.
+        const GROOMER = { img: new Image(), ok: false, NW: 2172, NH: 724, K: 251, TC: 1068, GY: 706, BL: 2156 };
+        GROOMER.img.onload = () => {
+          GROOMER.ok = true;
+          draw();
+        };
+        GROOMER.img.src = "vendor/trakkemaskin-side.png";
         function groomerSide(g, x0, y0, sx, sy, bx, ang) {
           bx = Math.max(2.6, Math.min(4.5, +bx || 3));
+          if (GROOMER.ok) {
+            const G = GROOMER,
+              k = sx / G.K, // pikslar på skjermen per piksel i fotoet
+              xc = Math.max(-2.5, Math.min(0.5, bx - (G.BL - G.TC) / G.K)); // midt på beltet (m frå antenna)
+            g.save();
+            g.translate(x0, y0);
+            g.rotate(-ang);
+            g.imageSmoothingEnabled = true;
+            g.imageSmoothingQuality = "high";
+            g.drawImage(G.img, xc * sx - G.TC * k, -G.GY * k, G.NW * k, G.NH * k);
+            g.restore();
+            return;
+          }
           g.save();
           g.translate(x0, y0);
           g.rotate(-ang);
