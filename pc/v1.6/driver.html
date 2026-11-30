@@ -3368,7 +3368,7 @@
           <button id="updRestart" class="btn hide" onclick="restartSnowman()">START SNOWMAN PÅ NYTT</button>
           <button class="btn" onclick="tilbakeSnowman()" title="Hentar den førre versjonen som er kjend god frå GitHub">↶ GÅ TILBAKE TIL FØRRE VERSJON</button>
           <div class="history">
-            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.167). Innstillingar, terreng,
+            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.168). Innstillingar, terreng,
             kalibrering og historikk blir verande. «Hent siste versjon» går fram att til nyaste.
           </div>
         </section>
@@ -3750,7 +3750,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.168";
+      const APP_VERSION = "1.6.169";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -5534,9 +5534,9 @@
           $("updOut").textContent = "Oppdateringa feila: " + e.message;
         }
       }
-      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.167 på GitHub)
+      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.168 på GitHub)
       async function tilbakeSnowman() {
-        if (!confirm("Gå tilbake til førre versjon (v1.6.167)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
+        if (!confirm("Gå tilbake til førre versjon (v1.6.168)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
         $("updOut").textContent = "Hentar førre versjon …";
         $("updRestart").classList.add("hide");
         try {
@@ -6646,25 +6646,26 @@
           bx = m / 2 - tw - 0.06, // innerkant belte = kanten på karosseriet
           P = [],
           f = (v) => +v.toFixed(3);
-        // v1.6.166 (eigaren: «kan denne brukast på kartet?»): foto av maskina ovanfrå (PB600), front opp.
-        // v1.6.167 (eigaren: «gjer også foto som teikning at det justerer seg etter mål»): fotoet er delt i tre band på
-        // langs, og kvart band blir skalert på tvers til breidda frå innstillingane: skjeret til b, maskina (armar og
-        // beltar) til m, fresen til t. Mål i originalen (2170 × 725, front til venstre, x langs, y på tvers):
-        // skjer x 160–370 (y 8–719), maskin x 370–1650 (beltar y 11–714), fres x 1650–2010 (y 2–716). Langs: fremste
-        // kant av skjeret x 177 = F.bladeFront, bakkant av fresen x 1999 = F.flapBack. Utsnittet x 160–2010 er rotert.
+        // v1.6.166–167: foto ovanfrå på kartet, delt i tre band (skjer, maskin, fres) som kvar blir skalert til breidda frå
+        // innstillingane (b, m, t). Langs: fremste kant av skjeret = F.bladeFront, bakkant av fresen = F.flapBack.
+        // v1.6.169 (eigaren: «Denne er bedre»): nytt foto rett ovanfrå. Frikopla frå svart bakgrunn (fylt frå kanten).
+        // Mål i originalen (2172 × 724, front til venstre): skjer x 111–288 (y 3–720), maskin med beltar x 430–1710
+        // (y 7–704), fres med flapsar x 1763–2090 (y 4–720). Utsnittet x 100–2100 er rotert så fronten er opp.
         if (o.photo) {
-          let ky = (F.flapBack - F.bladeFront) / 1822, // meter per piksel langs
-            yy = (x) => F.bladeFront + (x - 177) * ky;
+          const PH = { cut: 100, len: 2000, wid: 724, front: 111, back: 2090 };
+          let ky = (F.flapBack - F.bladeFront) / (PH.back - PH.front), // meter per piksel langs
+            yy = (x) => F.bladeFront + (x - PH.front) * ky;
           [
-            [160, 370, 363.5, 711, b],
-            [370, 1650, 362.5, 703, m],
-            [1650, 2010, 359, 714, t],
+            [100, 300, 361.5, 717, b],
+            [300, 1740, 355.5, 697, m],
+            [1740, 2100, 362, 716, t],
           ].forEach(([x0, x1, cy, px, w], i) => {
             let kx = w / px, // meter per piksel på tvers for dette bandet
               e = i < 2 ? 0.02 : 0; // litt overlapp, så det ikkje blir glipe mellom banda
             P.push(
-              '<svg x="' + f((cy - 724) * kx) + '" y="' + f(yy(x0)) + '" width="' + f(725 * kx) + '" height="' + f((x1 - x0) * ky + e) +
-                '" viewBox="0 ' + (x0 - 160) + " 725 " + (x1 - x0) + '" preserveAspectRatio="none" overflow="hidden"><image href="vendor/trakkemaskin-ovanfra.webp?v=2" width="725" height="1850" preserveAspectRatio="none"/></svg>',
+              '<svg x="' + f((cy - (PH.wid - 1)) * kx) + '" y="' + f(yy(x0)) + '" width="' + f(PH.wid * kx) + '" height="' + f((x1 - x0) * ky + e) +
+                '" viewBox="0 ' + (x0 - PH.cut) + " " + PH.wid + " " + (x1 - x0) + '" preserveAspectRatio="none" overflow="hidden"><image href="vendor/trakkemaskin-ovanfra.webp?v=3" width="' +
+                PH.wid + '" height="' + PH.len + '" preserveAspectRatio="none"/></svg>',
             );
           });
         } else {

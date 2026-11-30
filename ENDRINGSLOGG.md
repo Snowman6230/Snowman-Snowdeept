@@ -9,6 +9,20 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-11-30
 
+### SNOWMAN Snowdeep v1.6.169 – nytt foto av maskina rett ovanfrå på kartet
+- **Eigaren:** «Denne er bedre» – nytt bilete rett ovanfrå, 2172 × 724, på svart bakgrunn.
+- **Frikopla:** bakgrunnen er fylt frå kanten for piksler med maks 10 i alle fargane, så svarte delar inne i maskina
+  blir verande. Kanten er mjuk (min-filter 3 og uskarpheit 0,8).
+- **Nye mål:**
+  - skjer x 111–288, y 3–720
+  - maskin med beltar x 430–1710, y 7–704
+  - fres med flapsar x 1763–2090, y 4–720
+  Utsnittet x 100–2100 er rotert så fronten er opp. Biletet er 360 × 994, 120 kB WebP. Dei tre banda blir framleis
+  skalerte til breiddene i Innst. › Maskin.
+- **Merk:** teksten på taket i biletet er «Snowman Sowdeep» – det skal vere «Snowdeep». Eigaren er varsla.
+- **Testar:** foto og teikning med tre sett mål, utan JS-feil.
+- **Tilbakerulling:** til v1.6.168 (greina `snowdeep-1.6.168`).
+
 ### SNOWMAN Snowdeep v1.6.168 – fotoet ovanfrå med taket rett ovanfrå og Snowman-logoen midt på
 - **Eigaren:** «Fotoet er ikkje heilt rett ovanfrå» og «Det er mine bilder så du kan gjere det». Han ønskte også
   «Snowman med logo på taket».
