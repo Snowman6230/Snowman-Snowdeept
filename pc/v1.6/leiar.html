@@ -389,7 +389,7 @@
         border-radius: 5px;
       }
       .depthImg {
-        image-rendering: pixelated;
+        image-rendering: auto; /* v1.6.163: mjuke kantar (biletet er alt i høg oppløysing) */
       }
       .leaflet-container {
         font-family: Arial, sans-serif;
@@ -848,27 +848,62 @@
         },
         bit = (u, i) => (u[i >> 3] >> (7 - (i & 7))) & 1,
         rgb = (hx) => [1, 3, 5].map((j) => parseInt(hx.substr(j, 2), 16));
-      // Rutenett frå rapporten (rad 0 = sørkanten) → bilete på kartet. Same fargar som rapporten på førarskjermen.
-      function gridOverlay(G, colOf) {
-        let cv = document.createElement("canvas");
-        cv.width = G.W;
-        cv.height = G.H;
-        let cx = cv.getContext("2d"),
-          img = cx.createImageData(G.W, G.H),
-          px = img.data,
-          any = false;
-        for (let r = 0; r < G.H; r++)
-          for (let c = 0; c < G.W; c++) {
-            let col = colOf(r * G.W + c);
-            if (!col) continue;
-            let o = ((G.H - 1 - r) * G.W + c) * 4;
-            px[o] = col[0];
-            px[o + 1] = col[1];
-            px[o + 2] = col[2];
-            px[o + 3] = col[3] == null ? 200 : col[3];
-            any = true;
+      // v1.6.163 (eigaren: «meir smoothe linjer og område, ikkje firkanta boksar»): mjuke kantar på rutekart.
+      // Kvar pikse får eit glatt felt frå rutene rundt (gaussisk, s = 0,6 rute) med terskel; fargen er frå næraste rute.
+      // colOf(r, c) → [r, g, b] eller null; fx(x), fy(y) → posisjon i ruter (kolonne, rad frå sør) for pikselmidten.
+      function softGrid(img, px, py, W0, H0, colOf, fx, fy, bg) {
+        const S2 = 2 * 0.6 * 0.6,
+          T = 0.85,
+          AA = 0.15;
+        for (let y = 0; y < py; y++)
+          for (let x = 0; x < px; x++) {
+            let cf = fx(x),
+              rf = fy(y),
+              cc = Math.floor(cf),
+              rc = Math.floor(rf),
+              f = 0,
+              best = 0,
+              col = null;
+            for (let r = rc - 2; r <= rc + 2; r++) {
+              if (r < 0 || r >= H0) continue;
+              for (let c = cc - 2; c <= cc + 2; c++) {
+                if (c < 0 || c >= W0) continue;
+                let v = colOf(r, c);
+                if (!v) continue;
+                let dx = cf - (c + 0.5),
+                  dy = rf - (r + 0.5),
+                  w = Math.exp(-(dx * dx + dy * dy) / S2);
+                f += w;
+                if (w > best) {
+                  best = w;
+                  col = v;
+                }
+              }
+            }
+            let a = Math.max(0, Math.min(1, (f - T) / AA + 0.5)),
+              o = (y * px + x) * 4;
+            if (bg) {
+              for (let j = 0; j < 3; j++) img.data[o + j] = col ? bg[j] + (col[j] - bg[j]) * a : bg[j];
+              img.data[o + 3] = 255;
+            } else if (col && a > 0) {
+              for (let j = 0; j < 3; j++) img.data[o + j] = col[j];
+              img.data[o + 3] = Math.round(a * (col[3] == null ? 200 : col[3]));
+            }
           }
+      }
+      // Rutenett frå rapporten (rad 0 = sørkanten) → bilete på kartet. Same fargar som rapporten på førarskjermen.
+      // v1.6.163: biletet blir F× større enn rutenettet (høgst om lag 2 M pikslar) med mjuke kantar.
+      function gridOverlay(G, colOf) {
+        let any = false;
+        for (let i = 0; i < G.W * G.H && !any; i++) any = !!colOf(i);
         if (!any) return null;
+        let F = Math.max(1, Math.min(8, Math.floor(Math.sqrt(2e6 / (G.W * G.H))))),
+          cv = document.createElement("canvas");
+        cv.width = G.W * F;
+        cv.height = G.H * F;
+        let cx = cv.getContext("2d"),
+          img = cx.createImageData(cv.width, cv.height);
+        softGrid(img, cv.width, cv.height, G.W, G.H, (r, c) => colOf(r * G.W + c), (x) => (x + 0.5) / F, (y) => (cv.height - 0.5 - y) / F, null);
         cx.putImageData(img, 0, 0);
         let bb = [
           [G.lat0 + G.y0 / G.my, G.lon0 + G.x0 / G.mx],
@@ -913,12 +948,17 @@
             if (o) o.addTo(depLayer);
           }
           if (!trase && r.area && !r.area.empty) {
-            let A = r.area,
-              age = bitsOf(A.age),
-              dep = A.depth ? bitsOf(A.depth) : null;
-            sim = !!A.depthSim || !!A.onlyTest;
-            let o = gridOverlay(A, (i) => (age[i] !== 255 ? dc(dep, i) : null));
-            if (o) o.addTo(depLayer);
+            // v1.6.163: områda med fine ruter når dei finst (mjuke linjer), elles heile det grove området
+            let parts = r.area.parts && r.area.parts.length ? r.area.parts : [r.area];
+            sim = !!r.area.depthSim || !!r.area.onlyTest;
+            for (let P of parts) {
+              let G = Object.assign({ mx: r.area.mx, my: r.area.my }, P),
+                age = bitsOf(G.age),
+                dep = G.depth ? bitsOf(G.depth) : null;
+              sim = sim || !!G.depthSim;
+              let o = gridOverlay(G, (i) => (age[i] !== 255 ? dc(dep, i) : null));
+              if (o) o.addTo(depLayer);
+            }
           }
         }
         legend(bounds, trase, sim);

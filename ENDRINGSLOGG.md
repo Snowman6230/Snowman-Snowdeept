@@ -9,6 +9,25 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-11-30
 
+### SNOWMAN Snowdeep v1.6.163 – mjuke linjer også i rapporten på skjermen og på mobilen
+- **Eigaren:** «ja» til å gjere det same som i PDF-en (v1.6.162) i rapporten på førarskjermen og på leiarsida (mobil).
+- `drivstoff.report(maps=True)`: områda (`area.parts`) blir rekna med fine ruter (`refine_part`, høgst 120 000 ruter
+  per område). Arealet per område blir rett. Det grove heilskapskartet (`area.age`) er som før. PDF-en reknar
+  framleis finare, med høgst 400 000 ruter.
+- **Førarskjermen** (`drawRepMap`) og **leiarsida** (`gridOverlay`) teiknar med `softGrid`. Det er same metode som i
+  PDF-en: eit gaussisk felt rundt rutene med terskel og mjuke kantar.
+- **Leiarsida:**
+  - Ho viser no områda med fine ruter når dei finst, i staden for det grove heilskapskartet.
+  - Biletet blir laga i opptil 8× oppløysing, høgst om lag 2 M pikslar.
+  - `image-rendering` er sett til `auto` (før `pixelated`).
+- **Testar:**
+  - SNOWMAN med oppdikta køyring:
+    - `/api/report?maps=1` gir område med 2,1 m og 0,5 m ruter (før 3,4 m).
+    - Karta i rapporten på førarskjermen er mjuke, utan JS-feil.
+    - Leiarsida: `gridOverlay` gir 1064 × 1556 pikslar med mjuke kantar, utan JS-feil.
+  - `testrapportkart`: OK. `testkontorkopling`: ALT OK.
+- **Tilbakerulling:** til v1.6.162 (greina `snowdeep-1.6.162`).
+
 ### SNOWMAN Snowdeep v1.6.162 – mjuke linjer og område i kart i PDF-rapporten
 - **Eigaren:** «Linjene som viser trakka område er veldig hakkete – eg ønskjer meir smoothe linjer og område, ikkje
   firkanta boksar.»

@@ -227,6 +227,12 @@ class Drivstoff:
                     except Exception:
                         pass
                     area["parts"] = split_area(area)
+                    # v1.6.163: også rapporten på skjermen og mobilen får område med fine ruter (mjuke linjer, rett areal)
+                    for i, part in enumerate(area["parts"]):
+                        try:
+                            area["parts"][i] = refine_part(self.tra, part, t0, t1, bool(area.get("onlyTest")), max_cells=120_000)
+                        except Exception:
+                            pass
             except Exception as e:
                 area = {"empty": True, "error": str(e)}
         return {

@@ -3367,7 +3367,7 @@
           <button id="updRestart" class="btn hide" onclick="restartSnowman()">START SNOWMAN PÅ NYTT</button>
           <button class="btn" onclick="tilbakeSnowman()" title="Hentar den førre versjonen som er kjend god frå GitHub">↶ GÅ TILBAKE TIL FØRRE VERSJON</button>
           <div class="history">
-            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.161). Innstillingar, terreng,
+            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.162). Innstillingar, terreng,
             kalibrering og historikk blir verande. «Hent siste versjon» går fram att til nyaste.
           </div>
         </section>
@@ -3749,7 +3749,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.162";
+      const APP_VERSION = "1.6.163";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -5533,9 +5533,9 @@
           $("updOut").textContent = "Oppdateringa feila: " + e.message;
         }
       }
-      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.161 på GitHub)
+      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.162 på GitHub)
       async function tilbakeSnowman() {
-        if (!confirm("Gå tilbake til førre versjon (v1.6.161)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
+        if (!confirm("Gå tilbake til førre versjon (v1.6.162)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
         $("updOut").textContent = "Hentar førre versjon …";
         $("updRestart").classList.add("hide");
         try {
@@ -9470,6 +9470,49 @@
             "</div>"
           );
         }
+        // v1.6.163 (eigaren: «meir smoothe linjer og område, ikkje firkanta boksar»): mjuke kantar på rutekart.
+        // Kvar pikse får eit glatt felt frå rutene rundt (gaussisk, s = 0,6 rute) med terskel; fargen er frå næraste rute.
+        // colOf(r, c) → [r, g, b] eller null; fx(x), fy(y) → posisjon i ruter (kolonne, rad frå sør) for pikselmidten.
+        function softGrid(img, px, py, W0, H0, colOf, fx, fy, bg) {
+          const S2 = 2 * 0.6 * 0.6,
+            T = 0.85,
+            AA = 0.15;
+          for (let y = 0; y < py; y++)
+            for (let x = 0; x < px; x++) {
+              let cf = fx(x),
+                rf = fy(y),
+                cc = Math.floor(cf),
+                rc = Math.floor(rf),
+                f = 0,
+                best = 0,
+                col = null;
+              for (let r = rc - 2; r <= rc + 2; r++) {
+                if (r < 0 || r >= H0) continue;
+                for (let c = cc - 2; c <= cc + 2; c++) {
+                  if (c < 0 || c >= W0) continue;
+                  let v = colOf(r, c);
+                  if (!v) continue;
+                  let dx = cf - (c + 0.5),
+                    dy = rf - (r + 0.5),
+                    w = Math.exp(-(dx * dx + dy * dy) / S2);
+                  f += w;
+                  if (w > best) {
+                    best = w;
+                    col = v;
+                  }
+                }
+              }
+              let a = Math.max(0, Math.min(1, (f - T) / AA + 0.5)),
+                o = (y * px + x) * 4;
+              if (bg) {
+                for (let j = 0; j < 3; j++) img.data[o + j] = col ? bg[j] + (col[j] - bg[j]) * a : bg[j];
+                img.data[o + 3] = 255;
+              } else if (col && a > 0) {
+                for (let j = 0; j < 3; j++) img.data[o + j] = col[j];
+                img.data[o + 3] = Math.round(a * (col[3] == null ? 200 : col[3]));
+              }
+            }
+        }
         // Teiknar eit rutenett (rad 0 = sørkanten) på ein canvas: trakka grønt, resten av traseen grått
         function drawRepMap(cv, m) {
           if (!m) return;
@@ -9534,17 +9577,7 @@
           cv.height = py;
           let cx = cv.getContext("2d"),
             img = cx.createImageData(px, py);
-          for (let y = 0; y < py; y++)
-            for (let x = 0; x < px; x++) {
-              let c = c0 + Math.min(W - 1, Math.floor(x / k)),
-                r = r0 + Math.min(H - 1, Math.floor((py - 1 - y) / k)),
-                v = colOf(r, c) || [6, 20, 29],
-                o = (y * px + x) * 4;
-              img.data[o] = v[0];
-              img.data[o + 1] = v[1];
-              img.data[o + 2] = v[2];
-              img.data[o + 3] = 255;
-            }
+          softGrid(img, px, py, W0, H0, colOf, (x) => c0 + (x + 0.5) / k, (y) => r0 + (py - 0.5 - y) / k, [6, 20, 29]);
           cx.putImageData(img, 0, 0);
           // målestokk og nord
           let mPerPx = M.cell / k,
