@@ -9,6 +9,16 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-11-30
 
+### SNOWMAN Snowdeep v1.6.171 – «Snowdeep» på taket i fotoet ovanfrå
+- **Eigaren:** «Endre det til Snowdeep.»
+- I fotoet til eigaren er «Sowdeep» fjerna: x 848–899, y 230–437 i originalen er fylt med raudt, interpolert mellom
+  kantane rad for rad.
+- «Snowdeep» er skrive inn med Poppins Bold (OFL), rotert så teksten les nedanfrå og opp, som originalen. Teksten har
+  same x-høgd (23 px), same grunnlinje (x 885) og same start (y 430).
+- `vendor/trakkemaskin-ovanfra.webp` er bytt (133 kB, `?v=5`). Måla er uendra.
+- **Testar:** foto og teikning med tre sett mål, utan JS-feil.
+- **Tilbakerulling:** til v1.6.170 (greina `snowdeep-1.6.170`).
+
 ### SNOWMAN Snowdeep v1.6.170 – fotoet ovanfrå med gjennomsiktig bakgrunn frå eigaren
 - **Eigaren:** «Her er transparent» – same bilete som i v1.6.169, men med gjennomsiktig bakgrunn (RGBA).
 - Kantane blir reinare enn med frikoplinga frå svart. Måla er like innanfor ±2 px (skjer y 4–720, beltar y 9–705,
