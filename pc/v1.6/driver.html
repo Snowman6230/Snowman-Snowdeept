@@ -3367,7 +3367,7 @@
           <button id="updRestart" class="btn hide" onclick="restartSnowman()">START SNOWMAN PÅ NYTT</button>
           <button class="btn" onclick="tilbakeSnowman()" title="Hentar den førre versjonen som er kjend god frå GitHub">↶ GÅ TILBAKE TIL FØRRE VERSJON</button>
           <div class="history">
-            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.162). Innstillingar, terreng,
+            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.163). Innstillingar, terreng,
             kalibrering og historikk blir verande. «Hent siste versjon» går fram att til nyaste.
           </div>
         </section>
@@ -3749,7 +3749,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.163";
+      const APP_VERSION = "1.6.164";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -5533,9 +5533,9 @@
           $("updOut").textContent = "Oppdateringa feila: " + e.message;
         }
       }
-      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.162 på GitHub)
+      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.163 på GitHub)
       async function tilbakeSnowman() {
-        if (!confirm("Gå tilbake til førre versjon (v1.6.162)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
+        if (!confirm("Gå tilbake til førre versjon (v1.6.163)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
         $("updOut").textContent = "Hentar førre versjon …";
         $("updRestart").classList.add("hide");
         try {
@@ -5943,6 +5943,79 @@
           g.clearRect(0, 0, r.width, r.height);
           return [g, r.width, r.height];
         }
+        // v1.6.164: tråkkemaskin frå sida. (x0, y0): punktet under antenna på bakken (pikslar), sx/sy: pikslar per meter
+        // langs og opp, bx: skjeret (m framfor antenna), ang: helling på skjermen (radianar, + = fronten opp). Fronten er mot høgre.
+        function groomerSide(g, x0, y0, sx, sy, bx, ang) {
+          bx = Math.max(2.6, Math.min(4.5, +bx || 3));
+          g.save();
+          g.translate(x0, y0);
+          g.rotate(-ang);
+          const P = (x, y) => [x * sx, -y * sy],
+            poly = (pts, fill, stroke, lw) => {
+              g.beginPath();
+              pts.forEach(([x, y], i) => (i ? g.lineTo(...P(x, y)) : g.moveTo(...P(x, y))));
+              g.closePath();
+              if (fill) {
+                g.fillStyle = fill;
+                g.fill();
+              }
+              if (stroke) {
+                g.strokeStyle = stroke;
+                g.lineWidth = lw || 1;
+                g.stroke();
+              }
+            },
+            line = (a, b, col, lw) => {
+              g.beginPath();
+              g.moveTo(...P(...a));
+              g.lineTo(...P(...b));
+              g.strokeStyle = col;
+              g.lineWidth = lw;
+              g.lineCap = "round";
+              g.stroke();
+            };
+          // fres med kamplate bak (først, så maskina ligg oppå armen)
+          line([-2.2, 1.05], [-3.3, 0.85], "#3a4750", Math.max(2.5, sy * 0.28));
+          g.beginPath();
+          g.ellipse(...P(-3.85, 0.15), 0.65 * sx, 0.7 * sy, 0, Math.PI, 2 * Math.PI);
+          g.closePath();
+          g.fillStyle = "#8d9ca6";
+          g.fill();
+          g.strokeStyle = "#ffffff";
+          g.lineWidth = 1;
+          g.stroke();
+          line([-4.45, 0.12], [-5.4, 0.02], "#dce6ec", Math.max(2, sy * 0.18));
+          // skjer framme med skyvearmar og sylinder
+          line([1.9, 0.75], [bx - 0.15, 0.55], "#3a4750", Math.max(2.5, sy * 0.25));
+          line([1.5, 1.45], [bx - 0.15, 1.1], "#3a4750", Math.max(1.5, sy * 0.15));
+          poly([[bx - 0.22, 0.0], [bx + 0.15, 0.05], [bx + 0.32, 0.8], [bx + 0.22, 1.55], [bx - 0.05, 1.68], [bx - 0.22, 1.5]], "#c3d0d8", "#ffffff", 1.2);
+          // beltar med hjul og knastar
+          g.beginPath();
+          g.roundRect ? g.roundRect(-2.3 * sx, -0.9 * sy, 4.6 * sx, 0.9 * sy, Math.min(0.45 * sx, 0.45 * sy)) : g.rect(-2.3 * sx, -0.9 * sy, 4.6 * sx, 0.9 * sy);
+          g.fillStyle = "#1e262c";
+          g.fill();
+          g.strokeStyle = "#9fb2bf";
+          g.lineWidth = 1.2;
+          g.stroke();
+          for (let x = -1.8; x <= 1.81; x += 0.9) {
+            g.beginPath();
+            g.ellipse(...P(x, 0.45), 0.3 * sx, 0.3 * sy, 0, 0, 2 * Math.PI);
+            g.fillStyle = "#56656f";
+            g.fill();
+            g.strokeStyle = "#9fb2bf";
+            g.lineWidth = 0.8;
+            g.stroke();
+          }
+          for (let x = -2.0; x <= 2.01; x += 0.4) line([x, 0], [x, -0.08], "#9fb2bf", 1);
+          // karosseri: motor bak, førarhus framme, raud lakk med kvit kant
+          poly([[-2.45, 0.9], [-2.45, 1.95], [-0.6, 2.05], [-0.45, 1.5], [2.05, 1.5], [2.15, 0.9]], "#e23b32", "#ffffff", 1.2);
+          poly([[-0.55, 1.5], [-0.55, 2.9], [0.85, 2.9], [1.65, 1.5]], "#e23b32", "#ffffff", 1.2);
+          poly([[-0.35, 1.72], [-0.35, 2.7], [0.75, 2.7], [1.32, 1.72]], "#cfe6f3", null);
+          line([0.2, 1.72], [0.2, 2.7], "#e23b32", Math.max(1, sx * 0.08));
+          poly([[-0.1, 2.9], [-0.1, 3.05], [0.25, 3.05], [0.25, 2.9]], "#ffb24d", null);
+          line([-2.4, 1.2], [2.1, 1.2], "#ffffff88", 1);
+          g.restore();
+        }
         function snitt(id, sn, langs) {
           let [g, W, H] = canv(id);
           if (!sn || !data) {
@@ -6016,31 +6089,33 @@
           }
           // maskina ved 0 og skjeret (langs: framfor, tvers: breidda)
           let i0 = s.indexOf(0),
-            z0 = sn.plan[i0] != null ? sn.plan[i0] : sn.sno[i0] != null ? sn.sno[i0] : sn.ter[i0];
+            zAt = (i) => (i < 0 || i >= s.length ? null : sn.plan[i] != null ? sn.plan[i] : sn.sno[i] != null ? sn.sno[i] : sn.ter[i]),
+            z0 = zAt(i0);
           if (z0 != null) {
             let ppm = (W - 2 * pad) / (s[s.length - 1] - s[0]),
               mw = langs ? 4.5 * ppm : Math.max(+cfg.machine || 4, 1) * ppm,
               mh = Math.max(14, Math.min(26, 1.6 * ppm * 2));
-            g.fillStyle = "#e23b32";
-            g.strokeStyle = "#fff";
-            g.lineWidth = 1.2;
-            g.beginPath();
-            g.roundRect ? g.roundRect(X(0) - mw / 2, Y(z0) - mh, mw, mh, 3) : g.rect(X(0) - mw / 2, Y(z0) - mh, mw, mh);
-            g.fill();
-            g.stroke();
-            g.fillStyle = "#cfe6f3";
-            g.fillRect(X(langs ? -0.6 : 0) - mw * 0.18, Y(z0) - mh * 1.55, mw * 0.36, mh * 0.55);
             let bx = data.bladeX || 3;
             if (langs) {
-              let zb = sn.plan[s.indexOf(Math.round(bx))];
-              zb = zb == null ? z0 : zb;
-              g.strokeStyle = "#b8c6cf";
-              g.lineWidth = 4;
-              g.beginPath();
-              g.moveTo(X(bx), Y(zb));
-              g.lineTo(X(bx), Y(zb) - mh * 0.8);
-              g.stroke();
+              // v1.6.164 (eigaren: «gjer ho endå tydlegare som trakkemaskin»): sidebilete av ei tråkkemaskin – beltar med
+              // hjul, raudt karosseri, førarhus med vindauge, skjer framme og fres med kamplate bak. Følgjer hellinga.
+              let iA = s.indexOf(-2),
+                iB = s.indexOf(2),
+                zA = zAt(iA),
+                zB = zAt(iB),
+                ang = zA != null && zB != null ? Math.atan2(Y(zA) - Y(zB), X(2) - X(-2)) : 0;
+              ang = Math.max(-0.6, Math.min(0.6, ang));
+              groomerSide(g, X(0), Y(z0), ppm, Math.max(24 / 3, Math.min(70 / 3, ppm)), bx, ang);
             } else {
+              g.fillStyle = "#e23b32";
+              g.strokeStyle = "#fff";
+              g.lineWidth = 1.2;
+              g.beginPath();
+              g.roundRect ? g.roundRect(X(0) - mw / 2, Y(z0) - mh, mw, mh, 3) : g.rect(X(0) - mw / 2, Y(z0) - mh, mw, mh);
+              g.fill();
+              g.stroke();
+              g.fillStyle = "#cfe6f3";
+              g.fillRect(X(0) - mw * 0.18, Y(z0) - mh * 1.55, mw * 0.36, mh * 0.55);
               let w = Math.max(0.5, +(toolsFull ? cfg.blade : cfg.bladeN) || 4) / 2;
               g.strokeStyle = "#b8c6cf";
               g.lineWidth = 3;

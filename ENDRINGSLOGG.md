@@ -9,6 +9,23 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-11-30
 
+### SNOWMAN Snowdeep v1.6.164 – tydeleg tråkkemaskin i profilet langs køyreretninga
+- **Eigaren:** «På profil langs køyreretninga er maskina ein dårleg kopi. Gjer ho endå tydelegare som trakkemaskin.»
+- Den raude boksen er bytt ut med eit sidebilete av ei tråkkemaskin (`groomerSide`):
+  - mørke beltar med fem hjul og knastar
+  - raudt karosseri med kvit kant
+  - førarhus med vindauge og varsellampe
+  - skjer framme med skyvearmar og sylinder, på same stad som før (`bladeX`)
+  - fres med kamplate bak
+- Maskina følgjer hellinga i profilet: fronten opp i motbakke og ned i nedoverbakke, høgst ±34°.
+- Lengda er i rett målestokk med profilet. Høgda er minst om lag 24 pikslar, så maskina syner også når profilet viser
+  eit langt stykke.
+- Profilet på tvers er uendra.
+- **Testar:**
+  - Testside med flatt, motbakke og nedoverbakke ved 9–20 px/m.
+  - Førarskjermen med eit oppdikta profil i motbakke: maskina står rett på snøflata, utan JS-feil.
+- **Tilbakerulling:** til v1.6.163 (greina `snowdeep-1.6.163`).
+
 ### SNOWMAN Snowdeep v1.6.163 – mjuke linjer også i rapporten på skjermen og på mobilen
 - **Eigaren:** «ja» til å gjere det same som i PDF-en (v1.6.162) i rapporten på førarskjermen og på leiarsida (mobil).
 - `drivstoff.report(maps=True)`: områda (`area.parts`) blir rekna med fine ruter (`refine_part`, høgst 120 000 ruter
