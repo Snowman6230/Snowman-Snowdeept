@@ -3053,7 +3053,8 @@
           <div class="row"><span>Fres full</span><input id="tiller" type="number" step=".1" /></div>
           <div class="row"><span>Fres innkøyrd</span><input id="tillerN" type="number" step=".1" /></div>
           <button id="machineSet" class="btn toggle on" onclick="toggleMachine()">VIS MASKIN: PÅ</button
-          ><button id="toolMode" class="btn" onclick="toggleTools()">ARBEIDSSTILLING: FULL BREIDDE</button>
+          ><button id="toolMode" class="btn" onclick="toggleTools()">ARBEIDSSTILLING: FULL BREIDDE</button
+          ><button id="machinePhotoSet" class="btn toggle on" onclick="toggleMachinePhoto()">MASKIN PÅ KARTET: FOTO</button>
         </section>
         <section id="panelSnow" class="panel">
           <h3>SNØDJUPNE – FARGAR</h3>
@@ -3367,7 +3368,7 @@
           <button id="updRestart" class="btn hide" onclick="restartSnowman()">START SNOWMAN PÅ NYTT</button>
           <button class="btn" onclick="tilbakeSnowman()" title="Hentar den førre versjonen som er kjend god frå GitHub">↶ GÅ TILBAKE TIL FØRRE VERSJON</button>
           <div class="history">
-            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.164). Innstillingar, terreng,
+            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.165). Innstillingar, terreng,
             kalibrering og historikk blir verande. «Hent siste versjon» går fram att til nyaste.
           </div>
         </section>
@@ -3749,7 +3750,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.165";
+      const APP_VERSION = "1.6.166";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -5533,9 +5534,9 @@
           $("updOut").textContent = "Oppdateringa feila: " + e.message;
         }
       }
-      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.164 på GitHub)
+      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.165 på GitHub)
       async function tilbakeSnowman() {
-        if (!confirm("Gå tilbake til førre versjon (v1.6.164)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
+        if (!confirm("Gå tilbake til førre versjon (v1.6.165)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
         $("updOut").textContent = "Hentar førre versjon …";
         $("updRestart").classList.add("hide");
         try {
@@ -6612,7 +6613,12 @@
       function updateMachine() {
         let b = toolsFull ? cfg.blade : cfg.bladeN,
           t = toolsFull ? cfg.tiller : cfg.tillerN;
-        GROOMER_VB = groomerSVG($("groomerSvg"), { b: b, m: cfg.machine, t: t, ants: machineAnts(), dims: true, center: "ant" });
+        let photo = cfg.machinePhoto !== false;
+        GROOMER_VB = groomerSVG($("groomerSvg"), { b: b, m: cfg.machine, t: t, ants: machineAnts(), dims: true, center: "ant", photo });
+        if ($("machinePhotoSet")) {
+          $("machinePhotoSet").textContent = "MASKIN PÅ KARTET: " + (photo ? "FOTO" : "TEIKNING");
+          $("machinePhotoSet").classList.toggle("on", photo);
+        }
         drawMachineFigs();
         scaleGroomer();
       }
@@ -6640,6 +6646,18 @@
           bx = m / 2 - tw - 0.06, // innerkant belte = kanten på karosseriet
           P = [],
           f = (v) => +v.toFixed(3);
+        // v1.6.166 (eigaren: «kan denne brukast på kartet?»): foto av maskina ovanfrå (PB600), front opp.
+        // Mål i fotoet (originalen 2170 × 725, front til venstre): beltekantane y 13 og 712 = maskinbreidda m,
+        // fremste kant av skjeret x 177 = F.bladeFront, bakkant av fresen x 1999 = F.flapBack. Utsnittet x 160–2010 er
+        // rotert så fronten er opp. Breidda på skjer og fres i fotoet følgjer ikkje innstillingane – måla gjer det.
+        if (o.photo) {
+          let ky = (F.flapBack - F.bladeFront) / 1822, // meter per piksel langs
+            kx = m / 699; // meter per piksel på tvers
+          P.push(
+            '<image href="vendor/trakkemaskin-ovanfra.webp" preserveAspectRatio="none" x="' + f(m / 2 - 711 * kx) + '" y="' + f(F.bladeFront - 17 * ky) +
+              '" width="' + f(725 * kx) + '" height="' + f(1850 * ky) + '"/>',
+          );
+        } else {
         // Belte med slitebanemønster
         [-1, 1].forEach((sd) => {
           let x0 = sd < 0 ? -m / 2 : m / 2 - tw;
@@ -6684,6 +6702,7 @@
         P.push('<path d="' + tr + '" stroke="#8a1414" stroke-width="0.05"/>');
         P.push('<rect x="' + f(-t / 2) + '" y="' + F.tillerBack + '" width="' + f(t) + '" height="' + f(F.flapBack - F.tillerBack) + '" fill="#f2c230" stroke="#9a7a12" stroke-width="0.05"/>');
         P.push('<rect x="' + f(-t / 2 - 0.12) + '" y="' + (F.tillerFront + 0.1) + '" width="0.2" height="' + f(F.flapBack - F.tillerFront - 0.1) + '" fill="#ffd33f"/><rect x="' + f(t / 2 - 0.08) + '" y="' + (F.tillerFront + 0.1) + '" width="0.2" height="' + f(F.flapBack - F.tillerFront - 0.1) + '" fill="#ffd33f"/>');
+        }
         // Mål
         let xmin = -Math.max(b, m, t) / 2 - 0.3,
           xmax = -xmin,
@@ -6809,6 +6828,12 @@
       function toggleTools() {
         toolsFull = !toolsFull;
         $("toolMode").textContent = "ARBEIDSSTILLING: " + (toolsFull ? "FULL BREIDDE" : "INNKØYRD");
+        updateMachine();
+      }
+      // v1.6.166: foto av maskina eller teikninga (med breiddene frå innstillingane) på kartet
+      function toggleMachinePhoto() {
+        cfg.machinePhoto = cfg.machinePhoto === false;
+        persistCfg();
         updateMachine();
       }
       function toggleMachine() {

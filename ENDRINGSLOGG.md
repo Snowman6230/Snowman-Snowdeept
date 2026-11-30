@@ -9,6 +9,22 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-11-30
 
+### SNOWMAN Snowdeep v1.6.166 – foto av maskina ovanfrå på kartet
+- **Eigaren:** «kan denne brukast på kartet?» – eit foto av PB600 ovanfrå med frikopla bakgrunn.
+- Fotoet ligg i `vendor/trakkemaskin-ovanfra.webp`: utsnitt rotert så fronten er opp, 360 × 919 pikslar (154 kB, WebP
+  med gjennomsikt).
+- `groomerSVG(…, {photo: true})` teiknar fotoet i staden for den teikna maskina.
+  - Breidda: beltekantane i fotoet = maskinbreidda (`cfg.machine`).
+  - Lengda: fremste kant av skjeret = `MFIG.bladeFront`, bakkant av fresen = `MFIG.flapBack`.
+  - Fotoet er derfor om lag 20 % kortare enn originalen, så det passar med den typiske lengda for ei PB600.
+  - Antenne, mållinjer og plassering på kartet er som før.
+- **Nytt val** i Innst. › Maskin: «MASKIN PÅ KARTET: FOTO / TEIKNING» (`cfg.machinePhoto`, standard foto). Breidda på
+  skjer og fres i fotoet følgjer ikkje innstillingane. Det gjer mållinjene, og teikninga om ein vel henne.
+- Figurane i Innst. › Maskin og Antenne er framleis teikning, med mål.
+- **Testar:** førarskjermen med simulert GPS. Kartet viser fotoet med antenne og mål, og valet byter til teikning og
+  tilbake utan JS-feil. `/vendor/trakkemaskin-ovanfra.webp` svarar 200 `image/webp`.
+- **Tilbakerulling:** til v1.6.165 (greina `snowdeep-1.6.165`).
+
 ### SNOWMAN Snowdeep v1.6.165 – foto av maskina i profilet langs køyreretninga
 - **Eigaren:** «Bruk dette bildet» – eit foto av PB600 med SNOWMAN-dekor, frå sida og med frikopla bakgrunn.
 - Fotoet ligg i `vendor/trakkemaskin-side.png`: spegla så fronten peikar mot høgre, som i profilet, og 820 × 273 pikslar
