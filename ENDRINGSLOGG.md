@@ -9,6 +9,22 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-11-30
 
+### SNOWMAN Snowdeep v1.6.168 – fotoet ovanfrå med taket rett ovanfrå og Snowman-logoen midt på
+- **Eigaren:** «Fotoet er ikkje heilt rett ovanfrå» og «Det er mine bilder så du kan gjere det». Han ønskte også
+  «Snowman med logo på taket».
+- Biletet til eigaren er redigert. Førarhuset var fotografert litt frå sida og framanfrå: frontruta og eitt sidevindauge
+  var synlege, og taket var forskuva.
+  - Førarhuset (x 526–986, y 98–558 i originalen) er erstatta med eit raudt tak sett rett ovanfrå. Fargen er henta frå
+    taket i fotoet (RGB 245/41/50), med skugge mot kantane.
+  - Snowman-logoen med fjell, «Snødjupne» og «PB600» er kopiert frå fotoet, berre dei kvite pikslane, og flytt midt
+    på taket.
+  - Lufteliste, arbeidslys, varsellamper og speglar er teikna på nytt, symmetrisk. Frontruta er ei smal stripe framme.
+  - Beltar, skjer, motorpanser, plattform og fres er uendra frå fotoet.
+- `vendor/trakkemaskin-ovanfra.webp` er bytt (135 kB). Måla i fotoet er dei same, så skaleringa frå v1.6.167 gjeld
+  framleis. `?v=2` på adressa gjer at nettlesaren hentar det nye biletet.
+- **Testar:** foto og teikning med tre sett mål, utan JS-feil.
+- **Tilbakerulling:** til v1.6.167 (greina `snowdeep-1.6.167`).
+
 ### SNOWMAN Snowdeep v1.6.167 – fotoet av maskina på kartet følgjer måla
 - **Eigaren:** «Gjer også foto som teikning at det justerer seg etter mål.»
 - Fotoet ovanfrå er delt i tre band på langs. Kvart band blir skalert på tvers til breidda frå Innst. › Maskin:

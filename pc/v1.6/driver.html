@@ -3368,7 +3368,7 @@
           <button id="updRestart" class="btn hide" onclick="restartSnowman()">START SNOWMAN PÅ NYTT</button>
           <button class="btn" onclick="tilbakeSnowman()" title="Hentar den førre versjonen som er kjend god frå GitHub">↶ GÅ TILBAKE TIL FØRRE VERSJON</button>
           <div class="history">
-            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.166). Innstillingar, terreng,
+            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.167). Innstillingar, terreng,
             kalibrering og historikk blir verande. «Hent siste versjon» går fram att til nyaste.
           </div>
         </section>
@@ -3750,7 +3750,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.167";
+      const APP_VERSION = "1.6.168";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -5534,9 +5534,9 @@
           $("updOut").textContent = "Oppdateringa feila: " + e.message;
         }
       }
-      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.166 på GitHub)
+      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.167 på GitHub)
       async function tilbakeSnowman() {
-        if (!confirm("Gå tilbake til førre versjon (v1.6.166)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
+        if (!confirm("Gå tilbake til førre versjon (v1.6.167)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
         $("updOut").textContent = "Hentar førre versjon …";
         $("updRestart").classList.add("hide");
         try {
@@ -6664,7 +6664,7 @@
               e = i < 2 ? 0.02 : 0; // litt overlapp, så det ikkje blir glipe mellom banda
             P.push(
               '<svg x="' + f((cy - 724) * kx) + '" y="' + f(yy(x0)) + '" width="' + f(725 * kx) + '" height="' + f((x1 - x0) * ky + e) +
-                '" viewBox="0 ' + (x0 - 160) + " 725 " + (x1 - x0) + '" preserveAspectRatio="none" overflow="hidden"><image href="vendor/trakkemaskin-ovanfra.webp" width="725" height="1850" preserveAspectRatio="none"/></svg>',
+                '" viewBox="0 ' + (x0 - 160) + " 725 " + (x1 - x0) + '" preserveAspectRatio="none" overflow="hidden"><image href="vendor/trakkemaskin-ovanfra.webp?v=2" width="725" height="1850" preserveAspectRatio="none"/></svg>',
             );
           });
         } else {
