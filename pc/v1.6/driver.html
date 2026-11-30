@@ -748,6 +748,13 @@
         color: #c9dbe5;
         border-color: #9ab3c180;
       }
+      /* v1.6.161 (eigaren): «utanfor terrengmodellen» og «ventar på GPS» er ikkje feil i snødjupna – grå tekst.
+         GPS-feil blir viste i GPS-ruta (raud/gul). Gul tekst her er berre feil i oppsettet av snødjupna. */
+      .depth.info small {
+        color: #9ab3c1;
+        border-color: #9ab3c160;
+        font-weight: 700;
+      }
       .tabs {
         flex-wrap: wrap;
       }
@@ -3360,7 +3367,7 @@
           <button id="updRestart" class="btn hide" onclick="restartSnowman()">START SNOWMAN PÅ NYTT</button>
           <button class="btn" onclick="tilbakeSnowman()" title="Hentar den førre versjonen som er kjend god frå GitHub">↶ GÅ TILBAKE TIL FØRRE VERSJON</button>
           <div class="history">
-            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.159). Innstillingar, terreng,
+            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.160). Innstillingar, terreng,
             kalibrering og historikk blir verande. «Hent siste versjon» går fram att til nyaste.
           </div>
         </section>
@@ -3742,7 +3749,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.160";
+      const APP_VERSION = "1.6.161";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -3986,7 +3993,7 @@
             $("acc").textContent = "GNSS har stoppa";
             document.querySelector(".rtk").classList.add("bad");
             realDepth = null; // gammal snødjupne skal aldri stå som om ho var målt no
-            showDepth(null, "GNSS HAR STOPPA");
+            showDepth(null, "Ventar på GNSS", true);
           }
         } catch (e) {
           backendOK = false;
@@ -4026,6 +4033,7 @@
           showDepth(x.depth, "Terreng: " + x.terrain.name + " · " + x.terrain.res + " m");
         } else {
           depthNoteText = DEPTH_STATUS[x.depth_status] || "IKKJE MÅLT";
+          depthInfo = DEPTH_INFO.has(x.depth_status);
           showDepth(null);
         }
         processPoint(p, speed, hdg, null, "gnss");
@@ -5525,9 +5533,9 @@
           $("updOut").textContent = "Oppdateringa feila: " + e.message;
         }
       }
-      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.159 på GitHub)
+      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.160 på GitHub)
       async function tilbakeSnowman() {
-        if (!confirm("Gå tilbake til førre versjon (v1.6.159)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
+        if (!confirm("Gå tilbake til førre versjon (v1.6.160)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
         $("updOut").textContent = "Hentar førre versjon …";
         $("updRestart").classList.add("hide");
         try {
@@ -6721,17 +6729,20 @@
       }
       // Snødjupne: demo = simulert (merka). Ekte køyring = frå Terrain Engine, berre når alle krav er oppfylte.
       const DEPTH_STATUS = {
-        OUTSIDE: "UTANFOR TERRENGMODELL",
+        OUTSIDE: "Ingen terrengmodell her",
         NO_CAL: "KALIBRERING MANGLAR",
-        NO_FIX: "IKKJE MÅLT – KREV RTK FIX",
+        NO_FIX: "Ventar på RTK FIX",
         NEGATIVE: "FEIL – SJEKK HØGDESYSTEM/KALIBRERING",
         NO_ENGINE: "TERRENGMOTOR MANGLAR",
-        NO_HEIGHT: "INGA GNSS-HØGD",
+        NO_HEIGHT: "Ventar på GNSS-høgd",
         NO_GEOID: "GEOIDEHØGD MANGLAR",
       };
+      // v1.6.161: grå (ikkje feil) – utanfor terrengmodellen eller ventar på GPS. GPS-feil står i GPS-ruta.
+      const DEPTH_INFO = new Set(["OUTSIDE", "NO_FIX", "NO_HEIGHT"]);
       let realDepth = null,
-        depthNoteText = "IKKJE MÅLT";
-      function showDepth(d, note) {
+        depthNoteText = "IKKJE MÅLT",
+        depthInfo = false;
+      function showDepth(d, note, info) {
         let box = $("depth").parentElement;
         if (d == null) {
           $("depth").textContent = "--";
@@ -6739,8 +6750,10 @@
           $("depthLabel").textContent = "SNØDJUPNE (MIDT)";
           $("depthNote").textContent = note || depthNoteText;
           box.classList.remove("measured");
+          box.classList.toggle("info", note ? !!info : depthInfo);
           return;
         }
+        box.classList.remove("info");
         $("depth").textContent = d.toFixed(2).replace(".", ",") + " m";
         let simd = src === "demo" || (src === "gnss" && simGnss);
         $("depthLabel").textContent = src === "demo" ? "SNØDJUPNE (DEMO)" : simd ? "SNØDJUPNE (TEST)" : "SNØDJUPNE (MIDT)";

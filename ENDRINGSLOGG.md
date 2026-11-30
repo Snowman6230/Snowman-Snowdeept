@@ -7,6 +7,33 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ---
 
+## 2026-11-30
+
+### SNOWMAN Snowdeep v1.6.161 – «utanfor terrengmodellen» er ikkje lenger vist som ein feil
+- **Bakgrunn:** etter køyreturen 30.11 trudde eigaren at FIX vart borte utanfor terrengmodellen. Feltloggen viste RTK FIX
+  kvart sekund (19:49:56–20:16:40, 775 s utanfor modellen). Snødjupneruta viste «UTANFOR TERRENGMODELL» i same gule
+  tekst som GPS-feil, og det såg ut som FIX var borte.
+- **Avgjerd (eigaren):** «Grå tekst i ruta». Snødjupneruta viser «--» med grå tekst når det ikkje er ein feil:
+  - «Ingen terrengmodell her» (før «UTANFOR TERRENGMODELL»)
+  - «Ventar på RTK FIX» (før «IKKJE MÅLT – KREV RTK FIX»)
+  - «Ventar på GNSS-høgd» (før «INGA GNSS-HØGD»)
+  - «Ventar på GNSS» (før «GNSS HAR STOPPA»)
+  GPS-feil blir viste i GPS-ruta som før, i raudt eller gult. Gul tekst i snødjupneruta er no berre feil i oppsettet av
+  snødjupna, til dømes kalibrering, høgdesystem, terrengmotor og geoide.
+- HUD-en (port 8766) får dei same tekstane (`DEPTH_VIS`). Feltloggen brukar framleis dei gamle tekstane (`DEPTH_TXT`),
+  så eldre loggar kan samanliknast.
+- **Køyretest «I UM981» 30.11 kl. 20.03–20.13 mot FJELL, opptil 61 km/t:**
+  - UM981 hadde FIX i 586 av 586 s.
+  - RTKLIB hadde FIX i 436 av 553 epokar.
+  - Kontrollen der begge hadde FIX: median 0,7 cm grunnriss og 0,9 cm høgd, maks 2,6/4,1 cm, ingen over grensa.
+  - UM981 hadde FIX 10 s etter at korreksjonane kom.
+- **Tilbakerulling:** «Gå tilbake til førre versjon» går no til **v1.6.160** (greina `snowdeep-1.6.160`). Greinene
+  1.6.159 og 1.6.156 finst framleis.
+- **Testar:**
+  - Førarskjermen i Chrome med simulert GNSS utanfor modellen: grå «Ingen terrengmodell her», ingen JS-feil.
+  - Kalibreringsfeil framleis gul.
+  - `rtksjekk.py` OK. `testkontorkopling` ALT OK.
+
 ## 2026-11-29
 
 ### Avgjerd: RTK-motoren i SNOWMAN blir verande RTKLIB 2.4.3. UM981 er hovudmotoren

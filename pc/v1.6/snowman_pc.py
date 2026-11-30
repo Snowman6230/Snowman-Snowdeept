@@ -12,7 +12,7 @@ No third-party packages required for the core service.
 Windows COM ports are supported through a tiny PowerShell serial bridge if pyserial
 is not installed; installing pyserial is recommended for reliable binary RTCM.
 """
-VERSION="1.6.160"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
+VERSION="1.6.161"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
 import sys
 import argparse, base64, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
 from pathlib import Path
@@ -318,6 +318,8 @@ def save_cfg():
 HUD={"t":0}   # siste tilstand frå førarskjermen (prep, tid, demo, mål), til HUD-visinga
 DEPTH_TXT={"OUTSIDE":"UTANFOR TERRENGMODELL","NO_CAL":"KALIBRERING MANGLAR","NO_FIX":"IKKJE MÅLT – KREV RTK FIX",
     "NEGATIVE":"FEIL – SJEKK HØGDESYSTEM/KALIBRERING","NO_ENGINE":"TERRENGMOTOR MANGLAR","NO_HEIGHT":"INGA GNSS-HØGD","NO_GEOID":"GEOIDEHØGD MANGLAR"}
+# v1.6.161 (eigaren): teksten på skjermane (HUD) – «utanfor» og «ventar på GPS» er ikkje feil i snødjupna. Loggen brukar DEPTH_TXT.
+DEPTH_VIS=dict(DEPTH_TXT,OUTSIDE="Ingen terrengmodell her",NO_FIX="Ventar på RTK FIX",NO_HEIGHT="Ventar på GNSS-høgd")
 
 def hud_state():
     """HUD-data sett saman i tenesta: GNSS og snødjupne direkte frå mottakaren (alltid ferske),
@@ -332,7 +334,7 @@ def hud_state():
         d=STATE.get("depth"); ter=STATE.get("terrain") or {}
         out.update(src="gnss",demo=bool(STATE.get("simulated")),fix=STATE.get("fix"),sats=STATE.get("satellites"),
                    speed=round((STATE.get("speed") or 0)*3.6,1),heading=STATE.get("course"),
-                   depth=d,depthNote=ter.get("name","") if d is not None else DEPTH_TXT.get(STATE.get("depth_status"),"IKKJE MÅLT"),
+                   depth=d,depthNote=ter.get("name","") if d is not None else DEPTH_VIS.get(STATE.get("depth_status"),"IKKJE MÅLT"),
                    change=STATE.get("surf_change") if d is not None else None,
                    last=STATE.get("surf_last") if d is None else None)
         age=gnss_age
