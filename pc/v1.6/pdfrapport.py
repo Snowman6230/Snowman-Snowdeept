@@ -63,7 +63,7 @@ class Pdf:
         self.ops.append(ops + p + (b"B" if fill and stroke else b"f" if fill else b"S"))
 
     def image(self, rgb, x, y, w, h):
-        """rgb: numpy (H, W, 3) uint8. Teikna utan utjamning, så rutene blir skarpe."""
+        """rgb: numpy (H, W, 3) uint8. Teikna utan utjamning – biletet er alt i høg oppløysing med mjuke kantar (v1.6.162)."""
         n = len(self.images)
         self.images.append(rgb)
         self.ops.append(b"q %.2f 0 0 %.2f %.2f %.2f cm /Im%d Do Q" % (w, h, x, y, n))
@@ -204,15 +204,100 @@ def _kurveintervall(h):
     return next((iv for iv in (1, 2, 5, 10, 20, 50) if r / iv <= 25), 100)
 
 
-def _bakgrunn(h, px_m, iv=None):
-    """Dempa bakgrunn frå terrengmodellen: lys relieffskugge og høgdekurver. h: høgder (nord opp), px_m: meter per pikse.
-    Returnerer (rgb, kurver, tjukke kurver, intervall)."""
+# v1.6.162 (eigaren: «meir smoothe linjer og område, ikkje firkanta boksar»): karta blir teikna i høg oppløysing med
+# mjuke kantar. Trakka område: eit glatt felt rundt kvar rute (gaussisk, s = 0,6 rute) med terskel, så trapper blir
+# runda av og ei rad med ruter blir ei jamn stripe. Høgdekurver: jamn linjebreidd med kantutjamning.
+RENDER_W = 1300          # pikslar i breidda på kartbiletet (om lag 180 dpi på A4)
+RENDER_MAX = 1_700_000   # høgst så mange pikslar per kart (PDF-storleik)
+SOFT_S, SOFT_T, SOFT_AA = 0.6, 0.85, 0.15
+
+
+def _factor(H, W, base=1):
+    """Kor mange gonger kvar rute (eller underrute) blir forstørra i biletet."""
+    m = max(1, int(np.ceil(RENDER_W / max(W * base, 1))))
+    while m > 1 and (H * base * m) * (W * base * m) > RENDER_MAX:
+        m -= 1
+    return m
+
+
+def _soft(img, F):
+    """Rutebiletet img (kvitt = tomt, UNTRAKKA = trasé, elles farge) → mjuke lag i F× oppløysing:
+    (farge, alfa for trakka, alfa for traseen). Fargen er frå næraste trakka rute."""
+    H, W = img.shape[:2]
+    white = (img == 255).all(axis=2)
+    grey = (img == UNTRAKKA).all(axis=2)
+    col = ~white & ~grey
+    trase = ~white
+    key = img.astype(np.int64) @ np.array([65536, 256, 1])
+    pal, idx = np.unique(key, return_inverse=True)
+    idx = idx.reshape(H, W)
+    o = (np.arange(F) + 0.5) / F - 0.5
+    fc = np.zeros((H * F, W * F))
+    ft = np.zeros((H * F, W * F))
+    best = np.zeros((H * F, W * F))
+    ci = np.zeros((H * F, W * F), np.int64)
+    R = 2
+    pc = np.pad(col, R)
+    pt = np.pad(trase, R)
+    pi = np.pad(idx, R)
+    for dr in range(-R, R + 1):
+        for dc in range(-R, R + 1):
+            wt = np.exp(-((o[:, None] - dr) ** 2 + (o[None, :] - dc) ** 2) / (2 * SOFT_S ** 2))
+            wt = np.tile(wt, (H, W))
+            sl = (slice(R + dr, R + dr + H), slice(R + dc, R + dc + W))
+            mc = np.repeat(np.repeat(pc[sl], F, 0), F, 1)
+            w = wt * mc
+            fc += w
+            ft += wt * np.repeat(np.repeat(pt[sl], F, 0), F, 1)
+            upd = w > best
+            if upd.any():
+                best[upd] = w[upd]
+                ci[upd] = np.repeat(np.repeat(pi[sl], F, 0), F, 1)[upd]
+    a_col = np.clip((fc - SOFT_T) / SOFT_AA + 0.5, 0, 1)
+    a_tr = np.clip((ft - SOFT_T) / SOFT_AA + 0.5, 0, 1)
+    k = pal[ci]
+    rgb = np.stack([(k >> 16) & 255, (k >> 8) & 255, k & 255], axis=2).astype(float)
+    return rgb, a_col, a_tr
+
+
+def _up(h, m):
+    """Bilineær forstørring av høgdene (m×), så kurvene blir jamne."""
+    if m <= 1:
+        return h
+    H, W = h.shape
+    ok = np.isfinite(h)
+    hf = np.where(ok, h, np.nanmean(h) if ok.any() else 0.0)
+    y = np.clip((np.arange(H * m) + 0.5) / m - 0.5, 0, H - 1)
+    x = np.clip((np.arange(W * m) + 0.5) / m - 0.5, 0, W - 1)
+    y0, x0 = np.floor(y).astype(int), np.floor(x).astype(int)
+    y1, x1 = np.minimum(y0 + 1, H - 1), np.minimum(x0 + 1, W - 1)
+    wy, wx = (y - y0)[:, None], (x - x0)[None, :]
+    out = (hf[np.ix_(y0, x0)] * (1 - wy) * (1 - wx) + hf[np.ix_(y0, x1)] * (1 - wy) * wx
+           + hf[np.ix_(y1, x0)] * wy * (1 - wx) + hf[np.ix_(y1, x1)] * wy * wx)
+    out[~np.repeat(np.repeat(ok, m, 0), m, 1)] = np.nan
+    return out
+
+
+def _blur3(a):
+    p = np.pad(a, 1, mode="edge")
+    a = (p[:-2, 1:-1] + p[1:-1, 1:-1] * 2 + p[2:, 1:-1]) / 4
+    p = np.pad(a, 1, mode="edge")
+    return (p[1:-1, :-2] + p[1:-1, 1:-1] * 2 + p[1:-1, 2:]) / 4
+
+
+def _bakgrunn(h, px_m, iv=None, px_pt=2.5):
+    """Dempa bakgrunn frå terrengmodellen: lys relieffskugge og høgdekurver. h: høgder (nord opp), px_m: meter per pikse,
+    px_pt: pikslar per punkt på papiret. Returnerer (rgb, alfa for kurver, alfa for tjukke kurver, intervall)."""
     Hh, Wh = h.shape
     bg = np.full((Hh, Wh, 3), 250.0)
     ok = np.isfinite(h)
     if not ok.any():
-        return bg, np.zeros((Hh, Wh), bool), np.zeros((Hh, Wh), bool), None
+        return bg, np.zeros((Hh, Wh)), np.zeros((Hh, Wh)), None
     hf = np.where(ok, h, np.nanmean(h))
+    for _ in range(max(1, int(round(0.6 / max(px_m, 1e-3))))):   # jamnar ut støy i terrengmodellen (om lag 1 m)
+        hf = _blur3(hf)
+        if _ >= 6:
+            break
     gy, gx = np.gradient(hf, px_m)                 # rad 0 er nord: gy er endring mot sør
     slope = np.arctan(np.hypot(gx, gy))
     aspect = np.arctan2(-gx, gy)
@@ -222,19 +307,22 @@ def _bakgrunn(h, px_m, iv=None):
     tone = 244.0 - 34.0 * (1.0 - shade)          # dempa: frå lys grå til nesten kvitt
     bg[ok] = tone[ok, None]
     iv = iv or _kurveintervall(h) or 1
-    q = np.floor(hf / iv)
-    edge = np.zeros((Hh, Wh), bool)
-    edge[:, 1:] |= q[:, 1:] != q[:, :-1]
-    edge[1:, :] |= q[1:, :] != q[:-1, :]
-    edge &= ok
-    major = edge & (np.mod(np.maximum(q, np.roll(q, 1, 0)), 5) == 0)
-    major |= np.roll(major, 1, 0) | np.roll(major, 1, 1)
-    return bg, edge, major & ok, iv
+    v = hf / iv
+    lvl = np.round(v)
+    dz = np.abs(v - lvl) * iv                                  # meter til næraste kurve
+    g = np.maximum(np.hypot(gx, gy) * px_m, 1e-6)              # meter per pikse
+    d = dz / g                                                 # pikslar til næraste kurve
+    minor = np.clip(0.45 * px_pt + 0.5 - d, 0, 1)              # om lag 0,9 pt brei
+    major = np.clip(0.85 * px_pt + 0.5 - d, 0, 1) * (np.mod(lvl, 5) == 0)   # om lag 1,7 pt
+    minor[~ok] = 0
+    major[~ok] = 0
+    return bg, minor, major, iv
 
 
 def _map(pdf, img, cell, title, legend, bg=None):
     """bg (valfritt): {"h": høgder nord opp i u×u underruter, "u": u, "obj": [(kolonne, rad, radius m, namn, symbol)]}
     – kolonne og rad i rutene til img (rad 0 nord)."""
+    maxw, maxh = A4[0] - 2 * M, 300.0
     if bg:
         p = int(bg.get("pad") or 0)
         if p:
@@ -246,34 +334,41 @@ def _map(pdf, img, cell, title, legend, bg=None):
         c0, c1 = max(c.min() - pad, 0), min(c.max() + pad + 1, img.shape[1])
         img = img[r0:r1, c0:c1]
         u = int(bg.get("u") or 1)
-        fg = np.repeat(np.repeat(img, u, 0), u, 1).astype(float)
         h = bg.get("h")
+        mm = _factor(img.shape[0], img.shape[1], u) if h is not None else 1
+        F = u * mm if h is not None else _factor(img.shape[0], img.shape[1])
+        Hc, Wc = img.shape[:2]
+        px_pt = Wc * F / min(maxw, maxh * Wc / Hc)
         if h is not None:
-            h = h[r0 * u:r1 * u, c0 * u:c1 * u]
-            back, minor, major, iv = _bakgrunn(h, cell / u, bg.get("iv"))
+            h = _up(h[r0 * u:r1 * u, c0 * u:c1 * u], mm)
+            back, minor, major, iv = _bakgrunn(h, cell / F, bg.get("iv"), px_pt)
         else:
-            back = np.full(fg.shape, 250.0)
-            minor = major = np.zeros(fg.shape[:2], bool)
+            back = np.full((Hc * F, Wc * F, 3), 250.0)
+            minor = major = np.zeros((Hc * F, Wc * F))
             iv = None
-        white = (fg == 255).all(axis=2)
-        grey = (fg == UNTRAKKA).all(axis=2)
-        col = ~white & ~grey
+        rgb, a_col, a_tr = _soft(img, F)
         out = back.copy()
-        out[grey] = 0.5 * fg[grey] + 0.5 * back[grey]           # traseen, ikkje trakka: gjennomsiktig grå
-        out[col] = fg[col]
-        for msk, cc, a_ in ((minor, KURVE, 0.75), (major, KURVE_TJUKK, 0.9)):
-            a = np.where(col, a_ * 0.6, a_)[msk][:, None]
-            out[msk] = (1 - a) * out[msk] + a * cc
+        g = 0.5 * np.array(UNTRAKKA, float) + 0.5 * back                  # traseen, ikkje trakka: gjennomsiktig grå
+        out = out * (1 - a_tr[..., None]) + g * a_tr[..., None]
+        out = out * (1 - a_col[..., None]) + rgb * a_col[..., None]
+        for a_, cc, s_ in ((minor, KURVE, 0.75), (major, KURVE_TJUKK, 0.9)):
+            a = (a_ * s_ * (1 - 0.4 * a_col))[..., None]
+            out = out * (1 - a) + cc * a
         img = np.clip(out, 0, 255).astype(np.uint8)
-        cell = cell / u
+        cell = cell / F
         obj = [(cx - c0, ry - r0, rm, nm, sym) for cx, ry, rm, nm, sym in bg.get("obj") or []
                if 0 <= cx - c0 <= c1 - c0 and 0 <= ry - r0 <= r1 - r0]
-        sc = u
-        bg = {"iv": iv, "obj": obj, "sc": sc}
+        bg = {"iv": iv, "obj": obj, "sc": F}
     else:
         img, cell = _crop(img, cell)
+        F = _factor(img.shape[0], img.shape[1])
+        rgb, a_col, a_tr = _soft(img, F)
+        out = np.full(rgb.shape, 255.0)
+        out = out * (1 - a_tr[..., None]) + np.array(UNTRAKKA, float) * a_tr[..., None]
+        out = out * (1 - a_col[..., None]) + rgb * a_col[..., None]
+        img = np.clip(out, 0, 255).astype(np.uint8)
+        cell = cell / F
     H, W = img.shape[:2]
-    maxw, maxh = A4[0] - 2 * M, 300.0
     k = min(maxw / W, maxh / H)
     w, h = W * k, H * k
     lines = [x for x in legend.split("\n") if x]

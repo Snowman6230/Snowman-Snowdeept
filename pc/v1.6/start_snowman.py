@@ -157,7 +157,7 @@ GH = "https://github.com/Snowman6230/Snowman-Snowdeept/archive/refs/heads/"
 ZIP_URL = GH + "main.zip"
 # v1.6.157: «Gå tilbake til førre versjon». Greina på GitHub med den siste versjonen som er kjend god i bakken.
 # Når ein ny versjon er prøvd og verkar, blir han lagra som ny greinsnamn her (snowdeep-<versjon>).
-TILBAKE_REF, TILBAKE_VER = "snowdeep-1.6.160", "1.6.160"   # v1.6.161: «I UM981» prøvd ute 30.11 (1.6.159 og 1.6.156 finst framleis som greiner)
+TILBAKE_REF, TILBAKE_VER = "snowdeep-1.6.161", "1.6.161"   # v1.6.162 (1.6.160, 1.6.159 og 1.6.156 finst framleis som greiner)
 TILBAKE_FIL = HERE / "data" / "tilbake.json"   # finst når maskina køyrer ein eldre versjon etter «gå tilbake»
 
 

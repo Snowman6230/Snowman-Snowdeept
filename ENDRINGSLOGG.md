@@ -9,6 +9,32 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-11-30
 
+### SNOWMAN Snowdeep v1.6.162 – mjuke linjer og område i kart i PDF-rapporten
+- **Eigaren:** «Linjene som viser trakka område er veldig hakkete – eg ønskjer meir smoothe linjer og område, ikkje
+  firkanta boksar.»
+- **Årsak:** utan trasear blir kartet over heile døgnet rekna i eitt rutenett for alt som er køyrt, med høgst 250 000
+  ruter. Etter køyreturen på fleire km vart rutene 3–5 m. Fresbreidda på 6,6 m vart då berre 1–2 ruter, og linja vart
+  trappeforma. Arealet per område vart dessutan for lite, fordi disken i fresbreidda fekk berre midtruta. I testen var
+  det grove arealet 0,6× det rette.
+- **Retting:**
+  1. `drivstoff.refine_part`: kvart område i PDF-en blir rekna på nytt med fine ruter, 0,5 m eller meir og høgst
+     400 000 ruter. Det blir gjort med `trasear.coverage(frame=…)` og `depth_grid` i utsnittet til området. Det grove
+     området avgrensar kva som høyrer til delen. Arealet per område blir då rett (testen: 1,04× lengd × fresbreidd).
+     Rapporten på skjermen og på mobilen er uendra, med same data og storleik.
+  2. `pdfrapport._map`:
+     - Karta blir teikna i om lag 1 300 pikslar breidd.
+     - Trakka område får mjuke kantar: eit gaussisk felt rundt kvar rute med terskel, så trapper blir runda av.
+     - Høgdekurvene får jamn breidd (om lag 0,9 og 1,7 pt) med kantutjamning, frå bilineært forstørra og lett utjamna
+       høgder.
+     - Gjeld både trasékart og områdekart.
+- PDF-en blir noko større, men framleis liten: eksempelrapporten med trasear er om lag 300 kB.
+- **Tilbakerulling:** «Gå tilbake til førre versjon» går no til v1.6.161 (greina `snowdeep-1.6.161`).
+- **Testar:**
+  - Ny `test/testrapportkart.py` med oppdikta køyretur, langt område, S-sving og kort strekning: fine ruter, rett areal,
+    kantutjamning. RAPPORTKART: OK.
+  - `lag-eksempel.py` utan feil: trasékart med hindringar på rett stad.
+  - `testkontorkopling`: ALT OK.
+
 ### SNOWMAN Snowdeep v1.6.161 – «utanfor terrengmodellen» er ikkje lenger vist som ein feil
 - **Bakgrunn:** etter køyreturen 30.11 trudde eigaren at FIX vart borte utanfor terrengmodellen. Feltloggen viste RTK FIX
   kvart sekund (19:49:56–20:16:40, 775 s utanfor modellen). Snødjupneruta viste «UTANFOR TERRENGMODELL» i same gule

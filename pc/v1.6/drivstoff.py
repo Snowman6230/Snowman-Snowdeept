@@ -149,6 +149,13 @@ class Drivstoff:
     def pdf_report(self, date=None):
         """Rapporten til PDF: som report(maps=True), og karta får dempa bakgrunn (høgdekurver og hindringar)."""
         rep = self.report(date, maps=True)
+        a = rep.get("area") or {}
+        if a.get("parts"):   # v1.6.162: kvart område på nytt med fine ruter, så fresbreidda får verkeleg form (ikkje trapper)
+            for i, part in enumerate(a["parts"]):
+                try:
+                    a["parts"][i] = refine_part(self.tra, part, rep["from"] / 1000.0, rep["to"] / 1000.0, bool(a.get("onlyTest")))
+                except Exception:
+                    pass
         if self.bakgrunn:
             kart = [t["map"] for t in rep.get("trasear") or [] if t.get("map")]
             kart += (rep.get("area") or {}).get("parts") or []
@@ -302,6 +309,43 @@ def enc_depth(d):
     ok = np.isfinite(d)
     v[ok] = np.clip(np.round(d[ok] * 50), 0, 250).astype(np.uint8)
     return base64.b64encode(v.tobytes()).decode()
+
+
+def refine_part(tra, part, t0, t1, only_test=False, max_cells=400_000, min_cell=0.5):
+    """v1.6.162 (eigaren: «meir smoothe linjer og område, ikkje firkanta boksar»): rekn eitt område frå split_area på nytt
+    med fine ruter (0,5 m eller meir, høgst max_cells ruter). Det grove området avgrensar kva som høyrer til delen, så
+    spor frå andre delar i same utsnitt ikkje blir med. Berre til PDF-rapporten – rapporten på skjermen er uendra."""
+    import base64
+    W, H, cell = int(part["W"]), int(part["H"]), float(part["cell"])
+    ex, ey = W * cell, H * cell
+    fine = max(min_cell, math.sqrt(ex * ey / max_cells))
+    if fine >= cell * 0.9:
+        return part
+    Wf, Hf = int(math.ceil(ex / fine)), int(math.ceil(ey / fine))
+    fr = {"lat0": part["lat0"], "lon0": part["lon0"], "x0": part["x0"], "y0": part["y0"], "cell": fine, "W": Wf, "H": Hf}
+    cov = tra.coverage(t0, t1, include_test=only_test, frame=fr)
+    if cov.get("empty"):
+        return part
+    age = np.frombuffer(base64.b64decode(cov["age"]), np.uint8)[: Wf * Hf].reshape(Hf, Wf).copy()
+    # grov maske (med éi rute ekstra kant) → fine ruter: berre det som høyrde til denne delen
+    ca = np.frombuffer(base64.b64decode(part["age"]), np.uint8)[: W * H].reshape(H, W) != 255
+    grow = ca.copy()
+    grow[1:, :] |= ca[:-1, :]; grow[:-1, :] |= ca[1:, :]; grow[:, 1:] |= ca[:, :-1]; grow[:, :-1] |= ca[:, 1:]
+    ri = np.minimum((np.arange(Hf) * fine / cell).astype(int), H - 1)
+    ci = np.minimum((np.arange(Wf) * fine / cell).astype(int), W - 1)
+    age[~grow[np.ix_(ri, ci)]] = 255
+    if not (age != 255).any():
+        return part
+    out = dict(part, W=Wf, H=Hf, cell=fine, age=base64.b64encode(age.tobytes()).decode(),
+               area=round(float((age != 255).sum()) * fine * fine), coarseCell=cell)
+    out.pop("depth", None)
+    try:
+        dg, sim = tra.depth_grid(part["lat0"], part["lon0"], part["x0"], part["y0"], fine, Wf, Hf, t0, t1)
+        if np.isfinite(dg).any():
+            out["depth"], out["depthSim"] = enc_depth(dg), sim
+    except Exception:
+        pass
+    return out
 
 
 def split_area(a, block_m=60.0, max_parts=4, pad=6):

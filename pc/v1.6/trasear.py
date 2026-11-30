@@ -429,10 +429,12 @@ class Trasear:
             return real, False
         return run([x for x in ses if x["test"]]), True
 
-    def coverage(self, since_s=0, until_s=None, ids=None, include_test=False, max_cells=6_000_000):
+    def coverage(self, since_s=0, until_s=None, ids=None, include_test=False, max_cells=6_000_000, frame=None):
         """Trakka område i perioden (eller for utvalde økter) som rutenett i fresbreidda til kvar økt.
         Kvar rute får tidspunktet ho sist vart køyrd og kor mange økter som har køyrt der.
-        Overlapp tel éin gong i arealet. Transport (> 40 km/t) og hopp i sporet blir ikkje teikna."""
+        Overlapp tel éin gong i arealet. Transport (> 40 km/t) og hopp i sporet blir ikkje teikna.
+        frame (v1.6.162): {lat0, lon0, x0, y0, cell, W, H} – rekn i dette utsnittet og denne rutestorleiken i staden for
+        heile området (brukt til finare kart per område i PDF-rapporten)."""
         with self.lock:
             ses = self._sessions(since_s or 0, until_s)
         if ids:
@@ -444,7 +446,7 @@ class Trasear:
             return {"empty": True, "sessions": 0}
         P = np.vstack([x["pts"][:, :2] for x in ses])
         P = P[np.isfinite(P).all(axis=1)]
-        L = Local(float(np.median(P[:, 0])), float(np.median(P[:, 1])))
+        L = Local(float(frame["lat0"]), float(frame["lon0"])) if frame else Local(float(np.median(P[:, 0])), float(np.median(P[:, 1])))
         wmax = max(x["width"] for x in ses)
         segs = []
         for x in ses:  # berre punkt som høyrer til preparering (ikkje transport) avgjer kor stort kartet blir
@@ -461,10 +463,13 @@ class Trasear:
             return {"empty": True, "sessions": len(ses), "note": "Berre transport (over 40 km/t) i perioden"}
         allx = np.concatenate([sx[u] for _, sx, _, u in segs])
         ally = np.concatenate([sy[u] for _, _, sy, u in segs])
-        x0, y0 = float(np.nanmin(allx)) - wmax, float(np.nanmin(ally)) - wmax
-        ex, ey = float(np.nanmax(allx)) + wmax - x0, float(np.nanmax(ally)) + wmax - y0
-        cell = max(1.0, math.sqrt(ex * ey / max_cells))
-        W, H = int(math.ceil(ex / cell)) + 1, int(math.ceil(ey / cell)) + 1
+        if frame:
+            x0, y0, cell, W, H = float(frame["x0"]), float(frame["y0"]), float(frame["cell"]), int(frame["W"]), int(frame["H"])
+        else:
+            x0, y0 = float(np.nanmin(allx)) - wmax, float(np.nanmin(ally)) - wmax
+            ex, ey = float(np.nanmax(allx)) + wmax - x0, float(np.nanmax(ally)) + wmax - y0
+            cell = max(1.0, math.sqrt(ex * ey / max_cells))
+            W, H = int(math.ceil(ex / cell)) + 1, int(math.ceil(ey / cell)) + 1
         g = {"x0": x0, "y0": y0, "cell": cell, "W": W, "H": H}
         last = np.zeros((H, W), np.float64)
         passes = np.zeros((H, W), np.uint16)
