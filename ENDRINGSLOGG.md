@@ -9,6 +9,15 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-01
 
+### Snowdeep v1.6.180 – Feilsøk RTK: rett råd når porten ikkje er open (USB eller Bluetooth)
+- **Bakgrunn (eigaren):** «Porten er open» gav alltid Bluetooth-råd («lampa blir blå», «par på nytt»), også når
+  mottakaren sit på USB (UM981-02 på COM3 – «USB Serial Port»). Eigaren har ikkje lenger mottakar med Bluetooth.
+- **Endring:** rådet følgjer no porttypen. Bluetooth-port: same råd som før. USB/kabel: sjekk straum og kabel (prøv ein
+  annan USB-port), lukk andre program som brukar porten (UPrecise, SJEKK-IMU, eit anna SNOWMAN-vindauge), og vel nytt
+  COM-nummer under Innst. › GNSS om Windows har gitt porten eit anna nummer. Rådet ved mange sjekksumfeil nemner òg
+  kabel, ikkje berre Bluetooth.
+- **Test:** sjølvtesten i `rtksjekk.py` sjekkar begge porttypane.
+
 ### SNOWMAN Snowdeep v1.6.179 – den stipla gule linja (planet maskina står i) er fjerna frå profilet
 - **Eigaren:** «Kva viser den stipla gule linja som går i overkant av maskina? Den er missvisande og forvirrande.»
 - Linja var planet maskina står i: ei rett forlenging av hellinga under maskina (GNSS-høgd og gradient) gjennom

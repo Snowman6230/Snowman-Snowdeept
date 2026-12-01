@@ -190,11 +190,11 @@ def check(st, cfg, ports=None, net=None, now=None):
               (", ".join(p["port"] for p in ports) or "ingen"),
               "Par mottakaren på nytt i Windows › Bluetooth (eller sett i kabelen), og vel porten som finst.")
     else:
-        bt = "bluetooth" in (pdesc or "").lower()
         _step(S, "port", "Mottakarport vald", OK, f"{port}" + (f" – {pdesc}" if pdesc else "") +
-              (" (Bluetooth: skal vere den UTGÅANDE porten)" if bt else ""))
+              (" (Bluetooth: skal vere den UTGÅANDE porten)" if "bluetooth" in (pdesc or "").lower() else ""))
 
     # ---------- 2. Porten open ----------
+    bt = "bluetooth" in (pdesc or "").lower()
     if st.get("serial_connected"):
         ap = st.get("serial_autoport") or {}
         _step(S, "open", "Porten er open", OK, f"{st.get('port') or port} @ {st.get('baud') or cfg.get('baud')}" +
@@ -203,10 +203,16 @@ def check(st, cfg, ports=None, net=None, now=None):
                if ap.get("tid") else ""))
     else:
         why = err if err.startswith("Serial") else "Porten er ikkje open."
+        # v1.6.180 (eigaren): råda var berre for Bluetooth – no òg for USB/kabel (t.d. UM981 på USB), etter porttypen
         _step(S, "open", "Porten er open", FAIL, why[:300],
-              "Bluetooth: sjå at mottakaren er på og at lampa blir blå (tilkopla). Kople frå alt anna som brukar "
-              "mottakaren (Landnova, telefon, anna program) – han tek berre éi tilkopling. Hjelper ikkje det: slå "
-              "Bluetooth av/på på PC-en, start mottakaren på nytt, eller par på nytt. SNOWMAN prøver sjølv kvart 2. s.")
+              ("Bluetooth: sjå at mottakaren er på og at lampa blir blå (tilkopla). Kople frå alt anna som brukar "
+               "mottakaren (Landnova, telefon, anna program) – han tek berre éi tilkopling. Hjelper ikkje det: slå "
+               "Bluetooth av/på på PC-en, start mottakaren på nytt, eller par på nytt. SNOWMAN prøver sjølv kvart 2. s.")
+              if bt else
+              ("USB/kabel: sjå at mottakaren har straum og at USB-kabelen sit godt i begge endar (prøv ein annan "
+               "USB-port). Lukk alt anna som brukar porten (UPrecise, SJEKK-IMU, eit anna SNOWMAN-vindauge) – porten "
+               "kan berre opnast av eitt program om gongen. Har porten fått eit anna COM-nummer (sjå Enhetsbehandling "
+               "› Porter), vel han under Innst. › GNSS. SNOWMAN prøver sjølv kvart 2. s."))
 
     # ---------- 3. Data frå mottakaren ----------
     if not st.get("serial_connected"):
@@ -226,7 +232,7 @@ def check(st, cfg, ports=None, net=None, now=None):
         bad = st.get("nmea_bad") or 0
         _step(S, "data", "Posisjon (GGA) frå mottakaren", WARN if bad > 20 else OK,
               f"Ny posisjon for {gga_age:.1f} s sidan" + (f" · {bad} NMEA-linjer med feil sjekksum" if bad else ""),
-              "Mange sjekksumfeil: dårleg Bluetooth-samband (avstand/støy) eller feil baud." if bad > 20 else "")
+              "Mange sjekksumfeil: dårleg samband (Bluetooth: avstand/støy · kabel: laus kontakt eller for lang USB-kabel) eller feil baud." if bad > 20 else "")
 
     have_pos = st.get("serial_connected") and gga_age is not None and gga_age <= 5
 
@@ -486,6 +492,11 @@ if __name__ == "__main__":     # sjølvtest: python3 rtksjekk.py
     assert r["first"] == "raw", r["first"]
     r = check(dict(base, serial_connected=False, last_error="Serial: could not open port 'COM4': FileNotFoundError(2, ...)"), cfg, ports, None, now)
     assert r["first"] == "open", r["first"]
+    act = lambda r, k: next(x for x in r["steps"] if x["id"] == k)["action"]
+    assert act(r, "open").startswith("Bluetooth:"), act(r, "open")      # Bluetooth-port → Bluetooth-råd
+    usb = [{"port": "COM3", "desc": "USB Serial Port (COM3)"}]
+    r = check(dict(base, serial_connected=False, port="COM3"), dict(cfg, serial_port="COM3"), usb, None, now)
+    assert r["first"] == "open" and act(r, "open").startswith("USB/kabel:") and "lampa blir blå" not in act(r, "open"), act(r, "open")
     r = check(dict(base, ntrip_connected=False, rtcm={}), cfg, ports, {"dns": False, "err": "getaddrinfo failed"}, now)
     assert r["first"] == "net"
     sm = dict(base, rtk_mode="snowman", fix="MANUELL", motor=dict(motor))
