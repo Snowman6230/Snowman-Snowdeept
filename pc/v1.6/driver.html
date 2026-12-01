@@ -1257,7 +1257,35 @@
         gap: 12px;
         align-items: start;
       }
+      .snkMap {
+        position: relative;
+        width: fit-content;
+        max-width: 100%;
+      }
+      /* v1.6.172: zoom og forskyving i snøkartet */
+      .snkZoom {
+        position: absolute;
+        right: 8px;
+        bottom: 34px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .snkZoom button {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        border: 1px solid #3a6a84;
+        background: rgba(2, 18, 27, 0.85);
+        color: #fff;
+        font: 900 22px sans-serif;
+        cursor: pointer;
+      }
+      .snkZoom button:active {
+        background: #0a6fd6;
+      }
       .snkMap canvas {
+        cursor: grab;
         max-width: 100%;
         height: auto;
         display: block;
@@ -3368,7 +3396,7 @@
           <button id="updRestart" class="btn hide" onclick="restartSnowman()">START SNOWMAN PÅ NYTT</button>
           <button class="btn" onclick="tilbakeSnowman()" title="Hentar den førre versjonen som er kjend god frå GitHub">↶ GÅ TILBAKE TIL FØRRE VERSJON</button>
           <div class="history">
-            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.170). Innstillingar, terreng,
+            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.171). Innstillingar, terreng,
             kalibrering og historikk blir verande. «Hent siste versjon» går fram att til nyaste.
           </div>
         </section>
@@ -3750,7 +3778,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.171";
+      const APP_VERSION = "1.6.172";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -5534,9 +5562,9 @@
           $("updOut").textContent = "Oppdateringa feila: " + e.message;
         }
       }
-      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.170 på GitHub)
+      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.171 på GitHub)
       async function tilbakeSnowman() {
-        if (!confirm("Gå tilbake til førre versjon (v1.6.170)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
+        if (!confirm("Gå tilbake til førre versjon (v1.6.171)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
         $("updOut").textContent = "Hentar førre versjon …";
         $("updRestart").classList.add("hide");
         try {
@@ -10797,7 +10825,14 @@
           mtimer = null,
           base = null,
           A = null,
-          pick = null;
+          pick = null,
+          // v1.6.172 (eigaren: «zoome inn og ut og forskyve estimatkartet»): Z = forstørring (1 = heile utsnittet),
+          // (vx, vy) = midten av visinga i ruter i grunnbiletet. VW = synleg del (sx, sy, breidd i ruter) etter siste teikning.
+          Z = 1,
+          vx = null,
+          vy = null,
+          VW = null;
+        const ZMAX = 8;
         const SEQ = [
           [-10, "#a85412"],
           [-3, "#d9822b"],
@@ -10935,15 +10970,46 @@
           x.putImageData(im, 0, 0);
           base = c;
         }
+        // synleg utsnitt av grunnbiletet (ruter): breidd n/Z, midt i (vx, vy), halde innanfor kartet
+        function view() {
+          let n = D.n,
+            w = n / Z;
+          if (vx == null) vx = vy = n / 2;
+          vx = Math.max(w / 2, Math.min(n - w / 2, vx));
+          vy = Math.max(w / 2, Math.min(n - w / 2, vy));
+          return (VW = { sx: vx - w / 2, sy: vy - w / 2, w });
+        }
+        // zoom rundt eit punkt på skjermen (px, py i canvas-pikslar); f > 1 = inn
+        function zoomAt(f, px, py) {
+          let cv = $("snkCv");
+          if (!cv || !D) return;
+          let V = view(),
+            S = cv.width,
+            bx = V.sx + (px / S) * V.w, // ruta under punktet
+            by = V.sy + (py / S) * V.w,
+            z2 = Math.max(1, Math.min(ZMAX, Z * f)),
+            w2 = D.n / z2;
+          vx = bx - (px / S - 0.5) * w2; // same rute blir verande under punktet
+          vy = by - (py / S - 0.5) * w2;
+          Z = z2;
+          draw();
+        }
+        function resetView() {
+          Z = 1;
+          vx = vy = null;
+          draw();
+        }
         function draw() {
           let cv = $("snkCv");
           if (!cv || !base) return;
           let S = cv.width,
-            x = cv.getContext("2d");
-          x.imageSmoothingEnabled = false;
+            x = cv.getContext("2d"),
+            V = view(),
+            k = S / V.w; // skjermpikslar per rute
+          x.imageSmoothingEnabled = Z > 1;
           x.fillStyle = "#06141d";
           x.fillRect(0, 0, S, S);
-          x.drawImage(base, 0, 0, S, S);
+          x.drawImage(base, V.sx, V.sy, V.w, V.w, 0, 0, S, S);
           // skravur + vassmerke: dette er eit estimat, ikkje måling
           x.save();
           x.strokeStyle = "rgba(255,255,255,.10)";
@@ -10961,8 +11027,9 @@
           x.textAlign = "center";
           x.fillText("ESTIMAT", 0, S / 20);
           x.restore();
-          let px = S / (2 * D.half),
-            toXY = (lx, ly) => [S / 2 + lx * px, S / 2 - ly * px];
+          let px = (S / (2 * D.half)) * Z, // skjermpikslar per meter
+            rpm = D.n / (2 * D.half), // ruter per meter
+            toXY = (lx, ly) => [(D.n / 2 + lx * rpm - V.sx) * k, (D.n / 2 - ly * rpm - V.sy) * k];
           // snøproduksjon (snøkanon/hydrant): utelate frå læringa
           (D.learn && D.learn.prodPts ? D.learn.prodPts : []).forEach(([lx, ly, t]) => {
             let [X, Y] = toXY(lx, ly);
@@ -11005,7 +11072,7 @@
             x.strokeStyle = "#fff";
             x.lineWidth = 2;
             x.beginPath();
-            x.arc((pick.c + 0.5) * (S / D.n), (pick.r + 0.5) * (S / D.n), 7, 0, 7);
+            x.arc((pick.c + 0.5 - V.sx) * k, (pick.r + 0.5 - V.sy) * k, 7, 0, 7);
             x.stroke();
           }
           x.fillStyle = "rgba(2,18,27,.8)";
@@ -11049,7 +11116,7 @@
             x.fillStyle = "#b8cdd8";
             x.fillText("snitt " + n1(st.windMean) + " m/s", S - 84, 56);
           }
-          let m = D.half >= 1000 ? 500 : D.half >= 500 ? 200 : 100,
+          let m = [10, 20, 50, 100, 200, 500, 1000].find((v) => v * px >= 70) || 1000,
             L = m * px;
           x.fillStyle = "rgba(2,18,27,.8)";
           x.fillRect(8, S - 30, L + 50, 22);
@@ -11153,7 +11220,7 @@
             ban +
             (D.offline ? `<div class="wxWarn">Utan nett – reknar med lagra varsel, ${D.age_min} min gammalt.</div>` : "") +
             ctl +
-            `<div class="snkMain"><div class="snkMap"><canvas id="snkCv" width="560" height="560"></canvas><div id="snkRead" class="snkRead"></div></div>
+            `<div class="snkMain"><div class="snkMap"><canvas id="snkCv" width="560" height="560"></canvas><div class="snkZoom"><button data-z="in" title="Zoom inn">+</button><button data-z="out" title="Zoom ut">−</button><button data-z="reset" title="Heile kartet">⤢</button></div><div id="snkRead" class="snkRead"></div></div>
             <div class="snkSide">${cards()}</div></div>
             <div class="wxFoot">Høgdekurver kvar ${D.zmax - D.zmin < 150 ? 10 : D.zmax - D.zmin < 500 ? 20 : 50} m. Modell: nysnø frå nedbør, høgd (−0,65 °C og +7 % per 100 m) og våttemperatur; setjing av laus snø; smelting (graddøgn, også eldre snø); vindflytting etter lé-tal frå terrengmodellen – fokksnø blir pakka (200–400 kg/m³ etter vindstyrken). Totaldjupne = sist målt med RTK + endringa sidan. Snøproduksjon og skjerarbeid er ikkje med; område nær snøkanon/hydrant (stipla) blir ikkje brukte i læringa. ${esc(D.attr)}. Rekna på ${D.secs} s.</div>`;
           bind();
@@ -11164,12 +11231,79 @@
           cv.width = cv.height = S;
           draw();
           readout();
-          cv.addEventListener("pointerdown", (e) => {
+          // v1.6.172: trykk = les av ein stad; dra = forskyv; to fingrar = knip for zoom; musehjul = zoom rundt peikaren
+          const pts = new Map();
+          let drag = null,
+            pinch = null;
+          const loc = (e) => {
             let r = cv.getBoundingClientRect();
-            pick = { c: Math.min(D.n - 1, Math.floor(((e.clientX - r.left) / r.width) * D.n)), r: Math.min(D.n - 1, Math.floor(((e.clientY - r.top) / r.height) * D.n)) };
-            draw();
-            readout();
+            return [((e.clientX - r.left) / r.width) * cv.width, ((e.clientY - r.top) / r.height) * cv.height];
+          };
+          cv.addEventListener("pointerdown", (e) => {
+            cv.setPointerCapture(e.pointerId);
+            pts.set(e.pointerId, loc(e));
+            if (pts.size === 1) drag = { p: loc(e), vx, vy, moved: false };
+            else if (pts.size === 2) {
+              let [a, b] = [...pts.values()];
+              pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), Z };
+              drag = null;
+            }
           });
+          cv.addEventListener("pointermove", (e) => {
+            if (!pts.has(e.pointerId)) return;
+            pts.set(e.pointerId, loc(e));
+            if (pinch && pts.size === 2) {
+              let [a, b] = [...pts.values()],
+                d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+              if (pinch.d > 10) zoomAt((pinch.Z * d) / pinch.d / Z, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+            } else if (drag) {
+              let p = loc(e),
+                dx = p[0] - drag.p[0],
+                dy = p[1] - drag.p[1];
+              if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+              drag.moved = true;
+              cv.style.cursor = "grabbing";
+              let k = cv.width / view().w;
+              vx = drag.vx - dx / k;
+              vy = drag.vy - dy / k;
+              draw();
+            }
+          });
+          const up = (e) => {
+            if (!pts.has(e.pointerId)) return;
+            pts.delete(e.pointerId);
+            cv.style.cursor = "";
+            if (drag && !drag.moved && !pinch) {
+              let p = loc(e),
+                V = view();
+              pick = {
+                c: Math.max(0, Math.min(D.n - 1, Math.floor(V.sx + (p[0] / cv.width) * V.w))),
+                r: Math.max(0, Math.min(D.n - 1, Math.floor(V.sy + (p[1] / cv.height) * V.w))),
+              };
+              draw();
+              readout();
+            }
+            if (pts.size < 2) pinch = null;
+            drag = null;
+          };
+          cv.addEventListener("pointerup", up);
+          cv.addEventListener("pointercancel", up);
+          cv.addEventListener(
+            "wheel",
+            (e) => {
+              e.preventDefault();
+              let p = loc(e);
+              zoomAt(e.deltaY < 0 ? 1.25 : 0.8, p[0], p[1]);
+            },
+            { passive: false }
+          );
+          document.querySelectorAll(".snkZoom button").forEach((b) =>
+            b.addEventListener("click", () => {
+              let z = b.dataset.z;
+              if (z === "reset") resetView();
+              else zoomAt(z === "in" ? 1.5 : 1 / 1.5, cv.width / 2, cv.height / 2);
+            })
+          );
         }
         function bind() {
           document.querySelectorAll("#snkCard .snkSeg").forEach((g) =>
@@ -11179,6 +11313,10 @@
                   v = b.dataset.v;
                 cfg[k] = k === "skMode" ? v : parseFloat(v);
                 persistCfg();
+                if (k === "skHalf") {
+                  Z = 1; // nytt område – byrj med heile kartet
+                  vx = vy = null;
+                }
                 logClient("action", "Snøkart: " + k + " = " + v);
                 if (k === "skMode") render();
                 else {
@@ -11196,6 +11334,8 @@
           logClient("action", "Snøkart opna");
           D = null;
           pick = null;
+          Z = 1;
+          vx = vy = null;
           render();
           load();
           clearInterval(timer);

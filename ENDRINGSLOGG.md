@@ -7,6 +7,27 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ---
 
+## 2026-12-01
+
+### SNOWMAN Snowdeep v1.6.172 – zoom og forskyving i snøkartet (estimat frå vêrmodell)
+- **Eigaren:** «Ønsker å kunne zoome inn og ut og forskyve estimatkartet også.»
+- Snøkartet kan no zoomast og forskyvast. Det blir gjort på skjermen, utan ny utrekning:
+  - knappane **+**, **−** og **⤢** (heile kartet) nede til høgre på kartet, 44 × 44 px for hanskar
+  - musehjulet zoomar rundt peikaren
+  - dra med finger eller mus for å forskyve
+  - knip med to fingrar for å zoome
+  - eit kort trykk (under 6 px rørsle) les av staden som før
+- Zoom frå 1× til 8×, og visinga blir halden innanfor kartet. Ved zoom er biletet jamna ut.
+- Målestokken vel 10–1000 m etter zoomen. Maskina, valt punkt og snøproduksjon følgjer zoomen.
+- Zoomen blir verande når kartet blir rekna på nytt kvart 10. minutt. Han blir nullstilt når snøkartet blir opna og
+  når utsnittet ±300/600/1200 m blir endra.
+- **Testar:** førarskjermen med oppdikta snøkart:
+  - +, + og dra frå 500 m til 100 m målestokk, kartet forskyvd
+  - musehjulet zoomar
+  - trykk etter zoom les av rett rute
+  - utan JS-feil
+- **Tilbakerulling:** til v1.6.171 (greina `snowdeep-1.6.171`).
+
 ## 2026-11-30
 
 ### SNOWMAN Snowdeep v1.6.171 – «Snowdeep» på taket i fotoet ovanfrå
