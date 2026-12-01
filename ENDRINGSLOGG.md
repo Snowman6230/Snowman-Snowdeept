@@ -9,6 +9,20 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-01
 
+### SNOWMAN Snowdeep v1.6.176 – alderen på målingane i profilet
+- **Eigaren:** «Ja» til å vise kor gamal snødjupna i profilet er. Framfor maskina viser profilet djupna frå
+  snøflateminnet, slik ho var sist det vart målt der, inntil 72 t gamal.
+- `skjer.profil` sender `age` (timar) for kvart punkt, frå `SnowSurface.at` (vekta alder på rutene rundt).
+- **Førarskjermen:**
+  - Snøbandet er sterkast for målingar under 1 t, blekare under 24 t og blekast for eldre.
+  - Tala får alderen etter seg, til dømes «0,83 · 5 t» og «0,89 · 2 d». Ferske målingar har berre talet.
+  - Forklaringa nedst seier «blekare = eldre måling».
+- **Testar:**
+  - `testskjer.py`: ALT OK.
+  - Simulert køyring med `age` frå tenaren.
+  - Førarskjermen med oppdikta aldrar (0 t / 5 t / 2 d): bleikinga og tala er rette, utan JS-feil.
+- **Tilbakerulling:** til v1.6.175 (greina `snowdeep-1.6.175`).
+
 ### SNOWMAN Snowdeep v1.6.175 – retting: maskina står på snøen i lengdeprofilet
 - **Eigaren:** «Bildet som viser langs køyreretninga ser det ut som snøen er over maskina.»
 - **Feil frå v1.6.174:** lengdeprofilet glei bakover mellom oppdateringane, men maskina vart teikna på høgda frå siste

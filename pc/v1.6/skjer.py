@@ -80,7 +80,9 @@ def ved(linje, side):
 def profil(terr, surf_at, lat, lon, hdg, surface, g, bak=15, fram=35, tvers=12, steg=1.0):
     """Lengdesnitt (langs kursen, −bak … +fram m) og tverrsnitt (−tvers … +tvers m, + = høgre) gjennom midten av
     maskina. Kvar liste: s (m), ter (terrenghøgd), sno (lagra snøoverflate frå snøflateminnet, None der det ikkje er
-    køyrt) og plan (planet maskina står i, når snøflata er kjend). surf_at(lat, lon) → snødjupne-dict eller None."""
+    køyrt) og plan (planet maskina står i, når snøflata er kjend). surf_at(lat, lon) → snødjupne-dict eller None.
+    v1.6.176: age = alderen på målinga i snøflateminnet (timar, None der det ikkje er målt), så førarskjermen kan vise
+    kva som er ferskt og kva som kan ha endra seg."""
     if lat is None or lon is None or hdg is None:
         return None
     gE, gN = g if g else (0.0, 0.0)
@@ -91,18 +93,20 @@ def profil(terr, surf_at, lat, lon, hdg, surface, g, bak=15, fram=35, tvers=12, 
         H = _hogder(terr, lat, lon, [p[0] for p in pts], [p[1] for p in pts])
         if H is None:
             return None
-        sno, plan = [], []
+        sno, plan, age = [], [], []
         for (e, n), h in zip(pts, H):
-            v = None
+            v = a = None
             if h is not None:
                 try:
                     r = surf_at(lat + n / mlat, lon + e / mlon)
-                    v = None if r is None else round(h + r["d"], 3)
+                    if r is not None:
+                        v, a = round(h + r["d"], 3), r.get("ageH")
                 except Exception:
-                    v = None
+                    v = a = None
             sno.append(v)
+            age.append(a)
             plan.append(None if surface is None else round(surface + gE * e + gN * n, 3))
-        return {"s": ss, "ter": [None if h is None else round(h, 3) for h in H], "sno": sno, "plan": plan}
+        return {"s": ss, "ter": [None if h is None else round(h, 3) for h in H], "sno": sno, "plan": plan, "age": age}
 
     n_l = int((bak + fram) / steg) + 1
     n_t = int(2 * tvers / steg) + 1
