@@ -3396,7 +3396,7 @@
           <button id="updRestart" class="btn hide" onclick="restartSnowman()">START SNOWMAN PÅ NYTT</button>
           <button class="btn" onclick="tilbakeSnowman()" title="Hentar den førre versjonen som er kjend god frå GitHub">↶ GÅ TILBAKE TIL FØRRE VERSJON</button>
           <div class="history">
-            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.173). Innstillingar, terreng,
+            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.174). Innstillingar, terreng,
             kalibrering og historikk blir verande. «Hent siste versjon» går fram att til nyaste.
           </div>
         </section>
@@ -3778,7 +3778,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.174";
+      const APP_VERSION = "1.6.175";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -5562,9 +5562,9 @@
           $("updOut").textContent = "Oppdateringa feila: " + e.message;
         }
       }
-      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.173 på GitHub)
+      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.174 på GitHub)
       async function tilbakeSnowman() {
-        if (!confirm("Gå tilbake til førre versjon (v1.6.173)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
+        if (!confirm("Gå tilbake til førre versjon (v1.6.174)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
         $("updOut").textContent = "Hentar førre versjon …";
         $("updRestart").classList.add("hide");
         try {
@@ -6132,7 +6132,8 @@
             return;
           }
           // v1.6.174: lengdeprofilet glid bakover med farten mellom oppdateringane (maskina står fast ved 0)
-          let ds = langs && data.spd > 0.3 ? Math.min(1.5, Math.max(0, Date.now() / 1000 - tData)) * data.spd : 0;
+          // høgst 5 m, og berre i vanleg tråkkefart (0,3–8 m/s) – ved hopp i posisjonen eller transport står profilet stille
+          let ds = langs && data.spd > 0.3 && data.spd < 8 ? Math.min(5, Math.min(1.5, Math.max(0, Date.now() / 1000 - tData)) * data.spd) : 0;
           let s = sn.s.map((v) => v - ds),
             vals = [].concat(sn.ter, sn.sno, sn.plan).filter((v) => v != null);
           if (!vals.length) return;
@@ -6219,7 +6220,7 @@
             pen = false;
             sn.plan.forEach((z, i) => {
               if (z == null) return (pen = false);
-              pen ? g.lineTo(X(sn.s[i]), Y(z)) : g.moveTo(X(sn.s[i]), Y(z)); // planet følgjer maskina (ikkje flytt)
+              pen ? g.lineTo(X(s[i]), Y(z)) : g.moveTo(X(s[i]), Y(z));
               pen = true;
             });
             g.stroke();
@@ -6247,10 +6248,21 @@
           g.textAlign = "left";
           g.restore();
           // maskina ved 0 og skjeret (langs: framfor, tvers: breidda)
-          s = sn.s; // maskina står fast ved 0 – bruk dei faktiske posisjonane for hellinga under ho
-          let i0 = s.indexOf(0),
-            zAt = (i) => (i < 0 || i >= s.length ? null : sn.plan[i] != null ? sn.plan[i] : sn.sno[i] != null ? sn.sno[i] : sn.ter[i]),
-            z0 = zAt(i0);
+          // v1.6.175 (eigaren: «ser det ut som snøen er over maskina»): når profilet glid (ds), står maskina no der
+          // ho faktisk er – høgda blir lesen av ved s = ds i dataa, ikkje ved s = 0. Før vart ho ståande på den gamle
+          // høgda medan terrenget gjekk vidare, så i motbakke såg det ut som snøen låg over maskina.
+          s = sn.s;
+          const zAtI = (i) => (i < 0 || i >= s.length ? null : sn.plan[i] != null ? sn.plan[i] : sn.sno[i] != null ? sn.sno[i] : sn.ter[i]),
+            zAt = (v) => {
+              // høgda ved s = v (lineært mellom punkta)
+              let i = s.findIndex((x) => x > v) - 1;
+              if (i < 0) return zAtI(v <= s[0] ? 0 : s.length - 1);
+              let a = zAtI(i),
+                b = zAtI(i + 1);
+              if (a == null || b == null) return a ?? b;
+              return a + ((b - a) * (v - s[i])) / (s[i + 1] - s[i]);
+            };
+          let z0 = zAt(ds);
           if (z0 != null) {
             let ppm = (W - 2 * pad) / (s[s.length - 1] - s[0]),
               mw = langs ? 4.5 * ppm : Math.max(+cfg.machine || 4, 1) * ppm,
@@ -6259,20 +6271,16 @@
             if (langs) {
               // v1.6.164 (eigaren: «gjer ho endå tydlegare som trakkemaskin»): sidebilete av ei tråkkemaskin – beltar med
               // hjul, raudt karosseri, førarhus med vindauge, skjer framme og fres med kamplate bak. Følgjer hellinga.
-              let iA = s.indexOf(-2),
-                iB = s.indexOf(2),
-                zA = zAt(iA),
-                zB = zAt(iB),
+              let zA = zAt(ds - 2),
+                zB = zAt(ds + 2),
                 ang = zA != null && zB != null ? Math.atan2(Y(zA) - Y(zB), X(2) - X(-2)) : 0;
               ang = Math.max(-0.6, Math.min(0.6, ang));
               groomerSide(g, X(0), Y(z0), ppm, Math.max(24 / 3, Math.min(70 / 3, ppm)), bx, ang);
             } else {
               // v1.6.174 (eigaren: «endre maskina slik at ho blir lik den nye»): maskina sett bakfrå – fres med gule
               // flapsar, beltar, raudt karosseri og førarhus. Følgjer hellinga på tvers.
-              let iA = s.indexOf(-2),
-                iB = s.indexOf(2),
-                zA = zAt(iA),
-                zB = zAt(iB),
+              let zA = zAt(ds - 2),
+                zB = zAt(ds + 2),
                 ang = zA != null && zB != null ? Math.atan2(Y(zA) - Y(zB), X(2) - X(-2)) : 0;
               ang = Math.max(-0.6, Math.min(0.6, ang));
               groomerRear(g, X(0), Y(z0), ppm, Math.max(24 / 3, Math.min(70 / 3, ppm)), +cfg.machine || 4.2, Math.max(1, +(toolsFull ? cfg.tiller : cfg.tillerN) || 4), ang);

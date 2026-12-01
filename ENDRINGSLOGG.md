@@ -9,6 +9,20 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-01
 
+### SNOWMAN Snowdeep v1.6.175 – retting: maskina står på snøen i lengdeprofilet
+- **Eigaren:** «Bildet som viser langs køyreretninga ser det ut som snøen er over maskina.»
+- **Feil frå v1.6.174:** lengdeprofilet glei bakover mellom oppdateringane, men maskina vart teikna på høgda frå siste
+  posisjon (s = 0). I motbakke eller nedoverbakke låg ho då under eller over snøen, med feil på helling × glidd
+  lengd. Ved hopp i posisjonen, som i simulatoren (27 m/s), kunne glidinga bli 40 m.
+- **Retting:**
+  - Høgda og hellinga til maskina blir lesne av der ho er no (s = ds), lineært mellom punkta.
+  - Planet glir saman med terrenget igjen.
+  - Glidinga er høgst 5 m og berre i 0,3–8 m/s. Elles står profilet stille.
+- **Kontroll:** ved s = 0 låg snøflata (minne) og planet maskina står i innanfor 6 cm av kvarandre, med djupne 0,88–0,91 m.
+- **Testar:** simulert køyring i bakke over testterrenget. I fire bilete med 0,7 s mellomrom står maskina på snøflata,
+  utan JS-feil.
+- **Tilbakerulling:** til v1.6.174 (greina `snowdeep-1.6.174`).
+
 ### SNOWMAN Snowdeep v1.6.174 – raskare profil, tydeleg snødjupne i profilet og maskina sett bakfrå
 - **Eigaren:** «Profil er veldig treg på skifte av terreng når maskina beveger seg. Litt vanskelig å sjå kva snødjupna
   er også på profilkartet. Endre også maskina slik at den blir lik den nye.»
