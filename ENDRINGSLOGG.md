@@ -9,6 +9,28 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-01
 
+### SNOWMAN Snowdeep v1.6.174 – raskare profil, tydeleg snødjupne i profilet og maskina sett bakfrå
+- **Eigaren:** «Profil er veldig treg på skifte av terreng når maskina beveger seg. Litt vanskelig å sjå kva snødjupna
+  er også på profilkartet. Endre også maskina slik at den blir lik den nye.»
+- **Raskare:** profilet blir henta kvart 0,3 s (før 1 s) og teikna 10 gonger i sekundet. Tenaren svarer på 10–16 ms.
+  Ho sender no også alderen på posisjonen (`age`) og farten (`spd`). Mellom oppdateringane glid lengdeprofilet, med
+  terreng, snø og rutenett, bakover med farten × tida sidan posisjonen, høgst 1,5 s. Planet maskina står i følgjer
+  maskina. Før kunne profilet liggje opptil 2 s etter med 1 Hz GNSS.
+- **Snødjupna:**
+  - Terrenget er fylt i jordfarge (før raudt, som var forveksla med «< 0,4 m»).
+  - Snøen mellom terreng og snøflate er fylt i djupnefargen, med same grenser og fargar som kartet.
+  - Djupna står i tal kvar 10. m langs og kvar 5. m på tvers, men ikkje rett under maskina.
+  - Forklaringa nedst er oppdatert.
+- **Maskina på tvers** er no sett bakfrå i staden for ein raud boks: beltar, raudt karosseri med motorgrill og baklys,
+  førarhus med bakvindauge og varsellamper, feste og fres med gule flapsar i fresbreidda. Ho følgjer hellinga.
+  Lengdeprofilet har fotoet frå v1.6.165.
+- **Testar:** SNOWMAN med simulert GNSS over testterrenget, kalibrert, med snøflateminne.
+  - `/api/profil` svarar på 10–16 ms.
+  - Profilet viser snøband i farge med tal (1,14–1,42 m) og maskina bakfrå, utan JS-feil.
+  - `rtksjekk` OK.
+  - I sandkassa mangla `imagecodecs` for geoidefila. Det gjeld berre testmiljøet.
+- **Tilbakerulling:** til v1.6.173 (greina `snowdeep-1.6.173`).
+
 ### Vegen vidare kap. 23: snøkart utanfor terrengmodellen (oversiktslag) – ventar
 - Eigaren spurde kvifor snøkartet berre kan visast der terrengmodellen er, og bad om for og imot. Etter analysen sa han:
   «Ikkje nå, men sett det inn på vegen vidare.»

@@ -2982,7 +2982,7 @@
         <canvas id="profLangs"></canvas>
         <div class="profCap">PÅ TVERS <small>venstre ← → høgre (sett bakfrå)</small></div>
         <canvas id="profTvers"></canvas>
-        <div class="profLeg"><i style="background:#c8402f"></i>Terreng <i style="background:#f4f8fb"></i>Snøflate (minne) <i class="dash"></i>Planet maskina står i</div>
+        <div class="profLeg"><i style="background:#5b4a3c"></i>Terreng <i style="background:linear-gradient(90deg,#ed2024,#ff9412,#e9ed16,#27d84d,#08cbea,#075de5)"></i>Snø (farge = djupne, tal i m) <i class="dash"></i>Planet maskina står i</div>
       </div>
       <div class="top">
         <div class="brand" title="SNOWMAN by Alpindata">
@@ -3396,7 +3396,7 @@
           <button id="updRestart" class="btn hide" onclick="restartSnowman()">START SNOWMAN PÅ NYTT</button>
           <button class="btn" onclick="tilbakeSnowman()" title="Hentar den førre versjonen som er kjend god frå GitHub">↶ GÅ TILBAKE TIL FØRRE VERSJON</button>
           <div class="history">
-            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.172). Innstillingar, terreng,
+            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.173). Innstillingar, terreng,
             kalibrering og historikk blir verande. «Hent siste versjon» går fram att til nyaste.
           </div>
         </section>
@@ -3778,7 +3778,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.173";
+      const APP_VERSION = "1.6.174";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -5562,9 +5562,9 @@
           $("updOut").textContent = "Oppdateringa feila: " + e.message;
         }
       }
-      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.172 på GitHub)
+      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.173 på GitHub)
       async function tilbakeSnowman() {
-        if (!confirm("Gå tilbake til førre versjon (v1.6.172)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
+        if (!confirm("Gå tilbake til førre versjon (v1.6.173)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
         $("updOut").textContent = "Hentar førre versjon …";
         $("updRestart").classList.add("hide");
         try {
@@ -5930,17 +5930,25 @@
          Terreng (raudt), lagra snøoverflate frå snøflateminnet (kvit), planet maskina står i (stipla, berre med RTK FIX),
          maskina og skjeret. Høgdeskala er overdriven (sjå talet i hjørnet) så snødjupna syner. */
       const PROF = (function () {
+        // v1.6.174 (eigaren: «profil er veldig treg på skifte av terreng når maskina bevegar seg»): hentar profilet
+        // kvart 0,3 s (før 1 s), og teiknar 10 gonger i sekundet. Mellom oppdateringane blir lengdeprofilet flytt
+        // bakover med farten × tida sidan posisjonen (høgst 1,5 s), så terrenget glid jamt forbi maskina.
         let open = false,
           data = null,
-          timer = null;
+          timer = null,
+          anim = null,
+          tData = 0; // når posisjonen i data vart målt (klokka på skjermen, sekund)
         function toggle() {
           open = !open;
           cfg.profilOn = open;
           persistCfg();
           $("profil").classList.toggle("hide", !open);
           $("profilBtn").classList.toggle("on", open);
-          if (open) poll();
-          else clearTimeout(timer);
+          clearInterval(anim);
+          if (open) {
+            poll();
+            anim = setInterval(draw, 100);
+          } else clearTimeout(timer);
         }
         async function poll() {
           clearTimeout(timer);
@@ -5949,6 +5957,7 @@
             let r = await fetch("api/profil", { cache: "no-store" });
             let x = await r.json();
             data = x.ok ? x : null;
+            tData = Date.now() / 1000 - (x.age || 0);
             $("profInfo").textContent = x.ok
               ? (x.test ? "TEST · " : "") + (x.profil.surface == null ? "Snødjupna krev RTK FIX – viser terreng og minne" : "Snødjupne " + (x.depth == null ? "--" : x.depth.toFixed(2).replace(".", ",") + " m"))
               : x.error || "Ingen data";
@@ -5957,7 +5966,7 @@
             $("profInfo").textContent = src === "demo" ? "Ikkje i demo – krev mottakar" : "Ingen kontakt med tenesta";
           }
           draw();
-          timer = setTimeout(poll, 1000);
+          timer = setTimeout(poll, 300);
         }
         function canv(id) {
           let c = $(id),
@@ -6068,6 +6077,52 @@
           line([-2.4, 1.2], [2.1, 1.2], "#ffffff88", 1);
           g.restore();
         }
+        // v1.6.174: tråkkemaskin sett bakfrå (tverrprofilet). (x0, y0): bakken under antenna, sx/sy: pikslar per meter,
+        // m: maskinbreidda (beltar), t: fresbreidda, ang: helling på skjermen (+ = høgre side opp).
+        function groomerRear(g, x0, y0, sx, sy, m, t, ang) {
+          g.save();
+          g.translate(x0, y0);
+          g.rotate(-ang);
+          const R = (x, y, w, h, fill, stroke, r) => {
+            g.beginPath();
+            g.roundRect ? g.roundRect(x * sx, -(y + h) * sy, w * sx, h * sy, r || 0) : g.rect(x * sx, -(y + h) * sy, w * sx, h * sy);
+            g.fillStyle = fill;
+            g.fill();
+            if (stroke) {
+              g.strokeStyle = stroke;
+              g.lineWidth = 1;
+              g.stroke();
+            }
+          };
+          let tw = Math.min(1.3, m * 0.3); // breidda på kvart belte
+          // beltar med knastar
+          [-1, 1].forEach((sd) => {
+            let x = sd < 0 ? -m / 2 : m / 2 - tw;
+            R(x, 0, tw, 0.95, "#1e262c", "#9fb2bf", 4);
+            for (let k = 0.15; k < tw - 0.1; k += 0.25) R(x + k, 0, 0.08, 0.95, "#3d4a53");
+          });
+          // feste ned til fresen (bak midt på)
+          R(-0.45, 0.45, 0.9, 0.6, "#2b3238");
+          // karosseri og motor: motorgrill og baklys
+          R(-m / 2 + 0.25, 0.95, m - 0.5, 0.75, "#e23b32", "#ffffff", 3);
+          R(-0.7, 1.08, 1.4, 0.5, "#1c1f22", null, 2);
+          for (let k = 1.14; k < 1.55; k += 0.1) R(-0.62, k, 1.24, 0.04, "#555c62");
+          R(-m / 2 + 0.4, 1.3, 0.35, 0.22, "#ffe9c2", null, 2);
+          R(m / 2 - 0.75, 1.3, 0.35, 0.22, "#ffe9c2", null, 2);
+          // førarhus med bakvindauge og varsellamper
+          let cw = Math.min(2.0, m * 0.48);
+          R(-cw / 2, 1.7, cw, 1.15, "#e23b32", "#ffffff", 4);
+          R(-cw / 2 + 0.15, 1.95, cw - 0.3, 0.7, "#2a3a46");
+          R(-cw / 2 + 0.05, 2.85, 0.28, 0.14, "#ffb24d");
+          R(cw / 2 - 0.33, 2.85, 0.28, 0.14, "#ffb24d");
+          // fres bak: raudt hus over heile fresbreidda, gule flapsar i endane, kamplate nedst
+          R(-t / 2, 0.05, t, 0.55, "#d8302a", "#ffffff", 3);
+          R(-t / 2 - 0.12, 0.0, 0.22, 0.7, "#ffd33f");
+          R(t / 2 - 0.1, 0.0, 0.22, 0.7, "#ffd33f");
+          R(-t / 2 + 0.1, -0.02, t - 0.2, 0.1, "#dce6ec");
+          for (let k = -t / 2 + 0.5; k < t / 2 - 0.3; k += 0.6) R(k, 0.28, 0.35, 0.05, "#ffffffaa");
+          g.restore();
+        }
         function snitt(id, sn, langs) {
           let [g, W, H] = canv(id);
           if (!sn || !data) {
@@ -6076,7 +6131,9 @@
             g.fillText(open ? "Ingen profil" : "", 10, 20);
             return;
           }
-          let s = sn.s,
+          // v1.6.174: lengdeprofilet glid bakover med farten mellom oppdateringane (maskina står fast ved 0)
+          let ds = langs && data.spd > 0.3 ? Math.min(1.5, Math.max(0, Date.now() / 1000 - tData)) * data.spd : 0;
+          let s = sn.s.map((v) => v - ds),
             vals = [].concat(sn.ter, sn.sno, sn.plan).filter((v) => v != null);
           if (!vals.length) return;
           let lo = Math.min(...vals),
@@ -6085,18 +6142,24 @@
           let span = Math.max(4, hi - lo) * 1.15,
             mid = (hi + lo) / 2,
             pad = 6,
-            X = (v) => pad + ((v - s[0]) / (s[s.length - 1] - s[0])) * (W - 2 * pad),
+            s0 = sn.s[0],
+            s1 = sn.s[sn.s.length - 1],
+            X = (v) => pad + ((v - s0) / (s1 - s0)) * (W - 2 * pad),
             Y = (z) => H / 2 - ((z - mid) / span) * (H - 2 * pad);
           // rutenett kvar 5. m
           g.strokeStyle = "#ffffff14";
           g.lineWidth = 1;
-          for (let v = Math.ceil(s[0] / 5) * 5; v <= s[s.length - 1]; v += 5) {
+          for (let v = Math.ceil((s0 + ds) / 5) * 5 - ds; v <= s1; v += 5) {
             g.beginPath();
             g.moveTo(X(v), 0);
             g.lineTo(X(v), H);
             g.stroke();
           }
-          // terreng (fylt raudt, som Snowright)
+          g.save();
+          g.beginPath();
+          g.rect(pad, 0, W - 2 * pad, H);
+          g.clip();
+          // terreng (fylt i jordfarge – v1.6.174: ikkje raudt, så snøfargane syner)
           g.beginPath();
           let first = true;
           sn.ter.forEach((z, i) => {
@@ -6110,8 +6173,31 @@
           if (!first) {
             g.lineTo(X(s[s.length - 1]), H);
             g.closePath();
-            g.fillStyle = "#c8402fdd";
+            g.fillStyle = "#5b4a3c";
             g.fill();
+          }
+          // v1.6.174: snøen mellom terreng og snøflate i djupnefargen (same grenser og fargar som kartet)
+          const dcol = (d) => {
+            let b = cfg.bounds || [0.3, 0.5, 0.8, 1.2, 1.6],
+              k = b.findIndex((x) => d < x);
+            return colors[k < 0 ? colors.length - 1 : k];
+          };
+          for (let i = 0; i + 1 < s.length; i++) {
+            let a = sn.ter[i],
+              b = sn.ter[i + 1],
+              c = sn.sno[i],
+              e = sn.sno[i + 1];
+            if (a == null || b == null || c == null || e == null) continue;
+            g.beginPath();
+            g.moveTo(X(s[i]), Y(a));
+            g.lineTo(X(s[i]), Y(c));
+            g.lineTo(X(s[i + 1]) + 0.6, Y(e));
+            g.lineTo(X(s[i + 1]) + 0.6, Y(b));
+            g.closePath();
+            g.fillStyle = dcol(Math.max(0, (c + e - a - b) / 2));
+            g.globalAlpha = 0.85;
+            g.fill();
+            g.globalAlpha = 1;
           }
           // snøflate frå minnet (kvit, fylt lyst mellom terreng og snø)
           g.strokeStyle = "#f4f8fb";
@@ -6133,13 +6219,35 @@
             pen = false;
             sn.plan.forEach((z, i) => {
               if (z == null) return (pen = false);
-              pen ? g.lineTo(X(s[i]), Y(z)) : g.moveTo(X(s[i]), Y(z));
+              pen ? g.lineTo(X(sn.s[i]), Y(z)) : g.moveTo(X(sn.s[i]), Y(z)); // planet følgjer maskina (ikkje flytt)
               pen = true;
             });
             g.stroke();
             g.setLineDash([]);
           }
+          // v1.6.174: snødjupna i tal langs profilet (kvar 10. m langs, kvar 5. m på tvers), ikkje rett under maskina
+          g.font = "800 12px system-ui";
+          g.textAlign = "center";
+          let step = langs ? 10 : 5;
+          sn.s.forEach((v, i) => {
+            if (v % step || Math.abs(v) < 3 || sn.sno[i] == null || sn.ter[i] == null) return;
+            let d = sn.sno[i] - sn.ter[i],
+              t = d.toFixed(2).replace(".", ","),
+              xx = X(s[i]),
+              yy = Y(sn.sno[i]) - 10;
+            if (xx < pad + 16 || xx > W - pad - 16) return;
+            let w = g.measureText(t).width + 8;
+            g.fillStyle = "rgba(6,20,29,.82)";
+            g.fillRect(xx - w / 2, yy - 11, w, 15);
+            g.fillStyle = dcol(d);
+            g.fillRect(xx - w / 2, yy + 3, w, 2);
+            g.fillStyle = "#fff";
+            g.fillText(t, xx, yy);
+          });
+          g.textAlign = "left";
+          g.restore();
           // maskina ved 0 og skjeret (langs: framfor, tvers: breidda)
+          s = sn.s; // maskina står fast ved 0 – bruk dei faktiske posisjonane for hellinga under ho
           let i0 = s.indexOf(0),
             zAt = (i) => (i < 0 || i >= s.length ? null : sn.plan[i] != null ? sn.plan[i] : sn.sno[i] != null ? sn.sno[i] : sn.ter[i]),
             z0 = zAt(i0);
@@ -6159,15 +6267,15 @@
               ang = Math.max(-0.6, Math.min(0.6, ang));
               groomerSide(g, X(0), Y(z0), ppm, Math.max(24 / 3, Math.min(70 / 3, ppm)), bx, ang);
             } else {
-              g.fillStyle = "#e23b32";
-              g.strokeStyle = "#fff";
-              g.lineWidth = 1.2;
-              g.beginPath();
-              g.roundRect ? g.roundRect(X(0) - mw / 2, Y(z0) - mh, mw, mh, 3) : g.rect(X(0) - mw / 2, Y(z0) - mh, mw, mh);
-              g.fill();
-              g.stroke();
-              g.fillStyle = "#cfe6f3";
-              g.fillRect(X(0) - mw * 0.18, Y(z0) - mh * 1.55, mw * 0.36, mh * 0.55);
+              // v1.6.174 (eigaren: «endre maskina slik at ho blir lik den nye»): maskina sett bakfrå – fres med gule
+              // flapsar, beltar, raudt karosseri og førarhus. Følgjer hellinga på tvers.
+              let iA = s.indexOf(-2),
+                iB = s.indexOf(2),
+                zA = zAt(iA),
+                zB = zAt(iB),
+                ang = zA != null && zB != null ? Math.atan2(Y(zA) - Y(zB), X(2) - X(-2)) : 0;
+              ang = Math.max(-0.6, Math.min(0.6, ang));
+              groomerRear(g, X(0), Y(z0), ppm, Math.max(24 / 3, Math.min(70 / 3, ppm)), +cfg.machine || 4.2, Math.max(1, +(toolsFull ? cfg.tiller : cfg.tillerN) || 4), ang);
               let w = Math.max(0.5, +(toolsFull ? cfg.blade : cfg.bladeN) || 4) / 2;
               g.strokeStyle = "#b8c6cf";
               g.lineWidth = 3;

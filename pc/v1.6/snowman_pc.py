@@ -12,7 +12,7 @@ No third-party packages required for the core service.
 Windows COM ports are supported through a tiny PowerShell serial bridge if pyserial
 is not installed; installing pyserial is recommended for reliable binary RTCM.
 """
-VERSION="1.6.173"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
+VERSION="1.6.174"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
 import sys
 import argparse, base64, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
 from pathlib import Path
@@ -1480,7 +1480,9 @@ class API(http.server.BaseHTTPRequestHandler):
                 else:
                     pr=SK_.profil(TERR,lambda la,lo:SURF.at(la,lo,TERR.height,test=test),mp["lat"],mp["lon"],mp.get("hdg"),
                                   mp.get("surface"),mp.get("g"))
+                    # v1.6.174: alder og fart, så førarskjermen kan flytte profilet jamt mellom oppdateringane
                     r={"ok":pr is not None,"profil":pr,"depth":STATE.get("depth"),"test":test,
+                       "age":round(time.time()-mp.get("t",0),2),"spd":float(STATE.get("speed") or 0.0),
                        "bladeX":float(ui_cfg().get("bladeX") or BLADE_X_STD),"bladeXstd":not ui_cfg().get("bladeX"),
                        "error":None if pr else "Manglar kurs eller terrengmodell"}
             except Exception as e: r={"ok":False,"error":str(e)}
