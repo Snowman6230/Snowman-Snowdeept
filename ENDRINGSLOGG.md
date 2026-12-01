@@ -9,6 +9,30 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-01
 
+### SNOWMAN Snowdeep v1.6.178 – samanhengande snølag, alder på snøflata og maskina på underlaget
+- **Eigaren:** «Ja, men ikkje lag dei sonene som viser vertikalt på bilda no. Den er missvisande. Samme skalering på
+  kvart nytt snølag … og maskina må vere i plan med underlaget slik at det ikkje er luft under den.»
+- **Snølaga:**
+  - Kvart lag har éin og same farge heile vegen.
+  - Bleikinga etter alder (v1.6.176) er fjerna. Ho gav loddrette soner gjennom laga og fekk snøen til å sjå ulik ut.
+- **Alderen:**
+  - Han blir vist med linjestilen på snøflata: heil kvit linje for siste time, grå stipla under 24 t og grå prikka for
+    eldre (inntil 72 t).
+  - Tala har framleis alderen, til dømes «1,64 · 5 t».
+  - Forklaringa er oppdatert.
+- **Retting av feil frå v1.6.177:** den kvite snøflata og den stipla linja for planet maskina står i, vart borte då
+  laga kom inn. Begge er tilbake.
+- **Maskina på underlaget:**
+  - Maskina står på snøflata som er teikna (minnet) der ho finst. Elles står ho på planet, og til sist på terrenget.
+  - Høgda og hellinga kjem frå ei rett linje tilpassa flata under heile beltet (minste kvadrat). Langs er beltet
+    4,6 m kring midten av beltet. På tvers gjeld heile maskinbreidda.
+  - Den grå skjerlinja på tvers følgjer same linja.
+  - Før vart hellinga rekna frå to punkt (±2 m) på planet. Planet kan ligge over eller under snøflata som er teikna,
+    og det gav luft under maskina.
+- **Testar:** førarskjermen med oppdikta profil: krumt terreng, planet 15 cm over snøflata og alder 0 t / 5 t / 2 d.
+  Laga er samanhengande, maskina og skjerlinja ligg på snøflata og linjestilane viser alderen, utan JS-feil.
+- **Tilbakerulling:** til v1.6.177 (greina `snowdeep-1.6.177`).
+
 ### SNOWMAN Snowdeep v1.6.177 – snøen i profilet som horisontale lag
 - **Eigaren:** «Snøen kjem lagvis horisontalt, ikkje vertikalt som på bildet.»
 - **Før:** kvar meter vart fylt i éin farge for heile djupna, så profilet såg ut som loddrette stripar. Med blekare

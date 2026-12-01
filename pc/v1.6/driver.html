@@ -2982,7 +2982,7 @@
         <canvas id="profLangs"></canvas>
         <div class="profCap">PÅ TVERS <small>venstre ← → høgre (sett bakfrå)</small></div>
         <canvas id="profTvers"></canvas>
-        <div class="profLeg"><i style="background:#5b4a3c"></i>Terreng <i style="background:linear-gradient(90deg,#ed2024,#ff9412,#e9ed16,#27d84d,#08cbea,#075de5)"></i>Snø (farge = djupne, tal i m · blekare = eldre måling) <i class="dash"></i>Planet maskina står i</div>
+        <div class="profLeg"><i style="background:#5b4a3c"></i>Terreng <i style="background:linear-gradient(90deg,#ed2024,#ff9412,#e9ed16,#27d84d,#08cbea,#075de5)"></i>Snø (farge = djupne) · snøflate: heil = ny, stipla = &lt; 24 t, prikka = eldre <i class="dash"></i>Planet maskina står i</div>
       </div>
       <div class="top">
         <div class="brand" title="SNOWMAN by Alpindata">
@@ -3396,7 +3396,7 @@
           <button id="updRestart" class="btn hide" onclick="restartSnowman()">START SNOWMAN PÅ NYTT</button>
           <button class="btn" onclick="tilbakeSnowman()" title="Hentar den førre versjonen som er kjend god frå GitHub">↶ GÅ TILBAKE TIL FØRRE VERSJON</button>
           <div class="history">
-            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.176). Innstillingar, terreng,
+            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.177). Innstillingar, terreng,
             kalibrering og historikk blir verande. «Hent siste versjon» går fram att til nyaste.
           </div>
         </section>
@@ -3778,7 +3778,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.177";
+      const APP_VERSION = "1.6.178";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -5562,9 +5562,9 @@
           $("updOut").textContent = "Oppdateringa feila: " + e.message;
         }
       }
-      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.176 på GitHub)
+      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.177 på GitHub)
       async function tilbakeSnowman() {
-        if (!confirm("Gå tilbake til førre versjon (v1.6.176)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
+        if (!confirm("Gå tilbake til førre versjon (v1.6.177)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
         $("updOut").textContent = "Hentar førre versjon …";
         $("updRestart").classList.add("hide");
         try {
@@ -6187,11 +6187,12 @@
           const ageTxt = (h) => (h == null || h < 1 ? "" : h < 24 ? " · " + Math.round(h) + " t" : " · " + Math.round(h / 24) + " d"),
             ages = sn.age || [];
           // v1.6.177 (eigaren: «snøen kjem lagvis horisontalt, ikkje vertikalt»): snøen blir teikna som lag parallelt med
-          // terrenget – 0–0,3 m raudt, 0,3–0,5 m oransje osv. oppover (same grenser og fargar som kartet). Kvart lag er
-          // éin samanhengande flate (ingen loddrette skøytar). Alderen bleikar heile stykke med same aldersklasse.
+          // terrenget – 0–0,3 m raudt, 0,3–0,5 m oransje osv. oppover (same grenser og fargar som kartet).
+          // v1.6.178 (eigaren: «ikkje lag dei sonene som viser vertikalt … same skalering på kvart nytt snølag»): kvart lag
+          // har éin og same farge heile vegen – alderen bleikar ikkje lenger, men blir vist på snøflata (linjestil) og i tala.
           {
             const bnd = [0].concat(cfg.bounds || [0.3, 0.5, 0.8, 1.2, 1.6]).concat([99]),
-              cls = (h) => (h == null || h < 1 ? 0 : h < 24 ? 1 : 2),
+              cls = () => 0,
               runs = [];
             let cur = null;
             for (let i = 0; i < s.length; i++) {
@@ -6211,7 +6212,7 @@
             }
             if (cur && cur.ix.length > 1) runs.push(cur);
             runs.forEach((r) => {
-              g.globalAlpha = [0.88, 0.62, 0.36][r.c];
+              g.globalAlpha = 0.9;
               for (let k = 0; k + 1 < bnd.length && k < colors.length; k++) {
                 let lo = bnd[k],
                   hi = bnd[k + 1],
@@ -6241,6 +6242,43 @@
               }
             });
           }
+          // snøflata frå minnet – v1.6.178: linjestilen viser alderen: heil kvit = målt siste timen, grå stipla = < 24 t,
+          // grå prikka = eldre (inntil 72 t)
+          {
+            const st = (h) => (h == null || h < 1 ? 0 : h < 24 ? 1 : 2),
+              sty = [
+                ["#f4f8fb", [], 2.5],
+                ["#c3ced6", [7, 5], 2.2],
+                ["#9aa8b1", [2, 4], 2.2],
+              ];
+            for (let i = 0; i + 1 < s.length; i++) {
+              if (sn.sno[i] == null || sn.sno[i + 1] == null) continue;
+              let [c, dsh, lw] = sty[st(Math.max(ages[i] ?? 0, ages[i + 1] ?? 0))];
+              g.strokeStyle = c;
+              g.setLineDash(dsh);
+              g.lineWidth = lw;
+              g.beginPath();
+              g.moveTo(X(s[i]), Y(sn.sno[i]));
+              g.lineTo(X(s[i + 1]), Y(sn.sno[i + 1]));
+              g.stroke();
+            }
+            g.setLineDash([]);
+          }
+          // planet maskina står i (stipla gul)
+          if (sn.plan.some((v) => v != null)) {
+            g.setLineDash([6, 5]);
+            g.strokeStyle = "#ffe7a6";
+            g.lineWidth = 1.5;
+            g.beginPath();
+            let pen = false;
+            sn.plan.forEach((z, i) => {
+              if (z == null) return (pen = false);
+              pen ? g.lineTo(X(s[i]), Y(z)) : g.moveTo(X(s[i]), Y(z));
+              pen = true;
+            });
+            g.stroke();
+            g.setLineDash([]);
+          }
           // v1.6.174: snødjupna i tal langs profilet (kvar 10. m langs, kvar 5. m på tvers), ikkje rett under maskina
           g.font = "800 12px system-ui";
           g.textAlign = "center";
@@ -6267,7 +6305,9 @@
           // ho faktisk er – høgda blir lesen av ved s = ds i dataa, ikkje ved s = 0. Før vart ho ståande på den gamle
           // høgda medan terrenget gjekk vidare, så i motbakke såg det ut som snøen låg over maskina.
           s = sn.s;
-          const zAtI = (i) => (i < 0 || i >= s.length ? null : sn.plan[i] != null ? sn.plan[i] : sn.sno[i] != null ? sn.sno[i] : sn.ter[i]),
+          // v1.6.178 (eigaren: «maskina må vere i plan med underlaget slik at det ikkje er luft under ho»): maskina står på
+          // snøflata som er teikna (minnet) der ho finst, elles på planet og til sist på terrenget.
+          const zAtI = (i) => (i < 0 || i >= s.length ? null : sn.sno[i] != null ? sn.sno[i] : sn.plan[i] != null ? sn.plan[i] : sn.ter[i]),
             zAt = (v) => {
               // høgda ved s = v (lineært mellom punkta)
               let i = s.findIndex((x) => x > v) - 1;
@@ -6277,7 +6317,24 @@
               if (a == null || b == null) return a ?? b;
               return a + ((b - a) * (v - s[i])) / (s[i + 1] - s[i]);
             };
-          let z0 = zAt(ds);
+          // rett linje tilpassa flata under beltet (minste kvadrat over beltelengda), så beltet ligg på flata utan luft under
+          const fit = (a, b) => {
+            let P = [];
+            for (let v = a; v <= b + 1e-6; v += 0.5) {
+              let z = zAt(v);
+              if (z != null) P.push([v, z]);
+            }
+            if (P.length < 2) return null;
+            let mx = P.reduce((t, p) => t + p[0], 0) / P.length,
+              mz = P.reduce((t, p) => t + p[1], 0) / P.length,
+              sxx = P.reduce((t, p) => t + (p[0] - mx) ** 2, 0),
+              k = sxx > 0 ? P.reduce((t, p) => t + (p[0] - mx) * (p[1] - mz), 0) / sxx : 0;
+            return (v) => mz + k * (v - mx);
+          };
+          let tc = langs ? (GROOMER.ok ? Math.max(-2.5, Math.min(0.5, Math.max(2.6, Math.min(4.5, +data.bladeX || 3)) - (GROOMER.BL - GROOMER.TC) / GROOMER.K)) : 0) : 0,
+            half = langs ? 2.3 : Math.max(1, (+cfg.machine || 4.2) / 2),
+            line = fit(ds + tc - half, ds + tc + half),
+            z0 = line ? line(ds) : zAt(ds);
           if (z0 != null) {
             let ppm = (W - 2 * pad) / (s[s.length - 1] - s[0]),
               mw = langs ? 4.5 * ppm : Math.max(+cfg.machine || 4, 1) * ppm,
@@ -6286,16 +6343,16 @@
             if (langs) {
               // v1.6.164 (eigaren: «gjer ho endå tydlegare som trakkemaskin»): sidebilete av ei tråkkemaskin – beltar med
               // hjul, raudt karosseri, førarhus med vindauge, skjer framme og fres med kamplate bak. Følgjer hellinga.
-              let zA = zAt(ds - 2),
-                zB = zAt(ds + 2),
+              let zA = line ? line(ds - 2) : zAt(ds - 2),
+                zB = line ? line(ds + 2) : zAt(ds + 2),
                 ang = zA != null && zB != null ? Math.atan2(Y(zA) - Y(zB), X(2) - X(-2)) : 0;
               ang = Math.max(-0.6, Math.min(0.6, ang));
               groomerSide(g, X(0), Y(z0), ppm, Math.max(24 / 3, Math.min(70 / 3, ppm)), bx, ang);
             } else {
               // v1.6.174 (eigaren: «endre maskina slik at ho blir lik den nye»): maskina sett bakfrå – fres med gule
               // flapsar, beltar, raudt karosseri og førarhus. Følgjer hellinga på tvers.
-              let zA = zAt(ds - 2),
-                zB = zAt(ds + 2),
+              let zA = line ? line(ds - 2) : zAt(ds - 2),
+                zB = line ? line(ds + 2) : zAt(ds + 2),
                 ang = zA != null && zB != null ? Math.atan2(Y(zA) - Y(zB), X(2) - X(-2)) : 0;
               ang = Math.max(-0.6, Math.min(0.6, ang));
               groomerRear(g, X(0), Y(z0), ppm, Math.max(24 / 3, Math.min(70 / 3, ppm)), +cfg.machine || 4.2, Math.max(1, +(toolsFull ? cfg.tiller : cfg.tillerN) || 4), ang);
@@ -6303,8 +6360,8 @@
               g.strokeStyle = "#b8c6cf";
               g.lineWidth = 3;
               g.beginPath();
-              g.moveTo(X(-w), Y(z0) + 2);
-              g.lineTo(X(w), Y(z0) + 2);
+              g.moveTo(X(-w), Y(line ? line(-w) : z0) + 2); // skjerbreidda langs flata under maskina
+              g.lineTo(X(w), Y(line ? line(w) : z0) + 2);
               g.stroke();
             }
           }
