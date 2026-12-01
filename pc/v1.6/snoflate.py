@@ -101,6 +101,38 @@ def smooth_terrain(z, E, N, terrain_height):
     return s / n if n >= 25 else None
 
 
+# v1.6.181: glatta terreng (49 terrengoppslag) blir hugsa per 1 m-rute. Profilet spurde etter det for 74 punkt kvart
+# 0,3 s (over 3600 oppslag), og då vart lesinga av mottakaren forseinka med opptil 10 s (feltlogg 01.12.2026).
+_TG = {}
+_TG_MAX = 200000
+
+
+def _tg_cell(z, e, n, terrain_height):
+    """Glatta terreng i midten av ruta (e, n), hugsa til terrengmodellen blir endra."""
+    gen = getattr(getattr(terrain_height, "__self__", None), "gen", None)
+    k = (z, e, n, gen)
+    v = _TG.get(k, False)
+    if v is False:
+        if len(_TG) > _TG_MAX:
+            _TG.clear()
+        v = smooth_terrain(z, e + 0.5, n + 0.5, terrain_height)
+        _TG[k] = v
+    return v
+
+
+def smooth_terrain_fast(z, E, N, terrain_height):
+    """Glatta terreng ved (E, N): bilineært mellom midtpunkta i dei fire næraste rutene (kvar hugsa). Det glatta
+    terrenget er eit snitt over 13 × 13 m, så skilnaden mot full utrekning i punktet er nokre millimeter."""
+    x, y = E - 0.5, N - 0.5
+    e0, n0 = int(math.floor(x)), int(math.floor(y))
+    fx, fy = x - e0, y - n0
+    a = _tg_cell(z, e0, n0, terrain_height); b = _tg_cell(z, e0 + 1, n0, terrain_height)
+    c = _tg_cell(z, e0, n0 + 1, terrain_height); d = _tg_cell(z, e0 + 1, n0 + 1, terrain_height)
+    if a is None or b is None or c is None or d is None:
+        return smooth_terrain(z, E, N, terrain_height)
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+
+
 class SnowSurface:
     def __init__(self, path):
         self.path = Path(path)
@@ -154,7 +186,7 @@ class SnowSurface:
         old = self.cells.get(k)
         if old and old[2] != bool(test):
             old = None   # test og ekte blir aldri blanda
-        tg = old[3] if old else smooth_terrain(z, math.floor(E) + 0.5, math.floor(N) + 0.5, terrain_height)
+        tg = old[3] if old else _tg_cell(z, int(math.floor(E)), int(math.floor(N)), terrain_height)
         if tg is None or not plausible(float(surface), tg):
             return None
         if old and now - old[1] > VISIT_GAP:
@@ -181,8 +213,8 @@ class SnowSurface:
         h = math.radians(hdg)
         rx, ry = math.cos(h), -math.sin(h)          # eining mot høgre, vinkelrett på køyreretninga
         half = width / 2.0
-        tr = smooth_terrain(z, E0 + rx * half, N0 + ry * half, terrain_height)
-        tl = smooth_terrain(z, E0 - rx * half, N0 - ry * half, terrain_height)
+        tr = smooth_terrain_fast(z, E0 + rx * half, N0 + ry * half, terrain_height)
+        tl = smooth_terrain_fast(z, E0 - rx * half, N0 - ry * half, terrain_height)
         if tr is None or tl is None:
             return c
         slope = (tr - tl) / width                   # m per m mot høgre
@@ -232,7 +264,7 @@ class SnowSurface:
         if r is None:
             return None
         ter = terrain_height(lat, lon)
-        tg = smooth_terrain(z, E, N, terrain_height) if ter is not None else None
+        tg = smooth_terrain_fast(z, E, N, terrain_height) if ter is not None else None
         if tg is None:
             return None
         return {"d": round(max(0.0, r[0] + tg - ter["h"]), 2), "ageH": round(r[1] / 3600, 1)}
@@ -310,7 +342,7 @@ class SnowSurface:
                     if r is not None:
                         clat, clon = utm_inverse(E, N, z)
                         ter = terrain_height(clat, clon)
-                        tg = smooth_terrain(z, E, N, terrain_height) if ter is not None else None
+                        tg = smooth_terrain_fast(z, E, N, terrain_height) if ter is not None else None
                         if tg is not None:
                             d = max(0.0, r[0] + tg - ter["h"])
                             out.append({"lat": round(clat, 7), "lon": round(clon, 7), "d": round(d, 3), "age": round(r[1] / 3600, 1)})

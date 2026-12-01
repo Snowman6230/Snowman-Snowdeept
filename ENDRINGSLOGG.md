@@ -9,6 +9,28 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-01
 
+### Snowdeep v1.6.181 – posisjonen hang etter med profilet på (opptil 10 s) – retta, og forseinkinga blir målt
+- **Bakgrunn (eigaren):** under testkøyring i bil låg maskina «fleire titals meter» bak. **Feltloggen 01.12.2026**
+  viste kor gammal posisjonen var når han kom fram (PC-klokka − GGA-tida): 1,3–2,0 s i opptil 27 km/t utan profil,
+  men **2–10 s** med ein gong profilet vart slått på (15:51:56), og 4,5 s i snitt på morgonturen med profil. I same
+  periode mangla posisjonar og det kom rusk på porten: tenesta rakk ikkje å lese mottakaren.
+- **Årsak:** førarskjermen spør etter profilet kvart 0,3 s. Kvart profil (74 punkt) rekna det glatta terrenget
+  (49 terrengoppslag) på nytt for kvart punkt med lagra snøflate – over 3600 oppslag, om lag 0,6 s på ei rask maskin
+  og meir på PC-en i maskina. Python gjer berre éin ting om gongen her, så lesinga av porten måtte vente.
+- **Retta:**
+  - Det glatta terrenget blir hugsa per 1 m-rute (og interpolert mellom rutene) til terrengmodellen blir endra.
+    Snøflateminnet brukar det same når nye ruter blir lagra.
+  - Terrengoppslag for eitt punkt utan numpy-tabellar: 157 → 8 µs.
+  - Profilet blir rekna éin gong per ny posisjon; mellom posisjonane får førarskjermen det same svaret.
+  - Resultat: profilet 625 ms → 3–5 ms. I simulert køyring (5 Hz) svarte profilet 59 gonger på 60 s før (om lag
+    0,7 s kvar), no 191 gonger (avgrensa av spørjeintervallet).
+- **Nytt – målt forseinking:** tenesta målar kor gammal kvar posisjon er ved mottak, og kor mykje det er over det
+  lågaste dei siste 10 minutta (klokka på PC-en kan gå feil), saman med kor mange byte som ventar på porten.
+  Feilsøk RTK viser det under «Posisjon (GGA) frå mottakaren» og åtvarar når det er meir enn 2 s over det vanlege.
+  Feltloggen får ei FEIL-linje (høgst kvart minutt) når det skjer.
+- **Test:** testovergang, testtre, testpxy, testsnoklynge, testkontorkopling, testsnoflate og sjølvtesten i
+  rtksjekk.py OK. Rask og gamal terrengveg gir same høgd; hugsa glatta terreng er likt full utrekning.
+
 ### Snowdeep v1.6.180 – Feilsøk RTK: rett råd når porten ikkje er open (USB eller Bluetooth)
 - **Bakgrunn (eigaren):** «Porten er open» gav alltid Bluetooth-råd («lampa blir blå», «par på nytt»), også når
   mottakaren sit på USB (UM981-02 på COM3 – «USB Serial Port»). Eigaren har ikkje lenger mottakar med Bluetooth.

@@ -12,9 +12,9 @@ No third-party packages required for the core service.
 Windows COM ports are supported through a tiny PowerShell serial bridge if pyserial
 is not installed; installing pyserial is recommended for reliable binary RTCM.
 """
-VERSION="1.6.180"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
+VERSION="1.6.181"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
 import sys
-import argparse, base64, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
+import argparse, base64, collections, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
 from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
@@ -688,6 +688,28 @@ def ktrl_add(kind,line):
                            "dh_median":round(hs[len(hs)//2]*100,1),"dv_median":round(vs[len(vs)//2]*100,1),
                            "dh_maks":round(hs[-1]*100,1),"dv_maks":round(vs[-1]*100,1),"varsel":KTRL["varsel"],
                            "grense":[AVVIK_H*100,AVVIK_V*100]}
+# v1.6.181: kor gammal posisjonen er når han kjem fram (PC-klokka − GGA-tida). Klokka på PC-en kan gå feil, så det som
+# tel, er auken over det lågaste dei siste 10 minutta («forseinking i SNOWMAN»): veks han, heng tenesta etter mottakaren.
+LAGHIST=collections.deque()
+def gga_lag(line,ser=None):
+    try:
+        hh=line.split(",")[1]
+        if len(hh)<6: return
+        g=int(hh[:2])*3600+int(hh[2:4])*60+float(hh[4:])
+        now=time.time(); lag=((now%86400)-g+43200)%86400-43200
+        LAGHIST.append((now,lag))
+        while LAGHIST and now-LAGHIST[0][0]>600: LAGHIST.popleft()
+        base=min(x[1] for x in LAGHIST); ex=lag-base
+        try: wait=ser.in_waiting if ser is not None else None
+        except Exception: wait=None
+        STATE.update(gga_lag=round(lag,2),gga_lag_excess=round(ex,2),rx_backlog=wait)
+        if ex>2 and len(LAGHIST)>30 and now-LOGRATE.get("lag",0)>60:
+            LOGRATE["lag"]=now
+            LOG.event(f"Posisjonen kjem {ex:.1f} s seinare enn vanleg (alder {lag:.1f} s, {wait if wait is not None else '?'} byte ventar på porten) – "
+                      "tenesta heng etter mottakaren",err=True)
+    except Exception:
+        pass
+PROFIL_MEM={}   # v1.6.181: siste utrekna profil (nøkkel: posisjonstid, test, terrenggenerasjon)
 def motor_solution(gga,info):
     """Løysing frå RTK-motoren → same veg som GGA frå mottakaren (snødjupne, kart, logg).
     I «unicore» (v1.6.160) er UM981 hovudkjelda: løysinga frå RTKLIB blir då samanlikna med UM981, og ho blir berre
@@ -963,6 +985,7 @@ def serial_loop():
                             last_good=time.time()
                         if line.startswith("$") and "GGA" in line:
                             STATE["rx_gga"]=line   # GGA frå mottakaren, uredigert – blir send slik til casteren (NTRIP)
+                            gga_lag(line,serial_obj)
                             m=MOTOR[0] if motor_on() else None
                             if m is not None:
                                 try: m.hdop=float(line.split(",")[8] or 0) or None
@@ -1478,8 +1501,12 @@ class API(http.server.BaseHTTPRequestHandler):
             try:
                 if not T.AVAILABLE or mp.get("lat") is None or time.time()-mp.get("t",0)>5: r={"ok":False,"error":"Ingen posisjon"}
                 else:
-                    pr=SK_.profil(TERR,lambda la,lo:SURF.at(la,lo,TERR.height,test=test),mp["lat"],mp["lon"],mp.get("hdg"),
-                                  mp.get("surface"),mp.get("g"))
+                    # v1.6.181: rekna éin gong per ny posisjon (førarskjermen spør kvart 0,3 s) – sjå PROFIL_MEM
+                    k=(mp.get("t"),test,TERR.gen)
+                    if PROFIL_MEM.get("k")!=k:
+                        PROFIL_MEM.update(k=k,pr=SK_.profil(TERR,lambda la,lo:SURF.at(la,lo,TERR.height,test=test),mp["lat"],mp["lon"],
+                                                            mp.get("hdg"),mp.get("surface"),mp.get("g")))
+                    pr=PROFIL_MEM["pr"]
                     # v1.6.174: alder og fart, så førarskjermen kan flytte profilet jamt mellom oppdateringane
                     r={"ok":pr is not None,"profil":pr,"depth":STATE.get("depth"),"test":test,
                        "age":round(time.time()-mp.get("t",0),2),"spd":float(STATE.get("speed") or 0.0),

@@ -409,6 +409,7 @@ class TerrainLibrary:
         self.edges = {}  # id → avstand til kanten av laget (ruter, uint8) – v1.6.136
         self.overlaps = {}  # id → samanlikning med overlappande lag – v1.6.136
         self._ovl_gen = 0
+        self.gen = 0  # v1.6.181: aukar ved kvar endring i laga – mellomlager (t.d. glatta terreng) veit når dei er ugyldige
         if AVAILABLE:
             self.root.mkdir(parents=True, exist_ok=True)
             self._load()
@@ -517,6 +518,32 @@ class TerrainLibrary:
         wgt[inside] = _smooth((ev - 1) / max(K - 1, 1))
         return val, wgt
 
+    def _point_val(self, m, E, N):
+        """Same som _layer_vals for eitt punkt, utan numpy-tabellar (v1.6.181: om lag 10 × raskare – kallast tusenvis
+        av gonger i sekundet frå snøflata og profilet). Returnerer (verdi eller None, vekt)."""
+        nx, ny = m["nx"], m["ny"]
+        c = (E - m["x0"]) / m["dx"] - 0.5
+        r = (m["y0"] - N) / m["dy"] - 0.5
+        if not (c > -0.5 and r > -0.5 and c < nx - 0.5 and r < ny - 0.5):
+            return None, 0.0
+        g = self._grid(m["id"])
+        c0 = min(max(int(math.floor(c)), 0), nx - 1); r0 = min(max(int(math.floor(r)), 0), ny - 1)
+        c1 = min(c0 + 1, nx - 1); r1 = min(r0 + 1, ny - 1)
+        fc = min(max(c - c0, 0.0), 1.0); fr = min(max(r - r0, 0.0), 1.0)
+        e, K = self._edge(m["id"])
+        vals = wsum = ev = 0.0
+        for rr, cc, w in ((r0, c0, (1 - fr) * (1 - fc)), (r0, c1, (1 - fr) * fc), (r1, c0, fr * (1 - fc)), (r1, c1, fr * fc)):
+            ev += w * float(e[rr, cc])
+            if w > 0:
+                v = float(g[rr, cc])
+                if v == v:                                   # ikkje NaN
+                    vals += w * v
+                    wsum += w
+        if wsum <= 0.5:
+            return None, 0.0
+        x = min(max((ev - 1) / max(K - 1, 1), 0.0), 1.0)
+        return vals / wsum, x * x * (3 - 2 * x)
+
     @staticmethod
     def _compose(stack):
         """stack = [(verdi, vekt)] frå høgast til lågast prioritet → samansett høgd (lågaste lag først, så blanda oppover)."""
@@ -579,6 +606,7 @@ class TerrainLibrary:
 
     def refresh_overlaps(self):
         """Rekn ut samanlikninga for alle lag i bakgrunnen (etter import, sletting, PÅ/AV, prioritet, jamning)."""
+        self.gen += 1
         with self.lock:
             self._ovl_gen += 1
             gen = self._ovl_gen
@@ -1043,19 +1071,24 @@ class TerrainLibrary:
         with self.lock:
             layers = sorted((m for m in self.layers.values() if m["active"] and m["type"] == ltype), key=lambda m: -m["priority"])
         stack, top = [], None
+        EN = {}
         for m in layers:
-            E, N = utm_forward(lat, lon, m["zone"])
-            v, w = self._layer_vals(m, np.array([E]), np.array([N]))
-            if not np.isfinite(v[0]):
+            z = m["zone"]
+            if z not in EN:
+                EN[z] = utm_forward(lat, lon, z)
+            v, w = self._point_val(m, *EN[z])
+            if v is None:
                 continue
             if top is None:
-                top = (m, float(w[0]))
+                top = (m, w)
             stack.append((v, w))
-            if w[0] >= 1.0:
+            if w >= 1.0:
                 break                                 # godt inne i laget: lag under har ingen innverknad
         if not stack:
             return None
-        h = float(self._compose(stack)[0])
+        h = None
+        for v, w in reversed(stack):                  # lågaste lag først, så blanda oppover (som _compose)
+            h = v if h is None else w * v + (1 - w) * h
         m, w = top
         r = {"h": h, "layer": m["id"], "name": m["name"], "res": m["res"], "vdatum": m["vdatum"]}
         if len(stack) > 1 and w < 1.0:

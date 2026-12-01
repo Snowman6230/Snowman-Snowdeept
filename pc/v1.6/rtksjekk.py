@@ -230,9 +230,20 @@ def check(st, cfg, ports=None, net=None, now=None):
               "Sambandet er truleg brote. SNOWMAN opnar porten på nytt etter 15 s utan data. Start mottakaren på nytt om det varer.")
     else:
         bad = st.get("nmea_bad") or 0
-        _step(S, "data", "Posisjon (GGA) frå mottakaren", WARN if bad > 20 else OK,
-              f"Ny posisjon for {gga_age:.1f} s sidan" + (f" · {bad} NMEA-linjer med feil sjekksum" if bad else ""),
-              "Mange sjekksumfeil: dårleg samband (Bluetooth: avstand/støy · kabel: laus kontakt eller for lang USB-kabel) eller feil baud." if bad > 20 else "")
+        ex = st.get("gga_lag_excess")              # v1.6.181: forseinking i SNOWMAN (auke over det vanlege)
+        slow = ex is not None and ex > 2
+        act = ""
+        if slow:
+            act = ("Posisjonen kjem seinare enn vanleg – SNOWMAN rekk ikkje å lese mottakaren. Lukk tunge vindauge og "
+                   "program på PC-en, slå av profilet eller set ned 3D-detaljen, og sjå at PC-en ikkje står i straumsparing. "
+                   "Mange byte som ventar på porten tyder på at data hopar seg opp.")
+        elif bad > 20:
+            act = "Mange sjekksumfeil: dårleg samband (Bluetooth: avstand/støy · kabel: laus kontakt eller for lang USB-kabel) eller feil baud."
+        _step(S, "data", "Posisjon (GGA) frå mottakaren", WARN if (bad > 20 or slow) else OK,
+              f"Ny posisjon for {gga_age:.1f} s sidan" +
+              (f" · alder ved mottak {st['gga_lag']:.1f} s (+{ex:.1f} s over det vanlege)" if ex is not None and st.get("gga_lag") is not None else "") +
+              (f" · {st['rx_backlog']} byte ventar på porten" if st.get("rx_backlog") else "") +
+              (f" · {bad} NMEA-linjer med feil sjekksum" if bad else ""), act)
 
     have_pos = st.get("serial_connected") and gga_age is not None and gga_age <= 5
 
@@ -496,6 +507,9 @@ if __name__ == "__main__":     # sjølvtest: python3 rtksjekk.py
     assert act(r, "open").startswith("Bluetooth:"), act(r, "open")      # Bluetooth-port → Bluetooth-råd
     usb = [{"port": "COM3", "desc": "USB Serial Port (COM3)"}]
     r = check(dict(base, serial_connected=False, port="COM3"), dict(cfg, serial_port="COM3"), usb, None, now)
+    r2 = check(dict(base, gga_lag=9.1, gga_lag_excess=7.8, rx_backlog=5200), cfg, ports, None, now)
+    d2 = next(x for x in r2["steps"] if x["id"] == "data")
+    assert d2["status"] == WARN and "+7.8 s" in d2["detail"] and "profilet" in d2["action"], d2
     assert r["first"] == "open" and act(r, "open").startswith("USB/kabel:") and "lampa blir blå" not in act(r, "open"), act(r, "open")
     r = check(dict(base, ntrip_connected=False, rtcm={}), cfg, ports, {"dns": False, "err": "getaddrinfo failed"}, now)
     assert r["first"] == "net"
