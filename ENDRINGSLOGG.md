@@ -9,6 +9,13 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-01
 
+### Vegen vidare kap. 23: snøkart utanfor terrengmodellen (oversiktslag) – ventar
+- Eigaren spurde kvifor snøkartet berre kan visast der terrengmodellen er, og bad om for og imot. Etter analysen sa han:
+  «Ikkje nå, men sett det inn på vegen vidare.»
+- Analysen og tilrådinga står i docs/VEGEN-VIDARE.md kap. 23. Tilrådinga er ein ny lagtype «oversikt» (DTM10) for
+  snøkart, 3D og bakgrunn, som aldri blir brukt til snødjupnemåling.
+- Ingen kodeendring.
+
 ### SNOWMAN Snowdeep v1.6.173 – større utsnitt i snøkartet: opp til ±5 km
 - **Eigaren:** «Kartet viser berre eit begrensa område. Ønsker å vise eit større utsnitt.»
 - Vala for utsnitt er no ±300 m, ±600 m, ±1,2 km, **±2,5 km** og **±5 km**. Grensa i tenaren er heva frå 1500 til

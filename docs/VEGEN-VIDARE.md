@@ -741,6 +741,44 @@ forbetringar. Samanlikninga ligg i prosjektdokumentet «SNOWMAN samanlikna med k
 6. **Fleire visingar?** Snowright har 13. Tilrådd: halde seg til 2–3 gode visingar med éin knapp, så SNOWMAN blir
    verande enkel.
 
+## 23. Snøkart utanfor terrengmodellen: oversiktslag (analyse 2026-12-01, ventar)
+
+Eigaren bad om eit større utsnitt i snøkartet. Han fekk opp til ±5 km i v1.6.173, men kartet viser berre der
+terrengmodellen har data. Etter analysen sa eigaren: «Ikkje nå, men sett det inn på vegen vidare.»
+
+**Kvifor snøkartet treng terrengmodellen:**
+- **Høgda:** temperatur −0,65 °C og nedbør +7 % per 100 m avgjer om det kjem snø eller regn.
+- **Vinden:** lé-tal for fokk og avblåsing krev terrenget inntil 100 m i vindretninga.
+- **Totaldjupna:** RTK-snøflata minus barmarka i terrengmodellen.
+- **Kartbiletet:** skugge og høgdekurver kjem frå terrengmodellen.
+
+**For å halde det slik:** kartet er ærleg og viser berre der det finst grunnlag. Det verkar utan nett og har same
+grunnlag som snødjupna.
+
+**Imot:**
+- Kartet dekkjer berre eit lite område.
+- DTM1 for store område er tung å leggje inn.
+- Ved ±5 km er rutene 33 m, så DTM1 gir ikkje noko ekstra der.
+
+**Grense i modellen:** han brukar eitt vêrvarsel, frå staden der maskina står. Over 10 km kan dal og fjell ha ulikt
+vêr, så store kart blir meir usikre uansett terrengmodell.
+
+| | Løysing | Vurdering |
+|---|---|---|
+| A | Grov terrengmodell (DTM10) som vanleg barmark-lag med lågare prioritet enn DTM1 | Ingen kode, men **farleg**: utanfor DTM1 blir snødjupna i maskina rekna mot DTM10 (feil 0,5–1 m) |
+| **B** | **Ny lagtype «oversikt»: berre snøkart, 3D og bakgrunn – aldri snødjupnemåling** | **Tilrådd.** Lita endring i `terrain.py` (ny type i `TYPES`, `patch`/`heights_local` tek med oversikt under barmark) og i Innst. › Terreng |
+| C | Utan terreng: berre vêr | Ingen vind, ingen høgdeskilnad, ingen måling – lite verdt |
+| D | Hente høgder frå nettet ved behov | Bryt med kravet om at SNOWMAN skal verke utan nett |
+
+**Ved B:**
+1. Eigaren hentar DTM10 for området rundt Fjellsætra frå høgdedata.no, til dømes 10 × 10 km.
+2. Han legg fila inn under Innst. › Terreng som «Oversikt (grov – ikkje til måling)».
+3. Snøkartet, 3D-oversikta og bakgrunnen i rapporten bruker DTM1 der han finst, og elles oversiktslaget.
+4. Snødjupna i maskina, målflata og kalibreringa bruker berre barmark.
+5. Snøkartet merkjer rutene frå oversiktslaget, til dømes med tynnare skravur, så det syner kvar grunnlaget er grovt.
+
+**Ventar:** eigaren seier frå. Ikkje plassert i vegplanen.
+
 ## Vegplan (bestemt av eigaren 2026-10-06)
 
 | Versjon | Innhald |
