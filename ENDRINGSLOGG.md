@@ -9,6 +9,16 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-01
 
+### SNOWMAN Snowdeep v1.6.179 – den stipla gule linja (planet maskina står i) er fjerna frå profilet
+- **Eigaren:** «Kva viser den stipla gule linja som går i overkant av maskina? Den er missvisande og forvirrande.»
+- Linja var planet maskina står i: ei rett forlenging av hellinga under maskina (GNSS-høgd og gradient) gjennom
+  heile profilet. 20–30 m unna har ho ingenting med terreng eller snø å gjere. Ho ligg over eller under snøen i
+  brekk og søkk og kan forvekslast med snøflata.
+- Linja er fjerna frå begge profila og frå forklaringa, og planet er ikkje lenger med i høgdeskalaen.
+- Planet blir framleis brukt der det ikkje finst snøflate under maskina. Tenaren sender det framleis (`plan`).
+- **Testar:** førarskjermen med oppdikta profil. Ingen gul linje, maskina står på snøflata, utan JS-feil.
+- **Tilbakerulling:** til v1.6.178 (greina `snowdeep-1.6.178`).
+
 ### SNOWMAN Snowdeep v1.6.178 – samanhengande snølag, alder på snøflata og maskina på underlaget
 - **Eigaren:** «Ja, men ikkje lag dei sonene som viser vertikalt på bilda no. Den er missvisande. Samme skalering på
   kvart nytt snølag … og maskina må vere i plan med underlaget slik at det ikkje er luft under den.»
