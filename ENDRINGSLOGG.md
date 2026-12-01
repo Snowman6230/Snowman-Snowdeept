@@ -9,6 +9,20 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-01
 
+### SNOWMAN Snowdeep v1.6.173 – større utsnitt i snøkartet: opp til ±5 km
+- **Eigaren:** «Kartet viser berre eit begrensa område. Ønsker å vise eit større utsnitt.»
+- Vala for utsnitt er no ±300 m, ±600 m, ±1,2 km, **±2,5 km** og **±5 km**. Grensa i tenaren er heva frå 1500 til
+  5000 m.
+- **Kostnad:** rutenettet er framleis om lag 300 × 300 (steg = half/150), så utrekninga tek like lang tid. Rutene blir
+  større: 17 m ved ±2,5 km og 33 m ved ±5 km. Med zoomen frå v1.6.172 kan ein sjå nærare, men oppløysinga er den same.
+  Vel eit mindre utsnitt for detaljar.
+- Målestokken går no til 2 og 5 km, og viser «km» frå 1000 m.
+- Kartet kan berre vise der terrengmodellen har data. Utanfor er det tomt.
+- **Testar:** SNOWMAN med eit syntetisk terreng på 12 × 12 km (20 m) og demovêr:
+  - `/api/snowmap` ved ±600 m, ±2,5 km og ±5 km: ok, n = 301, om lag 1,1 s kvar
+  - førarskjermen byter til ±5 km med målestokk 2 km, utan JS-feil
+- **Tilbakerulling:** til v1.6.172 (greina `snowdeep-1.6.172`).
+
 ### SNOWMAN Snowdeep v1.6.172 – zoom og forskyving i snøkartet (estimat frå vêrmodell)
 - **Eigaren:** «Ønsker å kunne zoome inn og ut og forskyve estimatkartet også.»
 - Snøkartet kan no zoomast og forskyvast. Det blir gjort på skjermen, utan ny utrekning:

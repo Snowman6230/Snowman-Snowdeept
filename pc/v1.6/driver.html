@@ -3396,7 +3396,7 @@
           <button id="updRestart" class="btn hide" onclick="restartSnowman()">START SNOWMAN PÅ NYTT</button>
           <button class="btn" onclick="tilbakeSnowman()" title="Hentar den førre versjonen som er kjend god frå GitHub">↶ GÅ TILBAKE TIL FØRRE VERSJON</button>
           <div class="history">
-            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.171). Innstillingar, terreng,
+            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.172). Innstillingar, terreng,
             kalibrering og historikk blir verande. «Hent siste versjon» går fram att til nyaste.
           </div>
         </section>
@@ -3778,7 +3778,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.172";
+      const APP_VERSION = "1.6.173";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -5562,9 +5562,9 @@
           $("updOut").textContent = "Oppdateringa feila: " + e.message;
         }
       }
-      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.171 på GitHub)
+      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.172 på GitHub)
       async function tilbakeSnowman() {
-        if (!confirm("Gå tilbake til førre versjon (v1.6.171)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
+        if (!confirm("Gå tilbake til førre versjon (v1.6.172)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
         $("updOut").textContent = "Hentar førre versjon …";
         $("updRestart").classList.add("hide");
         try {
@@ -11116,7 +11116,7 @@
             x.fillStyle = "#b8cdd8";
             x.fillText("snitt " + n1(st.windMean) + " m/s", S - 84, 56);
           }
-          let m = [10, 20, 50, 100, 200, 500, 1000].find((v) => v * px >= 70) || 1000,
+          let m = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find((v) => v * px >= 70) || 5000,
             L = m * px;
           x.fillStyle = "rgba(2,18,27,.8)";
           x.fillRect(8, S - 30, L + 50, 22);
@@ -11124,7 +11124,7 @@
           x.fillRect(14, S - 16, L, 4);
           x.font = "11px sans-serif";
           x.textAlign = "left";
-          x.fillText(m + " m", L + 20, S - 12);
+          x.fillText(m >= 1000 ? m / 1000 + " km" : m + " m", L + 20, S - 12);
         }
         function readout() {
           let el = $("snkRead");
@@ -11202,7 +11202,7 @@
           let ctl =
             `<div class="snkCtl"><span>Tid</span>${seg("skStop", o.stop, [[0, "No (sidan sist målt)"], [6, "+6 t"], [12, "+12 t"], [24, "+24 t"], [48, "+48 t"]])}` +
             `<span>Vis</span>${seg("skMode", o.mode, [["total", "Total djupne"], ["with", "Endring"], ["without", "Utan vind"], ["effect", "Vindeffekt"], ["learn", "Lært"]])}` +
-            `<span>Område</span>${seg("skHalf", o.half, [[300, "±300 m"], [600, "±600 m"], [1200, "±1200 m"]])}` +
+            `<span>Område</span>${seg("skHalf", o.half, [[300, "±300 m"], [600, "±600 m"], [1200, "±1,2 km"], [2500, "±2,5 km"], [5000, "±5 km"]])}` +
             `<span>Laus snø</span>${seg("skLoose", o.loose, [[0, "0"], [5, "5 cm"], [10, "10 cm"], [20, "20 cm"]])}` +
             `<span>Juster etter RTK</span>${seg("skCal", o.cal, [[1, "På"], [0, "Av"]])}<span>Bruk lært</span>${seg("skLearn", o.learn, [[1, "På"], [0, "Av"]])}</div>`;
           if (!D) {

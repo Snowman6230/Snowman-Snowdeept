@@ -12,7 +12,7 @@ No third-party packages required for the core service.
 Windows COM ports are supported through a tiny PowerShell serial bridge if pyserial
 is not installed; installing pyserial is recommended for reliable binary RTCM.
 """
-VERSION="1.6.172"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
+VERSION="1.6.173"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
 import sys
 import argparse, base64, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
 from pathlib import Path
@@ -2383,7 +2383,9 @@ def snow_compute(q):
     f=lambda k,d=None: float(q[k][0]) if k in q and q[k][0] not in ("","null","undefined") else d
     if not T.AVAILABLE or SK is None: return {"ok":False,"error":"Terrengmotoren er ikkje tilgjengeleg (numpy manglar)."}
     np=SK.np
-    half=min(1500.0,max(150.0,f("half",600.0))); stop=int(f("stop",0)); stop=stop if stop in SNOW_STOPS else 0
+    # v1.6.173 (eigaren: «ønsker å vise eit større utsnitt»): opp til ±5 km. Rutenettet er framleis om lag 300 × 300
+    # (steg = half/150), så utrekninga tek like lang tid – rutene blir større (±5 km: 33 m).
+    half=min(5000.0,max(150.0,f("half",600.0))); stop=int(f("stop",0)); stop=stop if stop in SNOW_STOPS else 0
     loose=min(50.0,max(0.0,f("loose",0.0))); demo=q.get("demo",["0"])[0]=="1"; usecal=q.get("cal",["0"])[0]=="1"; uselearn=q.get("learn",["0"])[0]=="1"
     test=bool(STATE.get("simulated")) or demo
     lat,lon,_ps=stad(f("lat"),f("lon")); centred="maskina" if _ps in ("GNSS","oppgitt") else (_ps or "maskina")
