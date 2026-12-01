@@ -9,6 +9,19 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-01
 
+### SNOWMAN Snowdeep v1.6.177 – snøen i profilet som horisontale lag
+- **Eigaren:** «Snøen kjem lagvis horisontalt, ikkje vertikalt som på bildet.»
+- **Før:** kvar meter vart fylt i éin farge for heile djupna, så profilet såg ut som loddrette stripar. Med blekare
+  farge for eldre målingar gav overlappen mellom stripene i tillegg mørke loddrette skøytar.
+- **No:** snøen er lag parallelt med terrenget. 0–0,3 m raudt, 0,3–0,5 m oransje, 0,5–0,8 m gult, 0,8–1,2 m grønt,
+  1,2–1,6 m lyseblått og over 1,6 m blått, med grensene og fargane frå kartet. Den øvste fargen viser djupna, og djup
+  snø syner alle laga under. Tynne mørke linjer skil laga.
+- Kvart lag er éin samanhengande flate for kvart stykke med same aldersklasse (< 1 t, < 24 t, eldre), så det blir
+  ingen loddrette skøytar. Alderen bleikar heile stykket som før.
+- **Testar:** førarskjermen med oppdikta profil (djupne 0,1–1,7 m, alder 0 t / 5 t / 2 d). Laga følgjer terrenget,
+  utan JS-feil.
+- **Tilbakerulling:** til v1.6.176 (greina `snowdeep-1.6.176`).
+
 ### SNOWMAN Snowdeep v1.6.176 – alderen på målingane i profilet
 - **Eigaren:** «Ja» til å vise kor gamal snødjupna i profilet er. Framfor maskina viser profilet djupna frå
   snøflateminnet, slik ho var sist det vart målt der, inntil 72 t gamal.

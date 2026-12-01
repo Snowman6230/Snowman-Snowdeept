@@ -3396,7 +3396,7 @@
           <button id="updRestart" class="btn hide" onclick="restartSnowman()">START SNOWMAN PÅ NYTT</button>
           <button class="btn" onclick="tilbakeSnowman()" title="Hentar den førre versjonen som er kjend god frå GitHub">↶ GÅ TILBAKE TIL FØRRE VERSJON</button>
           <div class="history">
-            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.175). Innstillingar, terreng,
+            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.176). Innstillingar, terreng,
             kalibrering og historikk blir verande. «Hent siste versjon» går fram att til nyaste.
           </div>
         </section>
@@ -3778,7 +3778,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.176";
+      const APP_VERSION = "1.6.177";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -5562,9 +5562,9 @@
           $("updOut").textContent = "Oppdateringa feila: " + e.message;
         }
       }
-      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.175 på GitHub)
+      // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.176 på GitHub)
       async function tilbakeSnowman() {
-        if (!confirm("Gå tilbake til førre versjon (v1.6.175)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
+        if (!confirm("Gå tilbake til førre versjon (v1.6.176)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
         $("updOut").textContent = "Hentar førre versjon …";
         $("updRestart").classList.add("hide");
         try {
@@ -6184,51 +6184,62 @@
             return colors[k < 0 ? colors.length - 1 : k];
           };
           // v1.6.176 (eigaren: «ja» til å vise alderen): ferske målingar (< 1 t) sterke, < 24 t litt blekare, eldre blekast
-          const ageA = (h) => (h == null || h < 1 ? 0.88 : h < 24 ? 0.62 : 0.36),
-            ageTxt = (h) => (h == null || h < 1 ? "" : h < 24 ? " · " + Math.round(h) + " t" : " · " + Math.round(h / 24) + " d"),
+          const ageTxt = (h) => (h == null || h < 1 ? "" : h < 24 ? " · " + Math.round(h) + " t" : " · " + Math.round(h / 24) + " d"),
             ages = sn.age || [];
-          for (let i = 0; i + 1 < s.length; i++) {
-            let a = sn.ter[i],
-              b = sn.ter[i + 1],
-              c = sn.sno[i],
-              e = sn.sno[i + 1];
-            if (a == null || b == null || c == null || e == null) continue;
-            g.beginPath();
-            g.moveTo(X(s[i]), Y(a));
-            g.lineTo(X(s[i]), Y(c));
-            g.lineTo(X(s[i + 1]) + 0.6, Y(e));
-            g.lineTo(X(s[i + 1]) + 0.6, Y(b));
-            g.closePath();
-            g.fillStyle = dcol(Math.max(0, (c + e - a - b) / 2));
-            g.globalAlpha = ageA(Math.max(ages[i] ?? 0, ages[i + 1] ?? 0));
-            g.fill();
-            g.globalAlpha = 1;
-          }
-          // snøflate frå minnet (kvit, fylt lyst mellom terreng og snø)
-          g.strokeStyle = "#f4f8fb";
-          g.lineWidth = 2.5;
-          g.beginPath();
-          let pen = false;
-          sn.sno.forEach((z, i) => {
-            if (z == null) return (pen = false);
-            pen ? g.lineTo(X(s[i]), Y(z)) : g.moveTo(X(s[i]), Y(z));
-            pen = true;
-          });
-          g.stroke();
-          // planet maskina står i (stipla)
-          if (sn.plan.some((v) => v != null)) {
-            g.setLineDash([6, 5]);
-            g.strokeStyle = "#ffe7a6";
-            g.lineWidth = 1.5;
-            g.beginPath();
-            pen = false;
-            sn.plan.forEach((z, i) => {
-              if (z == null) return (pen = false);
-              pen ? g.lineTo(X(s[i]), Y(z)) : g.moveTo(X(s[i]), Y(z));
-              pen = true;
+          // v1.6.177 (eigaren: «snøen kjem lagvis horisontalt, ikkje vertikalt»): snøen blir teikna som lag parallelt med
+          // terrenget – 0–0,3 m raudt, 0,3–0,5 m oransje osv. oppover (same grenser og fargar som kartet). Kvart lag er
+          // éin samanhengande flate (ingen loddrette skøytar). Alderen bleikar heile stykke med same aldersklasse.
+          {
+            const bnd = [0].concat(cfg.bounds || [0.3, 0.5, 0.8, 1.2, 1.6]).concat([99]),
+              cls = (h) => (h == null || h < 1 ? 0 : h < 24 ? 1 : 2),
+              runs = [];
+            let cur = null;
+            for (let i = 0; i < s.length; i++) {
+              let ok = sn.ter[i] != null && sn.sno[i] != null;
+              if (!ok) {
+                if (cur && cur.ix.length > 1) runs.push(cur);
+                cur = null;
+                continue;
+              }
+              let c = cls(ages[i]);
+              if (cur && c !== cur.c) {
+                cur.ix.push(i); // del grensepunktet, så det ikkje blir glipe
+                if (cur.ix.length > 1) runs.push(cur);
+                cur = { c, ix: [i] };
+              } else if (cur) cur.ix.push(i);
+              else cur = { c, ix: [i] };
+            }
+            if (cur && cur.ix.length > 1) runs.push(cur);
+            runs.forEach((r) => {
+              g.globalAlpha = [0.88, 0.62, 0.36][r.c];
+              for (let k = 0; k + 1 < bnd.length && k < colors.length; k++) {
+                let lo = bnd[k],
+                  hi = bnd[k + 1],
+                  up = r.ix.map((i) => Math.max(sn.ter[i] + lo, Math.min(sn.sno[i], sn.ter[i] + hi)));
+                if (!r.ix.some((i, n) => up[n] > sn.ter[i] + lo + 0.005)) continue;
+                g.beginPath();
+                r.ix.forEach((i, n) => (n ? g.lineTo(X(s[i]), Y(sn.ter[i] + lo)) : g.moveTo(X(s[i]), Y(sn.ter[i] + lo))));
+                for (let n = r.ix.length - 1; n >= 0; n--) g.lineTo(X(s[r.ix[n]]), Y(up[n]));
+                g.closePath();
+                g.fillStyle = colors[k];
+                g.fill();
+              }
+              g.globalAlpha = 1;
+              // tynne lagdelingar der snøen er djupare enn grensa
+              g.strokeStyle = "rgba(6,20,29,.35)";
+              g.lineWidth = 1;
+              for (let k = 1; k + 1 < bnd.length; k++) {
+                let pen = false;
+                g.beginPath();
+                r.ix.forEach((i) => {
+                  if (sn.sno[i] - sn.ter[i] > bnd[k] + 0.02) {
+                    pen ? g.lineTo(X(s[i]), Y(sn.ter[i] + bnd[k])) : g.moveTo(X(s[i]), Y(sn.ter[i] + bnd[k]));
+                    pen = true;
+                  } else pen = false;
+                });
+                g.stroke();
+              }
             });
-            g.stroke();
-            g.setLineDash([]);
           }
           // v1.6.174: snødjupna i tal langs profilet (kvar 10. m langs, kvar 5. m på tvers), ikkje rett under maskina
           g.font = "800 12px system-ui";
