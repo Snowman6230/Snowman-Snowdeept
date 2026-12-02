@@ -9,6 +9,25 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-02
 
+### Snowdeep v1.6.186 – fotomodell av trakkemaskina i 3D
+- **Eigaren:** «bruk den nye trakkemaskinmodellen i staden for denne firkanta modellen» – og sende eit bilete av
+  maskina i fire visingar (front, bak, venstre og høgre side) med Snowman Snowdeep-dekor. **Avgjerd:** forslag B
+  (fotomodell), med alle fire visingane.
+- **Korleis:** `verktoy/lag_maskinmodell.py` deler biletet i fire (`vendor/trakkemaskin-3d-{front,bak,venstre,hogre}.webp`)
+  og hentar omrisset frå sida (`vendor/trakkemaskin-3d.json`). Ankerpunkt (skjer, belte, flaps) blir knytte til
+  same mål som kartet (MFIG), så modellen passar med fotoet ovanfrå og Innst. › Maskin. Kjeldebiletet ligg i
+  `verktoy/kjelde/`.
+- I 3D blir omrisset trekt ut i to lag: **understell** (skjer, armar, belte og dekk, fres) i breiddene frå Innst. ›
+  Maskin, og **overbygg** (førarhus og motor), om lag 0,58 × maskinbreidda. Kvar flate får fotoet for retninga ho
+  vender mot: venstre og høgre sidefoto (rett tekst på begge sider), front- og bakfoto, fotoet ovanfrå på toppen.
+  Baksida av skjeret og framsida av fresen, som ikkje finst på fotoa, er grå. Smale ting (rekkverk, spegelarmar,
+  eksospipe) er ikkje med i forma, berre i fotoa der dei ligg på ei flate.
+- **Uendra:** antennene, hellinga, Frontrute (gjennomsiktig skjer og armar frå før), måla. Lastar ikkje fotoa,
+  blir klossmodellen brukt. Valet i Innst. › Maskin heiter no **MASKIN PÅ KARTET OG I 3D: FOTO / TEIKNING** og
+  byter òg 3D-modellen.
+- **Test:** isolert vising frå fem kantar (høgre, venstre, bak ovanfrå, front, rett ovanfrå) og i førarskjermen med
+  demo: 3D, Frontrute og byte foto ↔ teikning fram og tilbake, ingen JS-feil.
+
 ### Snowdeep v1.6.185 – snøflata i 3D utan hol og trappetrinn
 - **Bakgrunn (eigaren):** 3D-biletet av trakka spor hadde «hol» og «avstandar», og kanten såg ut som klossar.
   **Avgjerd (eigaren):** lag alle tre forslaga.
