@@ -3833,7 +3833,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.190";
+      const APP_VERSION = "1.6.191";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -5555,6 +5555,32 @@
         }
         let snowInfoT = 0,
           snowInfo = 0;
+        // Gjennomsiktig grå maskin (utan posisjon). Originalfargen blir teken vare på og sett tilbake når GNSS kjem.
+        let GHOST = null;
+        function ghostMachine(on) {
+          if (!GHOST) GHOST = new THREE.Color(0x9aa4ab);
+          machine.traverse((o) => {
+            if (!o.material) return;
+            (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+              let u = m.userData;
+              if (!!u.ghost === on) return;
+              if (on) {
+                u.org = { t: m.transparent, o: m.opacity, d: m.depthWrite, c: m.color ? m.color.clone() : null };
+                m.transparent = true;
+                m.opacity = 0.38;
+                m.depthWrite = false;
+                if (m.color) m.color.lerp(GHOST, 0.7);
+              } else if (u.org) {
+                m.transparent = u.org.t;
+                m.opacity = u.org.o;
+                m.depthWrite = u.org.d;
+                if (u.org.c) m.color.copy(u.org.c);
+              }
+              u.ghost = on;
+              m.needsUpdate = true;
+            });
+          });
+        }
         function frame(t) {
           raf = requestAnimationFrame(frame);
           if (t - lastFrame < 33) return; // ca. 30 bilete i sekundet
@@ -5586,7 +5612,10 @@
             hL = hAt(sm.x - fy * 1.5, sm.y + fx * 1.5);
           let pitch = isNaN(hF - hB) ? 0 : Math.atan((hF - hB) / 5),
             fr = viewMode() === "frontrute";
-          machine.visible = machineOn && !!pos; // ingen maskin når det ikkje finst posisjon
+          // v1.6.191 (eigaren): utan GNSS blir maskina vist midt på modellen, men grå og gjennomsiktig og merkt
+          // «MASKINA ER IKKJE PLASSERT», så ho ikkje kan forvekslast med ein målt posisjon.
+          machine.visible = machineOn;
+          ghostMachine(!pos);
           machine.children[0].children.forEach((m) => (m.visible = fr ? !!m.userData.keep : !m.userData.frontOnly)); // frontrute: berre skjeret og armane synest
           machine.position.set(sm.x, sm.h - hRef, -sm.y);
           machine.rotation.set(pitch, -hd, isNaN(hR - hL) ? 0 : Math.atan((hR - hL) / 3));
@@ -5652,7 +5681,7 @@
             snowInfo = snowOn3d() && SN ? snowArea() : 0;
           }
           $("t3dInfo").textContent =
-            (pos ? "3D-TERRENG · " : "INGEN GNSS – VISER MIDTEN AV TERRENGMODELLEN · ") +
+            (pos ? "3D-TERRENG · " : "INGEN GNSS – MASKINA ER IKKJE PLASSERT (GRÅ) – VISER MIDTEN AV TERRENGMODELLEN · ") +
             patch.layers.join(", ") +
             " · " +
             Math.round(sm.h) +

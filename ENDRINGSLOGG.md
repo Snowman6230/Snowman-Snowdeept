@@ -9,6 +9,15 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-02
 
+### Snowdeep v1.6.191 – grå maskin i 3D og frontrute utan GNSS
+- **Kva:** Utan GNSS-posisjon blir maskina no vist midt på terrengmodellen i 3D-terreng og Frontrute, men grå og
+  gjennomsiktig. Teksten nedst seier «INGEN GNSS – MASKINA ER IKKJE PLASSERT (GRÅ) – VISER MIDTEN AV TERRENGMODELLEN».
+  Når GNSS kjem, får maskina att fargane sine med ein gong.
+- **Kvifor:** Eigaren meldte at maskina forsvann i 3D og Frontrute. Det var ein regel sidan v1.6.99 (ingen maskin utan
+  posisjon), men då kunne ein ikkje sjå maskinmodellen utan mottakar.
+- **Avgjerd (eigaren sa ja):** Maskina skal synast, men aldri sjå ut som ein målt posisjon – derfor grå, gjennomsiktig
+  og tydeleg merkt. Snødjupne, spor og areal er framleis tomme («IKKJE MÅLT»).
+
 ### Snowdeep v1.6.190 – verktøylinja tilpassar seg skjermen
 - **Kva:** Knappane på verktøylinja deler breidda og skalerer skrift og ikon med skjermen (10–13,5 px skrift, aldri
   mindre). **Innst., Start prep, Reset spor og Fullskjerm** står no alltid synlege til høgre. Får ikkje resten plass,
