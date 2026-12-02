@@ -1886,6 +1886,7 @@
       .demoTag {
         position: absolute;
         z-index: 950;
+        cursor: pointer;
         top: 82px;
         left: 50%;
         transform: translateX(-50%);
@@ -3101,7 +3102,7 @@
           </div>
           <div class="row"><span>Måldjupne (m) – snødjupna løypa skal ha</span><input id="target" type="number" step=".05" /></div>
           <div class="row"><span>Toleranse ± (m) – så mykje over eller under som tel som «på mål»</span><input id="tol" type="number" step=".05" /></div>
-          <div class="row"><span>Demo-snødjupne (m) – berre for DEMO-knappen, aldri ei ekte måling</span><input id="demoD" type="number" step=".05" /></div>
+          <div class="row"><span>Demo-snødjupne (m) – berre for demoen (Innst. › System), aldri ei ekte måling</span><input id="demoD" type="number" step=".05" /></div>
           <details class="fold info">
             <summary>ℹ Kvar målprofilen blir brukt</summary>
             <div class="fbody">
@@ -3381,6 +3382,14 @@
           <div class="row"><span>Gjenta PIN-koden</span><input id="pin2" type="password" inputmode="numeric" autocomplete="new-password" /></div>
           <button class="btn" onclick="savePin()">LAGRE PIN-KODE</button>
           <button id="pinClear" class="btn hide" onclick="clearPin()">FJERN PIN-KODE</button>
+          <h3>DEMO</h3>
+          <!-- v1.6.182 (eigaren): Demo-knappen er flytta hit frå verktøylinja – han kunne avslutte ei ekte økt ved eit uhell -->
+          <button id="demoBtn" class="btn" onclick="toggleDemo(true)">▶ START DEMO</button>
+          <div class="history">
+            Ei tenkt maskin køyrer 300 × 50 m rundt midten av kartet, med simulert snødjupne – berre for å vise fram skjermen. Alt er merkt
+            DEMO og blir aldri rekna som ei ekte måling. Trykk på DEMO-merket øvst på skjermen for å stoppe. Ei preparering som køyrer, blir
+            avslutta først. Demo med simulert mottakar over terrenget finst i oppstartsmenyen (SNOWMAN.bat: 2 Demo, 3 Test).
+          </div>
           <h3>FELTLOGG</h3>
           <div id="logState" class="history">–</div>
           <button id="logBtn" class="btn" onclick="toggleLog()">START LOGG</button>
@@ -3672,7 +3681,6 @@
         ><button class="tool" onclick="toggleSettings()"><i>⚙</i>Innst.</button
         ><button id="prepBtn" class="tool" onclick="togglePreparing()"><i>▶</i>Start prep</button
         ><button class="tool" onclick="logClient('action', 'Reset spor (knapp)');resetWork()"><i>↺</i>Reset spor</button
-        ><button id="demoBtn" class="tool" onclick="toggleDemo()"><i>▶</i>Demo</button
         ><button id="fsBtn" class="tool" onclick="toggleFullscreen()"><i>⛶</i>Fullskjerm</button>
       </div>
       <div id="viewMenu" class="viewMenu hide">
@@ -3714,7 +3722,7 @@
         </div>
         <button class="btn" onclick="closeHud()">LUKK</button>
       </div>
-      <div id="demoTag" class="demoTag hide">DEMO – SIMULERTE DATA</div>
+      <div id="demoTag" class="demoTag hide" onclick="demo && toggleDemo()" title="Trykk for å stoppe demoen">DEMO – SIMULERTE DATA</div>
       <div id="wx" class="hide" aria-live="polite"><div class="wxCard" id="wxCard"></div></div>
       <div id="snk" class="hide"><div class="wxCard" id="snkCard"></div></div>
       <div id="ai" class="hide"><div class="aiCard" id="aiCard"></div></div>
@@ -3778,7 +3786,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.181";
+      const APP_VERSION = "1.6.182";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -7635,18 +7643,23 @@
         return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
       }
       let srcBeforeDemo = "none";
-      function toggleDemo() {
+      function toggleDemo(fromSettings) {
         if (demo) {
           stopDemo();
           return;
         }
-        if (preparing) togglePreparing(); // avslutt ekte økt før demo
+        if (preparing) {
+          if (!confirm("Ei preparering køyrer. Avslutte ho og starte demo?")) return;
+          togglePreparing(); // avslutt ekte økt før demo
+        }
+        if (fromSettings) $("settings").classList.add("hide");
         logClient("action", "Demo starta");
         stopPlayback();
         srcBeforeDemo = src;
         demo = true;
         src = "demo";
-        $("demoBtn").classList.add("on");
+        if ($("demoBtn")) $("demoBtn").textContent = "■ STOPP DEMO";
+        toast("Demo starta – trykk på DEMO-merket øvst for å stoppe");
         $("demoTag").textContent = "DEMO – SIMULERTE DATA";
         $("demoTag").classList.remove("hide");
         if (WX.open) WX.load(); // vêr-overlayet: byt mellom DEMO og ekte varsel
@@ -7691,7 +7704,7 @@
           saveCurrentSession(true);
           demo = false;
           src = srcBeforeDemo === "demo" ? "none" : srcBeforeDemo;
-          $("demoBtn").classList.remove("on");
+          if ($("demoBtn")) $("demoBtn").textContent = "▶ START DEMO";
           $("demoTag").classList.add("hide");
           if (WX.open) WX.load(); // vêr-overlayet: byt mellom DEMO og ekte varsel
         if (SNK.isOpen) SNK.load();

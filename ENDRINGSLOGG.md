@@ -7,6 +7,18 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ---
 
+## 2026-12-02
+
+### Snowdeep v1.6.182 – Demo-knappen er flytta frå verktøylinja til Innst. › System
+- **Avgjerd (eigaren):** prosjektet er så langt komme at Demo ikkje treng eigen knapp på skjermen. Val **b**: demoen
+  i nettlesaren blir verande, men under **Innst. › System › DEMO** («▶ START DEMO» / «■ STOPP DEMO»).
+  Oppstartsmenyen (SNOWMAN.bat) er uendra: «2 Demo – simulert mottakar» og «3 Test over terrengmodellane dine».
+- **Kvifor:** knappen kunne avslutte ei ekte preparering ved eit uhell (trykkskjerm i maskina), og verktøylinja var full.
+- **Endra:** Demo-knappen er fjerna frå verktøylinja. Innstillingane lukkar seg når demoen startar, og merket
+  «DEMO – SIMULERTE DATA» øvst stoppar demoen når ein trykkjer på det. Køyrer ei preparering, blir føraren no spurd
+  før ho blir avslutta. Merkinga av simulerte data er uendra (DEMO / SIMULERT overalt). Skjult i Office-modus som før.
+- **Test:** i nettlesar: ingen Demo-knapp på verktøylinja, start frå Innst. › System, stopp med merket, ingen JS-feil.
+
 ## 2026-12-01
 
 ### Snowdeep v1.6.181 – posisjonen hang etter med profilet på (opptil 10 s) – retta, og forseinkinga blir målt
