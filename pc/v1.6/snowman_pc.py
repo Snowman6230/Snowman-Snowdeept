@@ -12,7 +12,7 @@ No third-party packages required for the core service.
 Windows COM ports are supported through a tiny PowerShell serial bridge if pyserial
 is not installed; installing pyserial is recommended for reliable binary RTCM.
 """
-VERSION="1.6.188"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
+VERSION="1.6.189"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
 import sys
 import argparse, base64, collections, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
 from pathlib import Path
@@ -23,7 +23,7 @@ CFG_FILE=HERE/"snowman-config.local.json"   # lokal, aldri i git (sjå .gitignor
 VENDOR={"leaflet.js":"application/javascript","leaflet.css":"text/css","qrcode.js":"application/javascript","three.snowman.min.js":"application/javascript","snowman-icon.png":"image/png","trakkemaskin-side.png":"image/png","trakkemaskin-ovanfra.webp":"image/webp",
         # v1.6.186: fotomodellen av maskina i 3D (verktoy/lag_maskinmodell.py)
         "trakkemaskin-3d-front.webp":"image/webp","trakkemaskin-3d-bak.webp":"image/webp","trakkemaskin-3d-venstre.webp":"image/webp",
-        "trakkemaskin-3d-hogre.webp":"image/webp","trakkemaskin-3d.json":"application/json"}
+        "trakkemaskin-3d-hogre.webp":"image/webp","trakkemaskin-3d-fres-bak.webp":"image/webp","trakkemaskin-3d.json":"application/json"}
 import terrain as T
 TERR=T.TerrainLibrary(DATA/"terrain")
 import snoflate as SF

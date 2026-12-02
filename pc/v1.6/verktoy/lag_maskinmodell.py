@@ -165,5 +165,24 @@ def main(src):
     print("profilpunkt:", sum(1 for s in meta["profile"] if s))
 
 
+# Detaljbilete av fresen bakfrå (v1.6.189): bandet mellom dei gule skiene blir eiga tekstur for baksida av
+# fresehuset (øvste del) og finisheren (nedste del). Grensene er rekna ut frå kjeldebiletet i verktoy/kjelde.
+FRES_BOX = (322, 720, 1216, 994)  # x0, y0, x1, y1 i kjeldebiletet (1536 x 1024)
+FRES_SPLIT = 938  # rad der finisheren (kamplata) byrjar
+
+
+def fres_bak(src):
+    im = Image.open(src).convert("RGBA")
+    bg = Image.new("RGBA", im.size, (40, 10, 10, 255))
+    bg.alpha_composite(im)
+    x0, y0, x1, y1 = FRES_BOX
+    c = bg.crop(FRES_BOX).convert("RGB")
+    c.resize((1024, round(1024 * (y1 - y0) / (x1 - x0)))).save(OUT / "trakkemaskin-3d-fres-bak.webp", "WEBP", quality=88, method=6)
+    print("fres-bak: split v =", round(1 - (FRES_SPLIT - y0) / (y1 - y0), 4))
+
+
 if __name__ == "__main__":
-    main(sys.argv[1])
+    if sys.argv[1] == "--fres":
+        fres_bak(sys.argv[2])
+    else:
+        main(sys.argv[1])

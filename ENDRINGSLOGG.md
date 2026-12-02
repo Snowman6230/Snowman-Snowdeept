@@ -9,6 +9,16 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-02
 
+### Snowdeep v1.6.189 – fresen i 3D med detaljfoto bakfrå
+- **Kva:** Det nye detaljbiletet av fresen bakfrå er lagt på baksida av fresehuset og finisheren i 3D-modellen
+  (`vendor/trakkemaskin-3d-fres-bak.webp`, eige materiale). Øvste del av bandet mellom dei gule skiene (kjededrift,
+  armar, stållista) går på huset, nedste del (kamplata) på finisheren. Kjeldebiletet er lagra tapsfritt i
+  `verktoy/kjelde/trakkemaskin-fres-bak-detalj.webp`; teksturen blir laga med `python verktoy/lag_maskinmodell.py --fres <bilete>`.
+- **Kvifor:** Eigaren sende eit detaljbilete bakfrå etter tilbakemeldinga «ver nøye med detaljane på fres bakfrå».
+- **Avgjerd:** Profilen frå sidefotoet stoppar no 0,2 m bak framkanten av fresehuset. Før la han ein smal kloss med
+  det gamle bakfotoet over midten av fresen og dekte til armane og slangane som no er med i detaljfotoet.
+  Dei gule skiene er framleis teikna (ikkje foto), så dei følgjer fresbreidda frå Innst. › Maskin.
+
 ### Snowdeep v1.6.188 – fresen i 3D ser ut som ein fres
 - **Eigaren:** «Ver nøye med detaljane på fres bakfrå. Det du har laga ser ikkje ut som ein fres» (med eit bilete av
   maskina skrått bakfrå).
