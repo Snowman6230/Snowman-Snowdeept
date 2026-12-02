@@ -9,6 +9,16 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-02
 
+### Snowdeep v1.6.187 – 3D-modellen laga frå det nye biletet av maskina
+- **Eigaren:** sende eit nytt bilete med fire visingar: oppe til venstre rett framfrå, oppe til høgre rett bakfrå,
+  i midten frå venstre side og nedst frå høgre side.
+- `verktoy/lag_maskinmodell.py` er gjort meir robust for dette biletet: dei to sidevisingane rørte kvarandre (fresen på
+  den eine mot førarhuset på den andre) og blir no skilde ved å krympe biletet til det fell i to, og så gi kvar piksel
+  til den næraste delen. Bakken og belta blir funne frå midtre halvdel av sidebiletet (toleranse 3 % av høgda).
+- Fotoa og omrisset (`vendor/trakkemaskin-3d-*`) er laga på nytt; kjeldebiletet i `verktoy/kjelde/` er bytt.
+  Nettlesaren hentar dei nye filene (`?v=2`).
+- **Test:** isolert vising frå høgre, venstre, framme og bak ovanfrå – rett side, rett tekst, ingen JS-feil.
+
 ### Snowdeep v1.6.186 – fotomodell av trakkemaskina i 3D
 - **Eigaren:** «bruk den nye trakkemaskinmodellen i staden for denne firkanta modellen» – og sende eit bilete av
   maskina i fire visingar (front, bak, venstre og høgre side) med Snowman Snowdeep-dekor. **Avgjerd:** forslag B

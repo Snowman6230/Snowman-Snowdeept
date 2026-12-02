@@ -3788,7 +3788,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.186";
+      const APP_VERSION = "1.6.187";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -4350,7 +4350,7 @@
               machineKey = null; // bygg maskina på nytt med fotoa
               if (scene) buildMachine();
             };
-          fetch("vendor/trakkemaskin-3d.json?v=1")
+          fetch("vendor/trakkemaskin-3d.json?v=2")
             .then((r) => r.json())
             .then((m) => {
               PM.meta = m;
@@ -4366,7 +4366,7 @@
               done();
             };
             im.onerror = () => (PM.st = 3);
-            im.src = "vendor/" + f + (f.includes("?") ? "" : "?v=1");
+            im.src = "vendor/" + f + (f.includes("?") ? "" : "?v=2");
           });
         }
         function photoMachine(add, W, blade, tiller) {
