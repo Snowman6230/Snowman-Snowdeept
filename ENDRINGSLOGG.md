@@ -9,6 +9,21 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-02
 
+### Snowdeep v1.6.190 – verktøylinja tilpassar seg skjermen
+- **Kva:** Knappane på verktøylinja deler breidda og skalerer skrift og ikon med skjermen (10–13,5 px skrift, aldri
+  mindre). **Innst., Start prep, Reset spor og Fullskjerm** står no alltid synlege til høgre. Får ikkje resten plass,
+  rullar dei bak desse, og ei pil (› / ‹) viser at det er fleire knappar – trykk på pila for å bla. Regelen som sette
+  skrifta til 8 px under 700 px er teken bort. «Store knappar (for hanskar)» er som før, men minstebreidda er auka frå
+  58 til 64 px så «Snødjupne» ikkje blir kutta, og dei faste knappane til høgre gjeld der òg.
+- **Kvifor:** Fullskjerm-knappen forsvann på skjermar under ca. 1375 px, og på 1024 px forsvann Innst. og Start prep.
+  Då fanst det ingen synleg måte å kome ut av fullskjerm på. Eigaren bad om analyse og sa ja til forslag 1–4.
+- **Målt (før → etter):** 1366 px: Fullskjerm skjult → alt synleg. 1280 px: Reset spor og Fullskjerm skjult → alt synleg.
+  1024 px: AI, Innst., Start prep, Reset spor og Fullskjerm skjult → Flate, HUD, Vêr og AI ligg bak pila, dei viktige synlege.
+  800 px: 8 knappar utanfor skjermen utan teikn → 7 bak pila, dei viktige synlege.
+- **Avgjerd:** Reset spor er med i den faste gruppa sjølv om forslaget nemnde tre knappar: han står mellom Start prep og
+  Fullskjerm, og rekkjefølgja frå Driver v24 skal ikkje endrast. I Office-modus kjem Office og Publiser i den faste
+  gruppa (dei blir sette inn før Innst.).
+
 ### Snowdeep v1.6.189 – fresen i 3D med detaljfoto bakfrå
 - **Kva:** Det nye detaljbiletet av fresen bakfrå er lagt på baksida av fresehuset og finisheren i 3D-modellen
   (`vendor/trakkemaskin-3d-fres-bak.webp`, eige materiale). Øvste del av bandet mellom dei gule skiene (kjededrift,

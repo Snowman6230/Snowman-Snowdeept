@@ -269,6 +269,9 @@
         white-space: nowrap;
         font-size: 12px;
       }
+      /* v1.6.190: knappane deler breidda og skalerer med skjermen (aldri under 10 px skrift). Innst., Start prep,
+         Reset spor og Fullskjerm står alltid synlege til høgre (.toolFixed); resten rullar bak dei på smale skjermar,
+         med ei pil som viser at det er fleire knappar. Rekkjefølgja er som i Driver v24. */
       .toolbar {
         position: absolute;
         z-index: 950;
@@ -278,23 +281,69 @@
         height: 78px;
         background: #02121bf5;
         display: flex;
-        justify-content: safe center;
         gap: 4px;
         padding: 6px;
+        overflow: hidden;
+      }
+      .toolScroll,
+      .toolFixed {
+        display: flex;
+        gap: inherit;
+        min-width: 0;
+      }
+      .toolScroll {
+        flex: 1 1 auto;
+        justify-content: safe center;
         overflow-x: auto;
+        scrollbar-width: none;
+        position: relative;
+      }
+      .toolScroll::-webkit-scrollbar {
+        display: none;
+      }
+      .toolFixed {
+        flex: 0 0 auto;
+      }
+      .toolFixed .tool {
+        flex: 0 0 auto;
+        width: clamp(64px, 5.2vw, 96px);
+      }
+      body.bigbtn .toolFixed .tool {
+        width: clamp(66px, 6.4vw, 124px);
+      }
+      .toolMore {
+        display: none;
+        flex: 0 0 26px;
+        align-self: stretch;
+        border: 0;
+        border-radius: 8px;
+        background: #0d2531;
+        color: #9fd3ff;
+        font-size: 22px;
+        font-weight: 900;
+        padding: 0;
+      }
+      .toolbar.more .toolMore {
+        display: block;
       }
       .tool {
-        min-width: 70px;
+        flex: 1 1 0;
+        min-width: 60px;
+        max-width: 96px;
         border: 1px solid #3d5c6e;
         border-radius: 10px;
         background: #0d2531;
         color: #fff;
         font-weight: 800;
+        font-size: clamp(10px, 0.85vw, 13.5px);
+        line-height: 1.1;
+        padding: 1px 2px;
+        overflow: hidden;
       }
       .tool i {
         display: block;
         font-style: normal;
-        font-size: 21px;
+        font-size: clamp(17px, 1.5vw, 21px);
       }
       .tool.on,
       .toggle.on {
@@ -679,12 +728,7 @@
         }
         .toolbar {
           height: 68px;
-          justify-content: flex-start;
           padding: 4px;
-        }
-        .tool {
-          min-width: 58px;
-          font-size: 8px;
         }
         .legend {
           top: 72px;
@@ -2340,7 +2384,7 @@
       body.bigbtn .tool {
         /* knappane deler breidda: så store som plassen gir (minst ca. 15 mm), utan å rulle på vanlege skjermar */
         flex: 1 1 0;
-        min-width: 58px;
+        min-width: 64px;
         max-width: 130px;
         font-size: 15px;
         border-width: 2px;
@@ -3658,7 +3702,7 @@
         </div>
       </div>
       <div class="toolbar">
-        <button id="teleBtn" class="tool on" onclick="toggleTele()" title="Vis eller skjul helling, fart, kurs, spor, areal og tid"><i>⏱</i>Tal</button
+        <div class="toolScroll" id="toolScroll"><button id="teleBtn" class="tool on" onclick="toggleTele()" title="Vis eller skjul helling, fart, kurs, spor, areal og tid"><i>⏱</i>Tal</button
         ><button id="snowBtn" class="tool on" onclick="toggleSnow()"><i>▰</i>Snødjupne</button
         ><button id="trackBtn" class="tool on" onclick="toggleTrack()"><i>↝</i>Spor</button
         ><button id="machineBtn" class="tool on" onclick="toggleMachine()">
@@ -3679,11 +3723,12 @@
         ><button id="surfBtn" class="tool on" onclick="openSurfMenu(event)" title="Estimat frå tidlegare trakka snøoverflate: vel kor mange timar tilbake, eller AV"><i>≋</i><span id="surfBtnTxt">Flate 24 t</span></button
         ><button class="tool" onclick="openHud()"><i>⧉</i>HUD</button
         ><button id="wxBtn" class="tool" onclick="WX.toggle()" title="Vêr og snøproduksjon (varsel frå MET). Trykk igjen for å lukke – alt anna går vidare i bakgrunnen."><i>❄</i>Vêr</button
-        ><button id="aiBtn" class="tool" onclick="AIP.toggle()" title="Lokal AI: preparéringsråd – tidspunkt, snøflytting, hol i spora, kvalitet og snøproduksjon. Trykk igjen for å lukke."><svg class="aiIcon" viewBox="0 0 24 24"><path d="M12 2l1.8 5.4L19 9l-5.2 1.6L12 16l-1.8-5.4L5 9l5.2-1.6z" fill="#c9b8ff"/><path d="M19 14l.9 2.4 2.1.6-2.1.7L19 20l-.9-2.3-2.1-.7 2.1-.6z" fill="#7fd0ff"/><path d="M5 15l.7 1.8 1.6.5-1.6.6L5 20l-.7-2.1-1.6-.6 1.6-.5z" fill="#fff"/></svg>AI</button
-        ><button class="tool" onclick="toggleSettings()"><i>⚙</i>Innst.</button
+        ><button id="aiBtn" class="tool" onclick="AIP.toggle()" title="Lokal AI: preparéringsråd – tidspunkt, snøflytting, hol i spora, kvalitet og snøproduksjon. Trykk igjen for å lukke."><svg class="aiIcon" viewBox="0 0 24 24"><path d="M12 2l1.8 5.4L19 9l-5.2 1.6L12 16l-1.8-5.4L5 9l5.2-1.6z" fill="#c9b8ff"/><path d="M19 14l.9 2.4 2.1.6-2.1.7L19 20l-.9-2.3-2.1-.7 2.1-.6z" fill="#7fd0ff"/><path d="M5 15l.7 1.8 1.6.5-1.6.6L5 20l-.7-2.1-1.6-.6 1.6-.5z" fill="#fff"/></svg>AI</button></div
+        ><button class="toolMore" onclick="toolMore()" title="Fleire knappar – trykk for å bla">›</button
+        ><div class="toolFixed"><button class="tool" onclick="toggleSettings()"><i>⚙</i>Innst.</button
         ><button id="prepBtn" class="tool" onclick="togglePreparing()"><i>▶</i>Start prep</button
         ><button class="tool" onclick="logClient('action', 'Reset spor (knapp)');resetWork()"><i>↺</i>Reset spor</button
-        ><button id="fsBtn" class="tool" onclick="toggleFullscreen()"><i>⛶</i>Fullskjerm</button>
+        ><button id="fsBtn" class="tool" onclick="toggleFullscreen()"><i>⛶</i>Fullskjerm</button></div>
       </div>
       <div id="viewMenu" class="viewMenu hide">
         <b>VEL KARTPERSPEKTIV</b>
@@ -3788,7 +3833,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.189";
+      const APP_VERSION = "1.6.190";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -6305,6 +6350,26 @@
         persistCfg();
         skjerCell(gnss);
       }
+      // v1.6.190: pil når knappane til venstre ikkje får plass – trykk blar vidare (og attende til start på slutten)
+      function toolMoreCheck() {
+        let s = $("toolScroll");
+        if (!s) return;
+        let over = s.scrollWidth > s.clientWidth + 2;
+        s.parentNode.classList.toggle("more", over);
+        let b = s.parentNode.querySelector(".toolMore");
+        if (b) b.textContent = over && s.scrollLeft + s.clientWidth >= s.scrollWidth - 2 ? "‹" : "›";
+      }
+      function toolMore() {
+        let s = $("toolScroll"),
+          end = s.scrollLeft + s.clientWidth >= s.scrollWidth - 2;
+        s.scrollTo({ left: end ? 0 : s.scrollLeft + s.clientWidth * 0.8, behavior: "smooth" });
+      }
+      window.addEventListener("resize", toolMoreCheck);
+      window.addEventListener("load", () => {
+        $("toolScroll").addEventListener("scroll", toolMoreCheck, { passive: true });
+        toolMoreCheck();
+        setTimeout(toolMoreCheck, 1500);
+      });
       function toggleBigBtn(on) {
         cfg.bigBtn = !!on;
         persistCfg();
@@ -6312,6 +6377,7 @@
       }
       function applyBigBtn() {
         document.body.classList.toggle("bigbtn", !!cfg.bigBtn);
+        setTimeout(toolMoreCheck, 50);
         setTimeout(() => {
           try {
             map.invalidateSize({ animate: false });
