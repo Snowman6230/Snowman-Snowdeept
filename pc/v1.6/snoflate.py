@@ -200,11 +200,13 @@ class SnowSurface:
             self.dirty = True
         return (float(surface) - prev[0], now - prev[1]) if prev[0] is not None else None
 
-    def add_swath(self, lat, lon, hdg, width, surface, terrain_height, test=False, t=None):
+    def add_swath(self, lat, lon, hdg, width, surface, terrain_height, test=False, t=None, side_slope=None):
         """v1.6.110: lagre overflata over heile fresbreidda, ikkje berre ruta under antenna.
         Midtruta får den målte overflata. Ruter på tvers (kvar meter ut til ±breidd/2) får same overflate,
         lagd med sidehellinga til det glatta terrenget (snøflata etter planering følgjer den store forma, sjå over).
-        Utan kurs (maskina står) blir berre midtruta lagra. Returnerer det same som add() for midtruta."""
+        Utan kurs (maskina står) blir berre midtruta lagra. Returnerer det same som add() for midtruta.
+        v1.6.183: side_slope (m per m mot høgre) = målt sidehelling på maskina (IMU/antenne). Då blir breidda lagra i
+        planet maskina står i, ikkje i hellinga til terrenget – rett for vegar på tvers av bratte bakkar."""
         c = self.add(lat, lon, surface, terrain_height, test=test, t=t)
         if hdg is None or not width or width < 1.5 or surface is None or not math.isfinite(surface):
             return c
@@ -213,11 +215,14 @@ class SnowSurface:
         h = math.radians(hdg)
         rx, ry = math.cos(h), -math.sin(h)          # eining mot høgre, vinkelrett på køyreretninga
         half = width / 2.0
-        tr = smooth_terrain_fast(z, E0 + rx * half, N0 + ry * half, terrain_height)
-        tl = smooth_terrain_fast(z, E0 - rx * half, N0 - ry * half, terrain_height)
-        if tr is None or tl is None:
-            return c
-        slope = (tr - tl) / width                   # m per m mot høgre
+        if side_slope is not None and math.isfinite(side_slope):
+            slope = float(side_slope)                # planet maskina står i (målt)
+        else:
+            tr = smooth_terrain_fast(z, E0 + rx * half, N0 + ry * half, terrain_height)
+            tl = smooth_terrain_fast(z, E0 - rx * half, N0 - ry * half, terrain_height)
+            if tr is None or tl is None:
+                return c
+            slope = (tr - tl) / width                # m per m mot høgre (glatta terreng)
         k0 = (z, int(math.floor(E0)), int(math.floor(N0)))
         done = {k0}
         s = 0.5

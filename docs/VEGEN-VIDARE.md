@@ -779,6 +779,19 @@ vêr, så store kart blir meir usikre uansett terrengmodell.
 
 **Ventar:** eigaren seier frå. Ikkje plassert i vegplanen.
 
+## 24. Snødjupne mot fjellsida og dalsida i lengdesnittet (2026-12-02, ventar)
+
+Bakgrunn: når trakkemaskina lagar ein veg på tvers av ein bratt bakke, er snøen tynn mot fjellsida (t.d. 0,5 m) og
+tjukk mot dalsida (t.d. 3 m). v1.6.183 lagrar breidda i planet maskina står i (målt sidehelling frå IMU) og fargar
+sporet i striper på tvers, så kart, 3D og snøflateminnet viser skilnaden. Tverrsnittet i profilet viser han der
+maskina står.
+
+**Forslag 3 (ikkje laga):** i lengdesnittet (profilet) blir det i tillegg teikna ein tynn strek for snødjupna ved
+venstre og høgre kant av beltet, framover og bakover. Føraren ser då korleis djupna mot fjellsida og dalsida endrar
+seg langs vegen, og kvar kanten mot fjellsida nærmar seg barmark.
+
+**Ventar:** avgjerd frå eigaren.
+
 ## Vegplan (bestemt av eigaren 2026-10-06)
 
 | Versjon | Innhald |

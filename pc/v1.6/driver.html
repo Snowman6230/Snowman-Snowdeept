@@ -3786,7 +3786,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.182";
+      const APP_VERSION = "1.6.183";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -4066,6 +4066,8 @@
         if (!lastGnssPt || map.distance(lastGnssPt.p, p) >= 0.3) lastGnssPt = { p, t: now, v: speed };
         // Snødjupne frå Terrain Engine (den lokale tenesta)
         realDepth = x.depth;
+        lastTvers = x.tvers || null; // v1.6.183: djupna på tvers under beltet (til sporet)
+        lastTversAt = Date.now();
         if (x.depth != null) {
           showDepth(x.depth, "Terreng: " + x.terrain.name + " · " + x.terrain.res + " m");
         } else {
@@ -7085,6 +7087,8 @@
       };
       // v1.6.161: grå (ikkje feil) – utanfor terrengmodellen eller ventar på GPS. GPS-feil står i GPS-ruta.
       const DEPTH_INFO = new Set(["OUTSIDE", "NO_FIX", "NO_HEIGHT"]);
+      let lastTvers = null,
+        lastTversAt = 0;
       let realDepth = null,
         depthNoteText = "IKKJE MÅLT",
         depthInfo = false;
@@ -7563,11 +7567,57 @@
         // Sporet er ei flate i meter (fresbreidd) – ikkje ei linje i pikslar – så det følgjer zoomen.
         let w = toolsFull ? cfg.tiller : cfg.tillerN,
           opt = { renderer: coverRenderer, stroke: false, fill: true, fillColor: color, fillOpacity: 1, interactive: false };
+        // v1.6.183 (eigaren): sporet i STRIPER på tvers – kvar stripe får djupna der ho ligg, rekna i planet maskina står i
+        // (same som SKJER V/H, men under beltet). Ein flat veg i ein bratt bakke blir då raud mot fjellsida og blå mot
+        // dalsida, ikkje éin farge frå midten. Utan linja (demo, ingen kurs, eldre data): éin farge som før.
+        if (src === "gnss" && realDepth != null && lastTvers && Date.now() - lastTversAt < 3000 && stripeCoverage(lastCoverage, p, w)) {
+          lastCoverage = p;
+          return;
+        }
         let strip = stripPolygon(lastCoverage, p, w);
         if (strip) L.polygon(strip, opt).addTo(coverGroup);
         T3D.addSeg(lastCoverage, p, w, color, src === "demo" ? cfg.demoD : src === "gnss" ? realDepth : null);
         L.circle(p, Object.assign({ radius: w / 2 }, opt)).addTo(coverGroup); // fyller kilen i svingar
         lastCoverage = p;
+      }
+      const STRIPES = 5; // striper på tvers av sporet
+      // Punkt flytta x meter til høgre for køyreretninga a→b
+      function sideOffset(pt, a, b, x) {
+        let mLat = 111320,
+          mLng = 111320 * Math.cos((a[0] * Math.PI) / 180),
+          dx = (b[1] - a[1]) * mLng,
+          dy = (b[0] - a[0]) * mLat,
+          len = Math.hypot(dx, dy);
+        if (len < 0.01) return null;
+        let rx = dy / len, // høgre = (nord, −aust) dreidd: (dy, −dx)
+          ry = -dx / len;
+        return [pt[0] + (ry * x) / mLat, pt[1] + (rx * x) / mLng];
+      }
+      function stripeCoverage(a, b, w) {
+        let sw = w / STRIPES,
+          parts = [];
+        for (let i = 0; i < STRIPES; i++) {
+          let x0 = -w / 2 + i * sw,
+            x1 = x0 + sw,
+            xc = (x0 + x1) / 2,
+            d = skjerVed(lastTvers, xc);
+          if (d == null) d = realDepth;
+          let pa0 = sideOffset(a, a, b, x0),
+            pa1 = sideOffset(a, a, b, x1),
+            pb0 = sideOffset(b, a, b, x0),
+            pb1 = sideOffset(b, a, b, x1),
+            ca = sideOffset(a, a, b, xc),
+            cb = sideOffset(b, a, b, xc);
+          if (!pa0) return false;
+          parts.push({ poly: [pa0, pb0, pb1, pa1], ca, cb, d, col: snowColor(Math.max(0, d)) });
+        }
+        parts.forEach((q) => {
+          let opt = { renderer: coverRenderer, stroke: false, fill: true, fillColor: q.col, fillOpacity: 1, interactive: false };
+          L.polygon(q.poly, opt).addTo(coverGroup);
+          L.circle(q.cb, Object.assign({ radius: sw / 2 }, opt)).addTo(coverGroup); // fyller kilen i svingar
+          T3D.addSeg(q.ca, q.cb, sw, q.col, q.d);
+        });
+        return true;
       }
       // Rektangel med breidd w meter rundt segmentet a→b (lokal flat tilnærming, nøyaktig på desse avstandane)
       function stripPolygon(a, b, w) {

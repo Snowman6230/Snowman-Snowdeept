@@ -9,6 +9,22 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-02
 
+### Snowdeep v1.6.183 – veg i bratt bakke: rett snødjupne ved kvar kant i kart, 3D og snøflateminnet
+- **Bakgrunn (eigaren):** på ein veg i bratt terreng kan det vere 0,5 m snø mot fjellsida og 3 m mot dalsida.
+  Berre SKJER V/H og tverrsnittet i profilet viste det. Sporet på kartet fekk éin farge (midten), og snøflateminnet
+  lagra breidda med hellinga til terrenget – på ein flat veg i ein bakke på 40 % vart kantane då om lag ±1,2 m feil.
+- **Avgjerd (eigaren):** lag forslag 1 og 2; forslag 3 (strek for kvar kant i lengdesnittet) blir lagra i
+  VEGEN-VIDARE (kap. 24).
+- **1 – snøflateminnet:** med målt sidehelling (IMU eller antenne) blir breidda lagra i planet maskina står i.
+  Utan målt helling (utrekna eller av): som før. Gjeld 3D, «sist målt her», estimatet framfor og den lagra flata i
+  profilet.
+- **2 – sporet i striper:** tenesta reknar djupna på tvers under midten av beltet (same utrekning som SKJER V/H, kvar
+  0,25 m), og førarskjermen teiknar sporet i 5 striper med kvar sin farge – på kartet og i 3D. Utan linja (demo,
+  ingen kurs, ingen RTK FIX): éin farge som før. Fargane og grensene er dei same som før.
+- **Test:** `test/testveg.py` (bakke 40 %, flat veg, 1,7 m midt): linja gir 0,50 m mot fjellsida og 2,90 m mot
+  dalsida, lagra ruter følgjer planet, utan målt helling som før. I nettlesar: stripene får rett farge på rett side,
+  ingen JS-feil. testovergang, testtre, testkontorkopling og testsnoflate OK.
+
 ### Snowdeep v1.6.182 – Demo-knappen er flytta frå verktøylinja til Innst. › System
 - **Avgjerd (eigaren):** prosjektet er så langt komme at Demo ikkje treng eigen knapp på skjermen. Val **b**: demoen
   i nettlesaren blir verande, men under **Innst. › System › DEMO** («▶ START DEMO» / «■ STOPP DEMO»).

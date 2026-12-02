@@ -12,7 +12,7 @@ No third-party packages required for the core service.
 Windows COM ports are supported through a tiny PowerShell serial bridge if pyserial
 is not installed; installing pyserial is recommended for reliable binary RTCM.
 """
-VERSION="1.6.182"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
+VERSION="1.6.183"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
 import sys
 import argparse, base64, collections, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
 from pathlib import Path
@@ -470,7 +470,7 @@ def skjer_upd(dstat,det,lat,lon,g,h):
     surface=det.get("surface") if dstat=="OK" else None
     STATE["mplan"]={"lat":lat,"lon":lon,"g":None if g is None else [round(g[0],4),round(g[1],4)],"hdg":hk,"surface":surface,"t":time.time()}
     if surface is None or hk is None or not T.AVAILABLE:
-        STATE["skjer"]=None; return
+        STATE["skjer"]=None; STATE["tvers"]=None; return
     try:
         u=ui_cfg(); fx=float(u.get("bladeX") or BLADE_X_STD)
         # posisjonen er antenna (retta for helling); skjeret er målt frå midten av beltet → trekk frå antenneplasseringa
@@ -478,8 +478,12 @@ def skjer_upd(dstat,det,lat,lon,g,h):
         lin=SK_.skjerlinje(TERR,lat,lon,surface,g,hk,fx-ax,-ay)
         if lin: lin["std"]=not ui_cfg().get("bladeX")
         STATE["skjer"]=lin
+        # v1.6.183: same linje under midten av beltet – til sporet på kartet og i 3D (djupna på tvers, ikkje berre midten)
+        tv=SK_.skjerlinje(TERR,lat,lon,surface,g,hk,-ax,-ay)
+        if tv: tv["t"]=time.time()
+        STATE["tvers"]=tv
     except Exception as e:
-        STATE["skjer"]=None
+        STATE["skjer"]=None; STATE["tvers"]=None
         if time.time()-LOGRATE.get("skjer",0)>60: LOGRATE["skjer"]=time.time(); LOG.event(f"Skjer-utrekning: {e}{where(e)}",err=True)
 def parse_gst(line):
     """$xxGST frå mottakaren: standardavvik breidd/lengd/høgd (felt 6–8, m). Berre når posisjonen er mottakaren sin –
@@ -490,7 +494,7 @@ def parse_gst(line):
         a,b,c=float(p[6]),float(p[7]),float(p[8])
         h=math.hypot(a,b); update(pos_sd={"h":round(h,4),"v":round(c,4),"d3":round(math.sqrt(a*a+b*b+c*c),4),"src":"mottakar (GST)","t":time.time()})
     except Exception: pass
-def surf_upd(dstat,det,lat,lon,ter,hdg=None):
+def surf_upd(dstat,det,lat,lon,ter,hdg=None,g=None):
     """Snøflateminnet: lagre overflata ved gyldig snødjupne, og rekn ut til HUD-en
     – endring i overflata sidan førre preparering (median av dei siste målingane), og
     – «sist målt her» frå minnet når den direkte målinga manglar (høgst 1 gong i sekundet)."""
@@ -498,7 +502,13 @@ def surf_upd(dstat,det,lat,lon,ter,hdg=None):
     if dstat=="OK" and det.get("surface") is not None:
         # v1.6.110: heile fresbreidda (snøflata i 3D og estimatet framfor treng breidda, ikkje berre midtlinja)
         w=tiller_w()
-        c=SURF.add_swath(lat,lon,hdg,w,det["surface"],TERR.height,test=test); SURF.save()
+        # v1.6.183: med målt sidehelling (IMU/antenne) blir breidda lagra i planet maskina står i – ein flat veg i ein
+        # bratt bakke får då rett djupne ved kvar kant (t.d. 0,5 m mot fjellsida og 3 m mot dalsida). Utan målt
+        # helling: som før, sidehellinga til det glatta terrenget.
+        side=None
+        if g is not None and hdg is not None:
+            hr=math.radians(hdg); side=g[0]*math.cos(hr)-g[1]*math.sin(hr)
+        c=SURF.add_swath(lat,lon,hdg,w,det["surface"],TERR.height,test=test,side_slope=side); SURF.save()
         L=SURFX["chg"]; L.append((now,c)); del L[:-15]
         v=[x[1] for x in L if x[1] is not None and now-x[0]<5]
         if len(v)>=5:
@@ -553,7 +563,7 @@ def parse_gga(line):
             LOG.event(f"Snødjupne-status: {pst} → {dstat} ({DEPTH_TXT.get(dstat,'OK') if dstat!='OK' else 'snødjupne blir vist'}); "
                       f"høgd {det.get('H')}, overflate {det.get('surface')}, terreng {det.get('terrain')}, rå {det.get('raw')}, "
                       f"lag {(ter or {}).get('name','-')}",err=dstat in ("NEGATIVE","NO_GEOID","NO_HEIGHT","NO_ENGINE"))
-        surf_upd(dstat,det,mlat,mlon,ter,h if v>=0.3 else None)
+        surf_upd(dstat,det,mlat,mlon,ter,h if v>=0.3 else None,g if tilt.get("src") in ("IMU","antenne") else None)
         skjer_upd(dstat,det,mlat,mlon,g,h)
         update(last_gga=line.strip(), fix=fix,
                satellites=int(p[7] or 0), hdop=float(p[8]) if p[8] else None,
