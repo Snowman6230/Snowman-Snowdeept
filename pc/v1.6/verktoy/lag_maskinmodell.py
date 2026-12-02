@@ -142,8 +142,12 @@ def end_meta(img):
     m = img[..., 3] > 100
     rows = np.where(m.any(1))[0]
     cols = np.where(m.any(0))[0]
-    return {"w": img.shape[1], "h": img.shape[0], "ground": int(rows[-1]), "top": int(rows[0]),
-            "cx": round((cols[0] + cols[-1]) / 2, 1)}
+    g, t = int(rows[-1]), int(rows[0])
+    # breidda nedst (skjeret framme, fresen bak): nedste 20 % av høgda, utan dei nedste 2 %
+    band = m[int(g - 0.2 * (g - t)):int(g - 0.02 * (g - t))]
+    bc = np.where(band.any(0))[0]
+    return {"w": img.shape[1], "h": img.shape[0], "ground": g, "top": t,
+            "cx": round((cols[0] + cols[-1]) / 2, 1), "baseL": int(bc[0]), "baseR": int(bc[-1])}
 
 
 def main(src):

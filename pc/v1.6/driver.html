@@ -3788,7 +3788,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.187";
+      const APP_VERSION = "1.6.188";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -4350,7 +4350,7 @@
               machineKey = null; // bygg maskina på nytt med fotoa
               if (scene) buildMachine();
             };
-          fetch("vendor/trakkemaskin-3d.json?v=2")
+          fetch("vendor/trakkemaskin-3d.json?v=3")
             .then((r) => r.json())
             .then((m) => {
               PM.meta = m;
@@ -4377,7 +4377,9 @@
             cabW = Math.min(W * 0.58, 2.6),
             armW = Math.min(1.4, W * 0.35);
           // breidd på langs (z: framover er negativ)
-          const width = (z) => (z < F.bladeBack ? blade : z < -tl ? armW : z <= tl ? W : z < F.tillerFront ? armW * 0.85 : tiller);
+          // v1.6.188: fresen (bak tillerFront) blir bygd for seg (hus, finisher, gule skier); profilen der er berre
+          // fresbom, armar og slangar på midten.
+          const width = (z) => (z < F.bladeBack ? blade : z < -tl ? armW : z <= tl ? W : armW * 0.85);
           const px = (meta, z) => {
             let a = meta.anch;
             for (let i = 0; i + 1 < a.length; i++)
@@ -4397,10 +4399,19 @@
               band = X < 300 ? [361.5, 717, blade] : X < 1740 ? [355.5, 697, W] : [362, 716, tiller];
             return [(band[0] + (x / band[2]) * band[1]) / PH.wid, 1 - (X - PH.cut) / PH.len];
           };
-          const UV = { r: sideUV(M.img.hogre), l: sideUV(M.img.venstre), f: endUV(M.img.front, true), b: endUV(M.img.bak, false) };
+          // skjer og fres: fotoet frå front/bak blir strekt så breidda i fotoet = breidda frå Innst. › Maskin
+          const baseUV = (meta, mirror, wM) => (x, y) => {
+            let kv = (meta.ground - meta.top) / M.H,
+              kx = (meta.baseR - meta.baseL) / wM,
+              c = (meta.baseL + meta.baseR) / 2;
+            return [(c + (mirror ? -x : x) * kx) / meta.w, 1 - (meta.ground - y * kv) / meta.h];
+          };
+          const UV = { r: sideUV(M.img.hogre), l: sideUV(M.img.venstre), f: endUV(M.img.front, true), b: endUV(M.img.bak, false),
+            fb: baseUV(M.img.front, true, blade), bt: baseUV(M.img.bak, false, tiller) };
+          const endF = (front, z) => (front ? (z < -tl && M.img.front.baseR ? UV.fb : UV.f) : z > tl && M.img.bak.baseR ? UV.bt : UV.b);
           // eitt sett tabellar per materiale: 0 topp, 1 front, 2 bak, 3 høgre, 4 venstre, 5 mørk (undersida),
           // 6 grå (baksida av skjeret og framsida av fresen – dei finst ikkje på fotoa)
-          const G = [0, 1, 2, 3, 4, 5, 6].map(() => ({ p: [], n: [], u: [] }));
+          const G = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(() => ({ p: [], n: [], u: [] })); // 7 gul (skier), 8 raud (fres framme)
           const endGroup = (front, z) => (front ? (z < 0.3 ? 1 : 6) : z > -0.3 ? 2 : 6);
           const quad = (gi, P, N, U) => {
             let g = G[gi];
@@ -4421,7 +4432,7 @@
           const faceZ = (front, z, x0, x1, y0, y1) => {
             // flate vinkelrett på lengderetninga, vender fram (front = true) eller bak
             let gi = endGroup(front, z),
-              f = front ? UV.f : UV.b,
+              f = endF(front, z),
               P = [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
             quad(gi, P, [0, 0, front ? -1 : 1], gi === 6 ? null : P.map((q) => f(q[0], q[1])));
           };
@@ -4445,7 +4456,7 @@
                 Pt = [[-w, ta, za], [w, ta, za], [w, tb, zb], [-w, tb, zb]];
               if (Math.abs(nz) > ny) {
                 let gi = endGroup(nz < 0, (za + zb) / 2),
-                  f = nz < 0 ? UV.f : UV.b;
+                  f = endF(nz < 0, (za + zb) / 2);
                 quad(gi, Pt, [0, ny, nz], gi === 6 ? null : Pt.map((q) => f(q[0], q[1])));
               } else quad(0, Pt, [0, ny, nz], Pt.map((q) => topUV(q[0], q[2])));
               // undersida
@@ -4484,7 +4495,71 @@
           const prof = M.profile;
           // understell: i beltebandet kapp ved ycut der overbygget tek over
           runs(prof.map((q) => q && [q[0], q[1], Math.abs(q[0]) <= tl && q[2] > ycut ? ycut : q[2]])).forEach((r) => extrude(r, width));
+          // (profilen bak tillerFront er fresbom og slangar – smal, sjå width)
           runs(prof.map((q) => (q && Math.abs(q[0]) <= tl && q[2] > ycut + 0.05 ? [q[0], ycut, q[2]] : null))).forEach((r) => extrude(r, () => cabW));
+          // ---- Fresen (v1.6.188, eigaren: «ver nøye med detaljane på fres bakfrå») ----
+          // Ein fres er ikkje ein kloss: eit lågt fresehus (rotoren) i full breidd, ein flat finisher (kamplate) som
+          // slepar etter, gule skier (sidevenger) i kvar ende som er høgast framme og smalnar bakover, og fresbom med
+          // armar og slangar på midten (frå profilen). Bakfotoet blir lagt på baksida av huset og finisheren, fotoet
+          // ovanfrå på toppen, sidefotoa på endane.
+          const tri = (gi, A, B, C, N) => {
+            let g = G[gi];
+            [A, B, C].forEach((q) => {
+              g.p.push(...q);
+              g.n.push(...N);
+              g.u.push(0, 0);
+            });
+          };
+          const box = (x0, x1, y0, y1, z0, z1, frontGi) => {
+            let P;
+            P = [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]];
+            quad(0, P, [0, 1, 0], P.map((q) => topUV(q[0], q[2])));
+            P = [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
+            quad(2, P, [0, 0, 1], P.map((q) => UV.bt(q[0], q[1])));
+            P = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]];
+            quad(frontGi, P, [0, 0, -1]);
+            P = [[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]];
+            quad(3, P, [1, 0, 0], P.map((q) => UV.r(q[2], q[1])));
+            P = [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]];
+            quad(4, P, [-1, 0, 0], P.map((q) => UV.l(q[2], q[1])));
+            P = [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]];
+            quad(5, P, [0, -1, 0]);
+          };
+          const T2 = tiller / 2,
+            sk = Math.min(0.14, tiller * 0.025), // tjukkleik på skiene
+            zf = F.tillerFront,
+            zr = F.tillerBack,
+            zb = F.flapBack;
+          // fresehuset (rotoren) – låg, med skrått lokk framme
+          box(-T2 + sk, T2 - sk, 0.06, 0.62, zf + 0.18, zr, 8);
+          let Pl = [[-T2 + sk, 0.62, zf + 0.18], [T2 - sk, 0.62, zf + 0.18], [T2 - sk, 0.38, zf], [-T2 + sk, 0.38, zf]];
+          quad(8, Pl, [0, 0.6, -0.8]);
+          // finisher (kamplate) som slepar etter, svakt ned mot bakkanten
+          box(-T2 + sk, T2 - sk, 0.03, 0.16, zr, zb - 0.02, 8);
+          // gule skier i kvar ende: høgast framme, smalnar bakover
+          const skiPts = [[zf - 0.1, 0.04], [zf - 0.1, 0.35], [zf + 0.25, 0.74], [zr - 0.05, 0.74], [zb, 0.22], [zb, 0.04]];
+          [-1, 1].forEach((sd) => {
+            let xi = sd * (T2 - sk),
+              xo = sd * (T2 + 0.02);
+            for (let i = 1; i + 1 < skiPts.length; i++) {
+              let [a, b, c] = [skiPts[0], skiPts[i], skiPts[i + 1]];
+              [xo, xi].forEach((x) => {
+                let N = [x === xo ? sd : -sd, 0, 0],
+                  A = [x, a[1], a[0]], B = [x, b[1], b[0]], C = [x, c[1], c[0]];
+                let ax = B[1] - A[1], az = B[2] - A[2], bx = C[1] - A[1], bz = C[2] - A[2];
+                (ax * bz - az * bx) * N[0] > 0 ? tri(7, A, B, C, N) : tri(7, A, C, B, N); // rett side ut
+              });
+            }
+            for (let i = 0; i < skiPts.length; i++) {
+              let a = skiPts[i],
+                b = skiPts[(i + 1) % skiPts.length],
+                dz = b[0] - a[0],
+                dy = b[1] - a[1],
+                l = Math.hypot(dz, dy) || 1,
+                P = [[xi, a[1], a[0]], [xo, a[1], a[0]], [xo, b[1], b[0]], [xi, b[1], b[0]]];
+              quad(7, P, [0, dz / l, -dy / l].map((v, k) => (k === 0 ? 0 : v)));
+            }
+          });
           // éin mesh med seks materiale
           const geo = new THREE.BufferGeometry(),
             P = [],
@@ -4503,7 +4578,8 @@
           geo.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3));
           geo.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
           const tm = (t) => new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.35 }),
-            mats = [tm(PM.tex.topp), tm(PM.tex.front), tm(PM.tex.bak), tm(PM.tex.hogre), tm(PM.tex.venstre), new THREE.MeshLambertMaterial({ color: 0x1a252d }), new THREE.MeshLambertMaterial({ color: 0x46525b })];
+            mats = [tm(PM.tex.topp), tm(PM.tex.front), tm(PM.tex.bak), tm(PM.tex.hogre), tm(PM.tex.venstre), new THREE.MeshLambertMaterial({ color: 0x1a252d }),
+              new THREE.MeshLambertMaterial({ color: 0x46525b }), new THREE.MeshLambertMaterial({ color: 0xf2c230 }), new THREE.MeshLambertMaterial({ color: 0xc8201e })];
           add(new THREE.Mesh(geo, mats), 0, 0, 0, false);
         }
         function buildMachine() {

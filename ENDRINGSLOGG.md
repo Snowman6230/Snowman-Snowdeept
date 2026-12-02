@@ -9,6 +9,21 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-02
 
+### Snowdeep v1.6.188 – fresen i 3D ser ut som ein fres
+- **Eigaren:** «Ver nøye med detaljane på fres bakfrå. Det du har laga ser ikkje ut som ein fres» (med eit bilete av
+  maskina skrått bakfrå).
+- **Før:** fresen var omrisset frå sida trekt ut i full fresbreidd – ein raud kloss på om lag 1,2 m med slangane i,
+  og bakfotoet strekt over skrå flater.
+- **No** blir fresen bygd for seg:
+  - **fresehus (rotor)** i full breidd, lågt (0,6 m) med skrått lokk framme,
+  - **finisher (kamplate)** som slepar flatt etter til bakkanten,
+  - **gule skier** i kvar ende: høgast framme ved huset og lågare bakover,
+  - **fresbom, armar og slangar** berre på midten (frå profilen, om lag 1,2 m breitt).
+  Bakfotoet blir strekt så fresen i fotoet er like brei som fresbreidda i Innst. › Maskin (og frontfotoet tilsvarande
+  for skjeret), så det ikkje blir hol i kantane. `lag_maskinmodell.py` målar breidda nedst i front- og bakfotoet.
+- **Test:** isolert vising skrått bakfrå, rett bakfrå, frå sida og ovanfrå – fres med hus, finisher og gule skier,
+  ingen JS-feil.
+
 ### Snowdeep v1.6.187 – 3D-modellen laga frå det nye biletet av maskina
 - **Eigaren:** sende eit nytt bilete med fire visingar: oppe til venstre rett framfrå, oppe til høgre rett bakfrå,
   i midten frå venstre side og nedst frå høgre side.
