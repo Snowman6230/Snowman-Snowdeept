@@ -3382,6 +3382,8 @@
           <div class="row"><span>Gjenta PIN-koden</span><input id="pin2" type="password" inputmode="numeric" autocomplete="new-password" /></div>
           <button class="btn" onclick="savePin()">LAGRE PIN-KODE</button>
           <button id="pinClear" class="btn hide" onclick="clearPin()">FJERN PIN-KODE</button>
+          <h3>TRANSPORT</h3>
+          <div class="row"><span>Transportgrense (km/t) – fortare enn dette blir rekna som transport, ikkje preparering (avspeling, trakka område, areal og prep-tid). Standard 49.</span><input id="transportKmh" type="number" step="1" min="10" max="150" /></div>
           <h3>DEMO</h3>
           <!-- v1.6.182 (eigaren): Demo-knappen er flytta hit frå verktøylinja – han kunne avslutte ei ekte økt ved eit uhell -->
           <button id="demoBtn" class="btn" onclick="toggleDemo(true)">▶ START DEMO</button>
@@ -3646,7 +3648,7 @@
             <summary>ℹ Om trakka område</summary>
             <div class="fbody">
               Viser alt som er køyrt i perioden i den fresbreidda maskina hadde – fargen viser kor lenge sidan det vart køyrt.
-              Overlapp blir rekna éin gong. Transport (over 40 km/t) er ikkje med.
+              Overlapp blir rekna éin gong. Transport (over transportgrensa, standard 49 km/t – Innst. › System) er ikkje med.
             </div>
           </details>
           <button class="btn" onclick="clearHistory()">SLETT LOKAL HISTORIKK</button>
@@ -3786,7 +3788,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.183";
+      const APP_VERSION = "1.6.184";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -3825,6 +3827,7 @@
           tiltShow: true, // v1.6.118: hellinga (fram/bak og side) nede til venstre
           skjerShow: true, // v1.6.157: snødjupne ved skjeret, venstre og høgre ende, i toppfeltet
           bladeX: null, // v1.6.157: midten av beltet fram til skjeret (m) – null = standard 3,0 m (ikkje målt)
+          transportKmh: 49, // v1.6.184 (eigaren): fortare enn dette = transport, ikkje preparering (avspeling, trakka område, areal)
           profilOn: false, // v1.6.157: profil frå sida (lengdesnitt og tverrsnitt) i feltet til høgre
           bigBtn: false, // v1.6.157: store knappar for hanskar
           surfMem: true, // estimat frå tidlegare trakka overflate
@@ -6695,7 +6698,7 @@
       }
 
       /* ---------- Innstillingar ---------- */
-      const NUM = ["machine", "blade", "bladeN", "tiller", "tillerN", "demoD", "target", "tol", "antX", "antY", "ant2X", "ant2Y", "antZ", "zOff", "bladeX"];
+      const NUM = ["machine", "blade", "bladeN", "tiller", "tillerN", "demoD", "target", "tol", "antX", "antY", "ant2X", "ant2Y", "antZ", "zOff", "bladeX", "transportKmh"];
       function load() {
         NUM.forEach((x) => {
           $(x).value = cfg[x] != null ? (x === "demoD" ? +(+cfg[x]).toFixed(2) : cfg[x]) : "";
@@ -7910,9 +7913,13 @@
           i = 0;
         map.setView(route[0], Math.max(map.getZoom(), 18), { animate: false }); // nær nok til å sjå fresbreidda
         // Sporet blir teikna i fresbreidda økta vart køyrd med (meter, følgjer zoomen) – ikkje som ei tynn strek.
-        // Transport (over 40 km/t) og hopp i sporet blir vist som tynn stipla linje.
+        // Transport (over transportgrensa, Innst. › System) og hopp i sporet blir vist som tynn stipla linje.
         let w = s.width || (toolsFull ? cfg.tiller : cfg.tillerN),
           sw = { renderer: replayRenderer, stroke: false, fill: true, fillColor: "#ffec3d", fillOpacity: 1, interactive: false },
+          // v1.6.184 (eigaren): sporet i avspelinga får fargen for den lagra snødjupna (som i maskina). TEST- og demoøkter
+          // (simulert snødjupne) blir verande gule, så dei aldri ser ut som ekte målingar.
+          depthCol = !s.demo && !s.simulated && s.source !== "demo" && !String(s.id || "").startsWith("demo-"),
+          vmax = Math.max(10, Math.min(150, +cfg.transportKmh || 49)) / 3.6,
           thin = { renderer: replayRenderer, weight: 2, color: "#ffec3d", opacity: 0.8, dashArray: "4 6", interactive: false };
         playMarker = L.circleMarker(route[0], { radius: 8, color: "#fff", fillColor: "#e33", fillOpacity: 1 }).addTo(replayGroup);
         $("elapsed").textContent = "00:00:00";
@@ -7929,11 +7936,14 @@
             let q = s.points[i - 1],
               d = map.distance(route[i - 1], route[i]),
               dt = Math.max(0.2, ((p.t || 0) - (q.t || 0)) / 1000),
-              prep = d <= 30 && dt <= 60 && d / dt <= 40 / 3.6;
+              // v1.6.184: stod i ro og køyrde vidare (første punkt opptil 10 m unna) – bryt ikkje sporet same kor lang pausen var
+              prep = d <= 30 && (dt <= 60 || d <= 10) && d / dt <= vmax;
             if (prep) {
+              let o = sw;
+              if (depthCol && p.depth != null && isFinite(p.depth)) o = Object.assign({}, sw, { fillColor: snowColor(Math.max(0, p.depth), route[i]) });
               let strip = stripPolygon(route[i - 1], route[i], w);
-              if (strip) L.polygon(strip, sw).addTo(replayGroup);
-              L.circle(route[i], Object.assign({ radius: w / 2 }, sw)).addTo(replayGroup);
+              if (strip) L.polygon(strip, o).addTo(replayGroup);
+              L.circle(route[i], Object.assign({ radius: w / 2 }, o)).addTo(replayGroup);
             } else L.polyline([route[i - 1], route[i]], thin).addTo(replayGroup);
             playMarker.bringToFront();
           }

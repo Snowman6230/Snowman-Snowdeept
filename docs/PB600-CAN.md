@@ -151,7 +151,7 @@ Eige lag `maskindata` (ny modul) som:
    `adBlueLevel`, `operatingHours`, feilkodar (DM1).
 3. Dekodar stadfesta PB600-signal (kap. 5) → `tillerDepth`, `tillerLiftPosition`, `tillerSidePosition`, `tillerRPM`,
    `tillerActive`; og berre om dei finst: `bladeLiftPosition`, `bladeTilt`, `bladeAngle`.
-4. Koplar dataa til resten av SNOWMAN: **fres aktiv** avgjer preparert areal (betre enn fartsgrensa på 40 km/t),
+4. Koplar dataa til resten av SNOWMAN: **fres aktiv** avgjer preparert areal (betre enn fartsgrensa – 49 km/t frå v1.6.184, Innst. › System),
    **målt drivstoff** erstattar estimatet i rapporten, fresedjupn/sideposisjon gir rett plassering av fresa i kartet,
    feilkodar og temperaturar i feltloggen, med varsling (sjå kap. 8b).
 

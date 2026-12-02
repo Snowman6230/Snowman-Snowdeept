@@ -12,7 +12,7 @@ No third-party packages required for the core service.
 Windows COM ports are supported through a tiny PowerShell serial bridge if pyserial
 is not installed; installing pyserial is recommended for reliable binary RTCM.
 """
-VERSION="1.6.183"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
+VERSION="1.6.184"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
 import sys
 import argparse, base64, collections, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
 from pathlib import Path
@@ -91,6 +91,7 @@ KON=K.Kontroll(DATA/"kontroll.json",TERR if T.AVAILABLE else None,T.utm_inverse)
 try:
     import trasear as TR   # trasear (yttergrenser), forbodne område og prosent preparert – krev numpy som Terrain Engine
     TRA=TR.Trasear(DATA/"trasear.json",SESS)
+    TR.set_speed_source(lambda: ui_cfg().get("transportKmh"))   # v1.6.184: Innst. › System (standard 49 km/t)
     OBJ=TR.Objekt(DATA/"objekt.json")   # hindringar (punkt) med varsel på skjerm og HUD
     import drivstoff as DS   # drivstoff (manuelt) og rapport per prepareringsdøgn
     FUEL=DS.Drivstoff(DATA/"drivstoff.json",TRA)
@@ -508,7 +509,25 @@ def surf_upd(dstat,det,lat,lon,ter,hdg=None,g=None):
         side=None
         if g is not None and hdg is not None:
             hr=math.radians(hdg); side=g[0]*math.cos(hr)-g[1]*math.sin(hr)
+        # v1.6.184 (eigaren): fyll mellom førre og denne posisjonen (kvar 0,5 m), så snøflata i 3D blir heil – før vart
+        # breidda berre lagra der kvar posisjon kom (1 gong i sekundet), og i fart vart det mellomrom.
+        pv=SURFX.get("prev")
+        if pv and hdg is not None:
+            try:
+                ml=111320.0; mo=ml*math.cos(math.radians(lat))
+                dd=math.hypot((lat-pv["lat"])*ml,(lon-pv["lon"])*mo); dt=now-pv["t"]
+                lim=TR.prep_speed() if TR else 49/3.6
+                if 0.75<=dd<=30 and 0<dt<=5 and dd<=max(dt,0.2)*lim:
+                    n=int(dd/0.5)
+                    for k in range(1,n):
+                        f=k/n
+                        sd=None if side is None or pv["side"] is None else pv["side"]+(side-pv["side"])*f
+                        SURF.add_swath(pv["lat"]+(lat-pv["lat"])*f,pv["lon"]+(lon-pv["lon"])*f,hdg,w,
+                                       pv["s"]+(det["surface"]-pv["s"])*f,TERR.height,test=test,side_slope=sd)
+            except Exception as e:
+                if now-LOGRATE.get("surffill",0)>60: LOGRATE["surffill"]=now; LOG.event(f"Snøflateminnet (fylling): {e}",err=True)
         c=SURF.add_swath(lat,lon,hdg,w,det["surface"],TERR.height,test=test,side_slope=side); SURF.save()
+        SURFX["prev"]={"lat":lat,"lon":lon,"t":now,"s":det["surface"],"side":side} if hdg is not None else None
         L=SURFX["chg"]; L.append((now,c)); del L[:-15]
         v=[x[1] for x in L if x[1] is not None and now-x[0]<5]
         if len(v)>=5:
@@ -518,6 +537,7 @@ def surf_upd(dstat,det,lat,lon,ter,hdg=None,g=None):
         STATE["surf_last"]=None
     else:
         STATE["surf_change"]=None
+        SURFX["prev"]=None   # inga gyldig måling: ikkje fyll over holet
         if ter is not None and now-SURFX["last_t"]>1:
             SURFX["last_t"]=now
             try: STATE["surf_last"]=SURF.at(lat,lon,TERR.height,test=test)

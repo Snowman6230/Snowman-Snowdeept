@@ -21,7 +21,36 @@ KINDS = {"trase": "Trasé", "forbode": "Forbode område"}
 LEVELS = {"gron": "#27d84d", "bla": "#2f7bff", "raud": "#ed2024", "svart": "#202020", "langrenn": "#08cbea", "anna": "#ffd33f"}
 MAX_GAP_M = 30.0              # lengre hopp mellom to punkt blir ikkje rekna som køyrt (GNSS-hopp, pause)
 MAX_GAP_S = 60.0
-MAX_PREP_SPEED = 40 / 3.6     # m/s: fortare enn 40 km/t er transport (vegkøyring, bil) – ikkje preparert areal
+TRANSPORT_KMH = 49.0          # v1.6.184 (eigaren): fortare enn dette er transport – maskina kan «ta laust» i nedoverbakke
+MAX_PREP_SPEED = TRANSPORT_KMH / 3.6   # m/s (standard) – bruk prep_speed(), som følgjer innstillinga
+STILL_M = 10.0                # v1.6.184: maskina stod i ro (posisjonar blir ikkje lagra då) og køyrde så vidare – det
+                              # første punktet etter stoppet kan liggje nokre meter unna. Stykke opptil 10 m bryt ikkje
+                              # sporet same kor lang pausen var. Lengre stykke etter over 60 s = brot (hopp, signal borte).
+_speed_src = None
+
+
+def set_speed_source(fn):
+    """fn() → transportgrensa i km/t frå innstillingane (Innst. › System), eller None for standard."""
+    global _speed_src
+    _speed_src = fn
+
+
+def transport_kmh():
+    try:
+        v = float(_speed_src()) if _speed_src else None
+    except Exception:
+        v = None
+    return v if v is not None and 10 <= v <= 150 else TRANSPORT_KMH
+
+
+def prep_speed():
+    """Høgste fart (m/s) som blir rekna som preparering."""
+    return transport_kmh() / 3.6
+
+
+def seg_ok(d, dt):
+    """Stykke mellom to punkt som høyrer til same køyring: ikkje hopp (≤ 30 m), og anten ≤ 60 s eller kort (stod i ro)."""
+    return (d <= MAX_GAP_M) & ((dt <= MAX_GAP_S) | (d <= STILL_M)) & (dt >= 0)
 
 
 def prep_day_start(t=None, date=None):
@@ -211,6 +240,7 @@ class Trasear:
         self._tracks = {}   # øktfil → (mtime, data) – innlesne punkt
         self._status = (0, None, None)  # (tid, since, svar) – kort mellomlager
         self._stamps = {}   # (økt, mtime, trasé, versjon, periode) → ferdig utrekna dekning
+        self._spd = None    # transportgrensa _stamps er rekna med (v1.6.184)
         try:
             self.items = json.loads(self.path.read_text("utf-8")).get("trasear", [])
         except FileNotFoundError:
@@ -363,8 +393,8 @@ class Trasear:
             return
         dx, dy, dt = np.diff(x), np.diff(y), np.diff(t)
         seglen = np.hypot(dx, dy)
-        ok = (seglen <= MAX_GAP_M) & (dt <= MAX_GAP_S)
-        ok &= seglen <= np.maximum(dt, 0.2) * MAX_PREP_SPEED   # transport (> 40 km/t) blir ikkje merkt som preparert
+        ok = seg_ok(seglen, dt)
+        ok &= seglen <= np.maximum(dt, 0.2) * prep_speed()   # transport (over grensa) blir ikkje merkt som preparert
         if not ok.any():
             return
         step = min(0.5, g["cell"] / 2)
@@ -432,7 +462,7 @@ class Trasear:
     def coverage(self, since_s=0, until_s=None, ids=None, include_test=False, max_cells=6_000_000, frame=None):
         """Trakka område i perioden (eller for utvalde økter) som rutenett i fresbreidda til kvar økt.
         Kvar rute får tidspunktet ho sist vart køyrd og kor mange økter som har køyrt der.
-        Overlapp tel éin gong i arealet. Transport (> 40 km/t) og hopp i sporet blir ikkje teikna.
+        Overlapp tel éin gong i arealet. Transport (over transportgrensa, standard 49 km/t) og hopp i sporet blir ikkje teikna.
         frame (v1.6.162): {lat0, lon0, x0, y0, cell, W, H} – rekn i dette utsnittet og denne rutestorleiken i staden for
         heile området (brukt til finare kart per område i PDF-rapporten)."""
         with self.lock:
@@ -453,14 +483,14 @@ class Trasear:
             q = x["pts"]
             px, py = L.xy(q[:, 0], q[:, 1])
             d, dt = np.hypot(np.diff(px), np.diff(py)), np.diff(q[:, 2])
-            ok = (d <= MAX_GAP_M) & (dt <= MAX_GAP_S) & (d <= np.maximum(dt, 0.2) * MAX_PREP_SPEED)
+            ok = seg_ok(d, dt) & (d <= np.maximum(dt, 0.2) * prep_speed())
             if ok.any():
                 use = np.zeros(len(q), bool)
                 use[1:] |= ok
                 use[:-1] |= ok
                 segs.append((x, px, py, use))
         if not segs:
-            return {"empty": True, "sessions": len(ses), "note": "Berre transport (over 40 km/t) i perioden"}
+            return {"empty": True, "sessions": len(ses), "note": f"Berre transport (over {transport_kmh():.0f} km/t) i perioden"}
         allx = np.concatenate([sx[u] for _, sx, _, u in segs])
         ally = np.concatenate([sy[u] for _, _, sy, u in segs])
         if frame:
@@ -491,7 +521,15 @@ class Trasear:
                 "age": base64.b64encode(age.tobytes()).decode(),
                 "passes": base64.b64encode(np.minimum(passes, 255).astype(np.uint8).tobytes()).decode()}
 
+    def _speed_changed(self):
+        v = transport_kmh()
+        if v != self._spd:
+            self._spd = v
+            self._stamps = {}
+            self._status = (0, None, None)
+
     def _status_all(self, since_s=None, until_s=None, cache_s=4.0):
+        self._speed_changed()
         since_s = prep_day_start() if since_s is None else since_s
         now = time.time()
         with self.lock:
@@ -524,10 +562,10 @@ class Trasear:
                         inside = np.zeros(len(x), bool)
                         inside[ok] = g["ins"][ri[ok], ci[ok]]
                         d = P[inside, 3]
-                        # tid i traseen: strekningar der begge endepunkta er inne, utan hopp og transport (> 40 km/t)
+                        # tid i traseen: strekningar der begge endepunkta er inne, utan hopp og transport (over transportgrensa)
                         dt = np.diff(P[:, 2])
                         dl = np.hypot(np.diff(x), np.diff(y))
-                        mv = inside[1:] & inside[:-1] & (dt > 0) & (dt <= MAX_GAP_S) & (dl <= np.maximum(dt, 0.2) * MAX_PREP_SPEED)
+                        mv = inside[1:] & inside[:-1] & (dt > 0) & (dt <= MAX_GAP_S) & (dl <= np.maximum(dt, 0.2) * prep_speed())
                         hit = (tmp if tmp.any() else None, float(P[inside, 2].max()) if inside.any() else None, d[np.isfinite(d)],
                                float(dt[mv].sum()))
                         self._stamps = {k: v for k, v in self._stamps.items() if k[0] != key[0] or k[1] == key[1]}

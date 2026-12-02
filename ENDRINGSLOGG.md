@@ -9,6 +9,32 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-02
 
+### Snowdeep v1.6.184 – heilt spor: stillstand, transportgrense 49 km/t, fargar i avspelinga og heil snøflate i 3D
+- **Bakgrunn (eigaren):** sporet etter maskina hadde mellomrom – i avspelinga (Dalevegen, Kyrkjevegen) og i 3D (berre
+  spreidde ruter). På Kyrkjevegen var det mellomrom der eigaren stoppa for å lese av djupna, med FIX heile tida.
+  Avspelinga viste dessutan alltid gult, så ein grop på 7 cm (fjerna asfalt) kunne ikkje sjåast.
+- **Avgjerd (eigaren):** lag 1, 2 og 3 når det gir rett resultat utan feil i systemet. Transportgrensa skal vere
+  **49 km/t** – maskina kan «ta laust» i nedoverbakke.
+- **Årsaker:**
+  - Posisjonar blir ikkje lagra når maskina står (under 30 cm flytting). Første punkt etter eit stopp kom difor meir
+    enn 60 s etter det førre, og avspelinga og «Trakka område» trudde signalet var borte.
+  - 40 km/t var transportgrensa – bilen køyrde fortare på delar av vegen.
+  - Snøflateminnet lagra fresbreidda berre der kvar posisjon kom (1 gong i sekundet). I 30 km/t vart berre om lag
+    11 % av midtlinja lagra, og 3D (etter omstart eller avspeling) viste spreidde ruter.
+- **Retta:**
+  1. **Stillstand bryt ikkje sporet:** eit stykke på opptil 10 m blir rekna som samanhengande same kor lang pausen var
+     (avspeling, «Trakka område», trasé-dekning, areal). Prep-tida tel framleis ikkje pausar over 60 s.
+  2. **Avspelinga fargar sporet etter den lagra snødjupna**, med same fargar og grenser som i maskina. TEST- og
+     demoøkter (simulert snødjupne) er framleis gule, så dei aldri ser ut som ekte målingar.
+  3. **Transportgrense 49 km/t**, og ho kan endrast under **Innst. › System › TRANSPORT** (10–150 km/t). Gjeld
+     avspeling, «Trakka område», trasé-dekning, areal, prep-tid og drivstoff/økt-tal.
+  4. **Snøflateminnet blir fylt kvar 0,5 m mellom posisjonane** (høgd og sidehelling interpolert), ikkje over hopp
+     (> 30 m), pausar (> 5 s), ugyldig måling eller transport. Lagra ruter frå før blir ikkje fylte i ettertid.
+- **Test:** `test/testtransport.py` (stopp 120 s med 8 m til neste punkt, 45 og 60 km/t, grense 49/40, prep-tid) og
+  `test/testsnofylling.py` (30 og 12 km/t: heil midtlinje, før 11 %; 60 km/t og pause 10 s: ikkje fylt). I nettlesar:
+  avspelinga gir grøn/oransje etter djupna, heilt over stoppet, tynn linje berre i 60 km/t, demoøkt gul, ingen JS-feil.
+  testveg, testovergang, testkontorkopling, testsnoflate og Office-testane OK.
+
 ### Snowdeep v1.6.183 – veg i bratt bakke: rett snødjupne ved kvar kant i kart, 3D og snøflateminnet
 - **Bakgrunn (eigaren):** på ein veg i bratt terreng kan det vere 0,5 m snø mot fjellsida og 3 m mot dalsida.
   Berre SKJER V/H og tverrsnittet i profilet viste det. Sporet på kartet fekk éin farge (midten), og snøflateminnet

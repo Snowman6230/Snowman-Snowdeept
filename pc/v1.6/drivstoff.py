@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-from trasear import Local, MAX_GAP_M, MAX_GAP_S, MAX_PREP_SPEED, prep_day_start
+from trasear import Local, MAX_GAP_M, MAX_GAP_S, prep_day_start, prep_speed, seg_ok
 
 
 def track_stats(pts, width):
@@ -28,11 +28,12 @@ def track_stats(pts, width):
     L = Local(float(np.nanmean(pts[:, 0])), float(np.nanmean(pts[:, 1])))
     x, y = L.xy(pts[:, 0], pts[:, 1])
     d, dt = np.hypot(np.diff(x), np.diff(y)), np.diff(pts[:, 2])
-    ok = (d <= MAX_GAP_M) & (dt <= MAX_GAP_S) & (dt >= 0)
-    prep = ok & (d <= np.maximum(dt, 0.2) * MAX_PREP_SPEED)   # transport (> 40 km/t) gir ikkje areal eller prep-tid
+    ok = seg_ok(d, dt)   # v1.6.184: å stå i ro bryt ikkje køyringa
+    prep = ok & (d <= np.maximum(dt, 0.2) * prep_speed())   # transport (over grensa) gir ikkje areal eller prep-tid
     dist = float(d[ok].sum())
     dep = pts[:, 3]
-    return {"dist": dist, "secs": float(dt[prep].sum()), "area": float(d[prep].sum()) * width,
+    # prep-tid: berre stykke utan lange pausar (ein pause på 10 min er ikkje 10 min preparering)
+    return {"dist": dist, "secs": float(dt[prep & (dt <= MAX_GAP_S)].sum()), "area": float(d[prep].sum()) * width,
             "transport": float(d[ok & ~prep].sum()), "depths": dep[np.isfinite(dep)]}
 
 
