@@ -9,6 +9,20 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-02
 
+### Snowdeep v1.6.185 – snøflata i 3D utan hol og trappetrinn
+- **Bakgrunn (eigaren):** 3D-biletet av trakka spor hadde «hol» og «avstandar», og kanten såg ut som klossar.
+  **Avgjerd (eigaren):** lag alle tre forslaga.
+- **Endra (berre visinga i 3D – snødjupna, minnet og arealet er uendra):**
+  1. **Runde fargeflekkar** (radius 0,75 rute) i staden for firkantar på lagra ruter – kanten følgjer sporet utan trapper.
+  2. **Skrå kant:** utanfor sporet går flata ned til barmarka over 2 m (2/3 og 1/3 av snødjupna 1 og 2 m ut) i staden
+     for ein loddrett vegg. Gjeld både lagra flate og sporet i denne økta.
+  3. **Hol inntil 2 m** mellom lagra ruter blir fylte – lineært mellom snøruta på kvar side langs ei av fire retningar.
+     Berre mellom snø, så sporet veks ikkje utover og stripa mellom to parallelle spor blir ikkje fylt.
+- **Merk:** spor lagra før v1.6.184 har ofte større mellomrom (ein strek kvar 1 s); dei blir ikkje fylte, for då måtte
+  SNOWMAN gjette. Frå v1.6.184 blir minnet lagra kvar 0,5 m, og saman med dette blir sporet heilt.
+- **Test:** i nettlesar med testterreng: gamle, oppstykka data – snøflate 68 → 102 m² og mjukare kantar; data lagra
+  slik v1.6.184 gjer – heilt spor med skrå kant. Ingen JS-feil.
+
 ### Snowdeep v1.6.184 – heilt spor: stillstand, transportgrense 49 km/t, fargar i avspelinga og heil snøflate i 3D
 - **Bakgrunn (eigaren):** sporet etter maskina hadde mellomrom – i avspelinga (Dalevegen, Kyrkjevegen) og i 3D (berre
   spreidde ruter). På Kyrkjevegen var det mellomrom der eigaren stoppa for å lese av djupna, med FIX heile tida.
