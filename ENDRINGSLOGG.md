@@ -9,6 +9,25 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-02
 
+### Snowdeep v1.6.192 – tidlegare trakka spor synest i kartet og 3D (også utan GNSS)
+- **Bakgrunn (eigaren):** «Flate 72 t» viste ingen tidlegare spor utan GNSS. Analysen viste tre grunnar: Flate-knappen
+  styrte berre estimatet framfor maskina (krev posisjon), kartet viste aldri snøflateminnet, og 3D viste berre ±150 m
+  rundt midten av terrengmodellen – med alle spor frå 7 døgn, uavhengig av Flate-valet.
+- **Avgjerd (eigaren sa ja til 1–4):**
+  1. **Kartet:** med Flate på blir snøflateminnet teikna for heile utsnittet, blekare enn sporet i økta og under det,
+     farga etter snødjupne. Berre spor innanfor dei valde timane. Fungerer utan GNSS. Mange ruter blir slått saman
+     (2, 4, 8 m) så kartet held seg raskt (maks 40 000 ruter). Ny teneste: `/api/surface/area`.
+  2. **3D følgjer same val:** Flate AV = berre denne økta; elles berre spor frå dei valde timane (`maxh` til
+     `/api/surface/cells`). Byte av val byggjer flata opp att utan å røre sporet i økta.
+  3. **Utan GNSS opnar kart og 3D der det sist vart køyrt** (nyaste ruta i minnet, når ho er innanfor valet og
+     terrengmodellen). Teksten seier «VISER DER DET SIST VART KØYRT». Elles midten av terrengmodellen som før.
+  4. **Kor mykje som finst:** Flate-menyen viser areal for kvart val («siste 3 t · 1 920 m²» / «ingen spor»), og
+     meldinga ved val seier kor mykje som finst eller at det ikkje finst noko. Ny teneste: `/api/surface/summary`.
+- **Merk:** fargen i kartet er overflata minus det glatta terrenget som er lagra i minnet (rask, utan oppslag i
+  terrengmodellen) – kan skilje litt frå sporet i økta ved skarpe terrengkantar. Legenda: «Blek = tidlegare spor».
+- **Test:** testterreng med to lagra spor (2 t og 30 t): 72 t viser begge, 24 t berre det nye, AV ingen; 3D opna ved
+  sist køyrde spor; ingen JS-feil. testsnofylling, testsnoklynge, testveg, testtransport og testkontorkopling OK.
+
 ### Snowdeep v1.6.191 – grå maskin i 3D og frontrute utan GNSS
 - **Kva:** Utan GNSS-posisjon blir maskina no vist midt på terrengmodellen i 3D-terreng og Frontrute, men grå og
   gjennomsiktig. Teksten nedst seier «INGEN GNSS – MASKINA ER IKKJE PLASSERT (GRÅ) – VISER MIDTEN AV TERRENGMODELLEN».

@@ -12,7 +12,7 @@ No third-party packages required for the core service.
 Windows COM ports are supported through a tiny PowerShell serial bridge if pyserial
 is not installed; installing pyserial is recommended for reliable binary RTCM.
 """
-VERSION="1.6.191"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
+VERSION="1.6.192"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
 import sys
 import argparse, base64, collections, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
 from pathlib import Path
@@ -1371,7 +1371,22 @@ class API(http.server.BaseHTTPRequestHandler):
             q=urllib.parse.parse_qs(u.query); test=bool(STATE.get("simulated"))
             try:
                 f=lambda k,d=None: float(q[k][0]) if k in q and q[k][0] not in ("","null") else d
-                r={"ok":True,"test":test,"cells":SURF.cells_near(f("lat"),f("lon"),min(f("half",150.0),200.0),test=test)}
+                r={"ok":True,"test":test,"cells":SURF.cells_near(f("lat"),f("lon"),min(f("half",150.0),200.0),test=test,
+                                                                  max_age_h=f("maxh",24.0*SF.KEEP_DAYS))}
+            except Exception as e: r={"ok":False,"error":str(e)}
+            self.headers_ok(); self.wfile.write(json.dumps(r).encode()); return
+        if u.path in ("/api/surface/area","/api/surface/summary"):   # v1.6.192: tidlegare spor i kartet og på Flate-knappen
+            q=urllib.parse.parse_qs(u.query); test=bool(STATE.get("simulated"))
+            try:
+                f=lambda k,d=None: float(q[k][0]) if k in q and q[k][0] not in ("","null") else d
+                if u.path.endswith("area"):
+                    r=SURF.area(f("s"),f("w"),f("n"),f("e"),test=test,max_age_h=min(f("maxh",24.0),24.0*SF.KEEP_DAYS))
+                else:
+                    r=SURF.summary([3,5,10,15,24,48,72],test=test); l=r.get("last")
+                    if l and T.AVAILABLE:
+                        try: l["terrain"]=TERR.height(l["lat"],l["lon"]) is not None
+                        except Exception: l["terrain"]=False
+                r.update(ok=True,test=test)
             except Exception as e: r={"ok":False,"error":str(e)}
             self.headers_ok(); self.wfile.write(json.dumps(r).encode()); return
         if u.path in ("/api/surface/ahead","/api/surface/status"):   # estimat framfor maskina frå tidlegare snøoverflate

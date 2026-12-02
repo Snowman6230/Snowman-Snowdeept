@@ -3739,7 +3739,7 @@
         ><button data-v="frontrute" onclick="pickView('frontrute')"><i>⧈</i>Frontrute<small>frå førarhuset</small></button>
       </div>
       <div id="surfMenu" class="viewMenu hide">
-        <b>ESTIMAT FRÅ TIDLEGARE TRAKKA OVERFLATE – BRUK FLATE FRÅ SISTE …</b>
+        <b>TIDLEGARE TRAKKA SPOR (KART OG 3D) OG ESTIMAT – BRUK FLATE FRÅ SISTE …</b>
         <button data-h="0" onclick="pickSurf(0)"><i>✕</i>AV<small>berre denne økta</small></button
         ><button data-h="3" onclick="pickSurf(3)"><i>3</i>timar<small>siste 3 t</small></button
         ><button data-h="5" onclick="pickSurf(5)"><i>5</i>timar<small>siste 5 t</small></button
@@ -3833,7 +3833,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.191";
+      const APP_VERSION = "1.6.192";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -4231,10 +4231,18 @@
         async check() {
           if (pos) return (this.at = null);
           try {
-            let r = await fetch("api/terrain/centre").then((x) => x.json());
+            // v1.6.192: med Flate på blir kart og 3D opna der det sist vart køyrt (innanfor dei valde timane og
+            // terrengmodellen), elles midt på terrengmodellen som før
+            let l = PREV.sum && PREV.sum.last,
+              r;
+            if (cfg.surfMem !== false && l && l.terrain && l.age_h <= surfHours()) r = { ok: true, lat: l.lat, lon: l.lon, last: true };
+            else r = await fetch("api/terrain/centre").then((x) => x.json());
             if (!r.ok) return;
+            let moved = !this.at || this.at[0] !== r.lat || this.at[1] !== r.lon;
             this.at = [r.lat, r.lon];
-            this.name = r.name;
+            this.last = !!r.last;
+            if (r.name) this.name = r.name;
+            if (!moved && this.done) return;
             if (!this.done && !pos) {
               this.done = true; // éin gong ved oppstart: flytt kartet til terrengmodellen
               map.setView(this.at, map.getZoom(), { animate: false });
@@ -4246,7 +4254,7 @@
           } catch (e) {}
         },
       };
-      setTimeout(() => NOGPS.check(), 4000);
+      setTimeout(() => prevSummary().then(() => NOGPS.check()), 2500);
       setInterval(() => !pos && NOGPS.check(), 60000);
       const T3D = (function () {
         const HALF = 150,
@@ -4940,10 +4948,19 @@
           if (src === "demo") return;
           let my = ++snowReq;
           try {
-            let r = await (await fetch("api/surface/cells?lat=" + p.lat0 + "&lon=" + p.lon0 + "&half=" + HALF)).json();
+            // v1.6.192: 3D følgjer Flate-valet – AV viser berre denne økta, elles berre spor frå dei valde timane
+            let maxh = cfg.surfMem === false ? 0 : surfHours();
+            let r = await (await fetch("api/surface/cells?lat=" + p.lat0 + "&lon=" + p.lon0 + "&half=" + HALF + "&maxh=" + maxh)).json();
             if (my !== snowReq || patch !== p || !r.ok) return;
             let n = p.n,
               got = new Uint8Array(n * n);
+            // tidlegare innlasta flate (ikkje spor frå denne økta) blir teken bort før ho blir lagd inn på nytt
+            for (let k = 0; k < n * n; k++)
+              if (!segMark[k] && (!isNaN(SN[k]) || (EDGE && !isNaN(EDGE[k])))) {
+                SN[k] = NaN;
+                if (EDGE) EDGE[k] = NaN;
+                snowTop(k);
+              }
             snowCells = [];
             // Endring sidan førre preparering: alle lagra ruter (også frå denne økta), farga etter overflate − førre overflate
             chgCells = r.cells.map((c) => {
@@ -5681,7 +5698,11 @@
             snowInfo = snowOn3d() && SN ? snowArea() : 0;
           }
           $("t3dInfo").textContent =
-            (pos ? "3D-TERRENG · " : "INGEN GNSS – MASKINA ER IKKJE PLASSERT (GRÅ) – VISER MIDTEN AV TERRENGMODELLEN · ") +
+            (pos
+              ? "3D-TERRENG · "
+              : "INGEN GNSS – MASKINA ER IKKJE PLASSERT (GRÅ) – VISER " +
+                (NOGPS.last ? "DER DET SIST VART KØYRT" : "MIDTEN AV TERRENGMODELLEN") +
+                " · ") +
             patch.layers.join(", ") +
             " · " +
             Math.round(sm.h) +
@@ -6281,12 +6302,115 @@
         persistCfg();
         surfLabel();
         logClient("action", "Estimat frå tidlegare overflate: " + (h > 0 ? "siste " + h + " t" : "AV"));
-        toast(h > 0 ? "Estimat frå tidlegare trakka overflate: siste " + h + " timar" : "Estimat frå tidlegare overflate: AV – berre målingar frå denne økta");
+        let a = PREV.sum && h > 0 ? PREV.sum.areas[String(h)] || 0 : null;
+        toast(
+          h > 0
+            ? "Tidlegare trakka spor: siste " + h + " timar" + (a == null ? "" : a ? " – " + Math.round(a).toLocaleString("nb-NO") + " m² i minnet" : " – INGEN spor i minnet for desse timane")
+            : "Tidlegare spor: AV – berre målingar frå denne økta",
+        );
         SURFR = null;
         surfAt = 0;
         updateAhead(true);
         surfStatus();
+        prevSchedule(0);
+        T3D.snowReload();
+        renderLegend();
+        prevSummary().then(() => !pos && NOGPS.check());
       }
+      /* v1.6.192 (eigaren): TIDLEGARE SPOR. Med Flate på blir snøflateminnet (spor frå tidlegare køyringar innanfor dei
+         valde timane) teikna i kartet for heile utsnittet, blekare enn sporet i denne økta og under det – også utan GNSS.
+         Fargen er snødjupna (overflata minus det glatta terrenget i minnet). Mange ruter blir slått saman til 2, 4, 8 m. */
+      const prevPane = (map.createPane("prevPane"), map.getPane("prevPane"));
+      prevPane.style.zIndex = 385;
+      prevPane.style.opacity = 0.38;
+      prevPane.style.pointerEvents = "none";
+      const PREV = { ov: null, req: 0, t: null, sum: null };
+      function prevClear() {
+        if (PREV.ov) map.removeLayer(PREV.ov);
+        PREV.ov = null;
+      }
+      function prevSchedule(ms) {
+        clearTimeout(PREV.t);
+        PREV.t = setTimeout(prevLoad, ms == null ? 400 : ms);
+      }
+      async function prevLoad() {
+        let my = ++PREV.req;
+        if (cfg.surfMem === false || src === "demo") return prevClear();
+        let b = map.getBounds(),
+          r = null;
+        try {
+          r = await fetch(
+            "api/surface/area?s=" + b.getSouth() + "&w=" + b.getWest() + "&n=" + b.getNorth() + "&e=" + b.getEast() + "&maxh=" + surfHours(),
+          ).then((x) => x.json());
+        } catch (e) {}
+        if (my !== PREV.req || !r || !r.ok) return;
+        if (!r.cells.length || cfg.surfMem === false) return prevClear();
+        let la0 = 90,
+          la1 = -90,
+          lo0 = 180,
+          lo1 = -180;
+        r.cells.forEach((c) => {
+          la0 = Math.min(la0, c[0]);
+          la1 = Math.max(la1, c[0]);
+          lo0 = Math.min(lo0, c[1]);
+          lo1 = Math.max(lo1, c[1]);
+        });
+        let mLat = 111320,
+          mLng = 111320 * Math.cos((((la0 + la1) / 2) * Math.PI) / 180),
+          ext = Math.max((la1 - la0) * mLat, (lo1 - lo0) * mLng) + 4 * r.cell,
+          px = Math.max(r.cell / 2, ext / 4096), // meter per piksel
+          pad = 2 * r.cell,
+          s0 = la0 - pad / mLat,
+          n0 = la1 + pad / mLat,
+          w0 = lo0 - pad / mLng,
+          e0 = lo1 + pad / mLng,
+          W = Math.max(1, Math.ceil(((e0 - w0) * mLng) / px)),
+          H = Math.max(1, Math.ceil(((n0 - s0) * mLat) / px)),
+          sq = Math.max(2, (r.cell / px) * 1.5),
+          cv = document.createElement("canvas");
+        cv.width = W;
+        cv.height = H;
+        let cx = cv.getContext("2d"),
+          tgt = targetColorsOn();
+        r.cells.forEach((c) => {
+          cx.fillStyle = tgt ? snowColor(Math.max(0, c[2]), [c[0], c[1]]) : depthColor(Math.max(0, c[2]));
+          // runde flekkar (som i 3D): kanten følgjer sporet utan trappetrinn når kartet blir forstørra
+          cx.beginPath();
+          cx.arc(((c[1] - w0) * mLng) / px, ((n0 - c[0]) * mLat) / px, sq / 2, 0, 2 * Math.PI);
+          cx.fill();
+        });
+        let ov = L.imageOverlay(cv.toDataURL(), [[s0, w0], [n0, e0]], { pane: "prevPane", interactive: false, className: "prevImg" });
+        if (my !== PREV.req) return;
+        prevClear();
+        PREV.ov = ov.addTo(map);
+      }
+      // Kor mykje tidlegare spor som finst for kvart val (m²), og kvar det sist vart køyrt
+      async function prevSummary() {
+        try {
+          let r = await fetch("api/surface/summary").then((x) => x.json());
+          if (!r.ok) return;
+          PREV.sum = r;
+          const fmt = (a) => (a >= 10000 ? (a / 1000).toFixed(a >= 100000 ? 0 : 1).replace(".", ",") + " daa" : Math.round(a).toLocaleString("nb-NO") + " m²");
+          document.querySelectorAll("#surfMenu button").forEach((bt) => {
+            let h = +bt.dataset.h,
+              sm = bt.querySelector("small");
+            if (!h || !sm) return;
+            if (!sm.dataset.base) sm.dataset.base = sm.textContent;
+            let a = r.areas[String(h)] || 0;
+            sm.textContent = sm.dataset.base + " · " + (a ? fmt(a) : "ingen spor");
+          });
+          let a = cfg.surfMem === false ? null : r.areas[String(surfHours())] || 0;
+          $("surfBtn").title =
+            "Tidlegare trakka spor (kart og 3D) og estimat framfor maskina – " +
+            (a == null ? "AV" : a ? fmt(a) + " dei siste " + surfHours() + " timane" : "ingen spor dei siste " + surfHours() + " timane");
+          return a == null ? null : fmt(a) + (a ? "" : "");
+        } catch (e) {}
+      }
+      map.on("moveend", () => prevSchedule());
+      setInterval(() => {
+        prevSchedule(0);
+        prevSummary();
+      }, 120000);
       // v1.6.118: hellinga på førarskjermen. Figuren er maskina sett bakfrå; ho hallar med sidehellinga (+ = høgre side ned).
       let lastTilt = null;
       function tiltCell(t) {
@@ -7300,6 +7424,7 @@
             )
             .join("") +
           (src === "demo" ? "" : '<div class=leg><i class=sw style="background:' + NEUTRAL + '"></i>Preparert (ikkje målt)</div>') +
+          (src === "demo" || cfg.surfMem === false ? "" : '<div class=leg><i class=sw style="background:#fff;opacity:.5"></i>Blek = tidlegare spor (' + surfHours() + " t)</div>") +
           "</div>";
       }
       function updateMachine() {

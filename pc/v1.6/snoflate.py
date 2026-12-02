@@ -258,6 +258,53 @@ class SnowSurface:
                         None if c[4] is None else round(c[4], 3)])
         return out
 
+    def area(self, s, w, n, e, test=False, max_age_h=72, max_cells=40000):
+        """v1.6.192: tidlegare spor i eit kartutsnitt (lat/lon-boks) til kartet. Ruter yngre enn max_age_h, utan
+        feilmålingar (same filter som 3D). Blir slått saman til større ruter (2, 4, 8 … m) når det er mange, så svaret
+        aldri blir over max_cells. Returnerer {cell, cells: [[lat, lon, snødjupne, alder_t], …]}; snødjupna er
+        overflata minus det glatta terrenget som er lagra i ruta."""
+        if None in (s, w, n, e):
+            return {"cell": 1, "cells": []}
+        z = zone_of((w + e) / 2)
+        cs = [utm_forward(la, lo, z) for la in (s, n) for lo in (w, e)]
+        E0, E1 = min(c[0] for c in cs) - 1, max(c[0] for c in cs) + 1
+        N0, N1 = min(c[1] for c in cs) - 1, max(c[1] for c in cs) + 1
+        lim = time.time() - max_age_h * 3600
+        with self.lock:
+            v = [(k, c) for k, c in self.cells.items()
+                 if k[0] == z and c[2] == bool(test) and c[1] >= lim and E0 <= k[1] <= E1 and N0 <= k[2] <= N1
+                 and plausible(c[0], c[3])]
+        v = drop_small_clusters(v)
+        size = 1
+        while len(v) / (size * size) > max_cells and size < 64:
+            size *= 2
+        now = time.time()
+        agg = {}
+        for k, c in v:
+            a = agg.setdefault((k[1] // size, k[2] // size), [0.0, 0, 1e18])
+            a[0] += c[0] - c[3]
+            a[1] += 1
+            a[2] = min(a[2], now - c[1])
+        out = []
+        for (i, j), a in agg.items():
+            la, lo = utm_inverse((i + 0.5) * size, (j + 0.5) * size, z)
+            out.append([round(la, 7), round(lo, 7), round(a[0] / a[1], 2), round(a[2] / 3600, 1)])
+        return {"cell": size, "cells": out}
+
+    def summary(self, hours, test=False):
+        """v1.6.192: kor mykje tidlegare spor som finst (m², éi 1 m-rute = 1 m²) for kvart val av timar, og den nyaste
+        ruta (der det sist vart køyrt) – til Flate-knappen og til å opne 3D der utan GNSS."""
+        now = time.time()
+        with self.lock:
+            v = [(k, c[1]) for k, c in self.cells.items() if c[2] == bool(test) and plausible(c[0], c[3])]
+        areas = {str(h): sum(1 for _, t in v if t >= now - h * 3600) for h in hours}
+        last = None
+        if v:
+            k, t = max(v, key=lambda x: x[1])
+            la, lo = utm_inverse(k[1] + 0.5, k[2] + 0.5, k[0])
+            last = {"lat": round(la, 7), "lon": round(lo, 7), "age_h": round((now - t) / 3600, 2)}
+        return {"areas": areas, "last": last}
+
     def at(self, lat, lon, terrain_height, test=False, max_age_h=72):
         """Estimert snødjupne akkurat her frå lagra overflate (til «sist målt her» når målinga manglar)."""
         if lat is None or lon is None:
