@@ -9,6 +9,13 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-03
 
+### Greina `stabil` flytt til v1.6.194 (ny vising)
+- **Kva:** `stabil` peikar no på v1.6.194, så «Hent siste versjon» i SNOWMAN Snowdeep hentar den nye visinga.
+- **Kvifor / avgjerd:** Eigaren sa ja (03.12 kl. 09.31) og vil oppdatere frå SNOWMAN. Vegen tilbake er uendra:
+  Innst. › System › Skjermbilete › KLASSISK, «Gå tilbake til førre versjon» (lokal kopi av v1.6.193), eller greinene
+  `snowdeep-1.6.193` / `snowdeep-1.6.192`.
+
+
 ### Snowdeep v1.6.194 – NY VISING (nytt skjermbilete), med klassisk vising som val
 - **Kva:** Nytt skjermbilete etter utkastet eigaren har godkjent (Design-utkast «SNOWMAN Snowdeep – utkast til nytt
   skjermbilete», A/A2/A3):
