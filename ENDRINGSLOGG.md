@@ -9,6 +9,14 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-03
 
+### Office v1.5.3 og Base v1.5.1 – same logo som SNOWMAN Snowdeep
+- **Kva:** Kontorsida (SNOWMAN Office) og status- og oppsettsida i SNOWMAN Base viser no same logo som førarskjermen:
+  kvite fjelltoppar over SNOWMAN, «by Alpindata · Office» / «by Alpindata · Base» under. Før stod det berre
+  «SNOWMAN Office» / «SNOWMAN Base» som tekst.
+- **Kvifor:** Eigaren vil ha same logo i alle tre programma.
+- **Avgjerd (eigaren):** namnet på anlegget skal ikkje stå fast i teksten i SNOWMAN (anleggsnamnet frå innstillingane
+  er data og blir vist som før).
+
 ### Snowdeep v1.6.193 – tryggleik før montering i maskin (kodegjennomgangen 03.12, punkt 1–4, 9 og 10)
 Eigaren bad om ein gjennomgang av koden før maskina skal brukast av førarar, og sa ja til tilrådinga om å rette
 punkt 1–4, 9 og 10 først (rapporten: prosjektet «kodegjennomgang-snowdeep-2026-12-03»).
