@@ -7,6 +7,35 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ---
 
+## 2026-12-03
+
+### Snowdeep v1.6.193 – tryggleik før montering i maskin (kodegjennomgangen 03.12, punkt 1–4, 9 og 10)
+Eigaren bad om ein gjennomgang av koden før maskina skal brukast av førarar, og sa ja til tilrådinga om å rette
+punkt 1–4, 9 og 10 først (rapporten: prosjektet «kodegjennomgang-snowdeep-2026-12-03»).
+- **1 Innstillingane tolar straumbrot.** `snowman-config.local.json` blir skriven med fsync og ein reservekopi
+  (`.bak`, den førre gode utgåva). Er fila øydelagd ved oppstart, blir reservekopien brukt og sett på plass att, den
+  øydelagde blir teken vare på (`.oydelagd-<tid>`), og det står i feltloggen. Før: standardverdiar (ingen port, «kalibrering
+  manglar») som så vart lagra over den gamle fila. Same reservekopi for `data/ui-config.json`. Test: `testinnstillingar.py`.
+- **2 Snøflateminnet held farten når det veks.** Romleg indeks (blokker på 32 m) og lagring i eigen tråd, i bolkar.
+  Målt med 500 000 ruter (om lag ei veke på Fjellsætra): kart heile anlegget 4,9 → 0,8 s, kartutsnitt 200 m 0,37 s;
+  lagringa (1,6 s kvart 30. s) går ikkje lenger i GNSS-tråden – lengste venting for ei ny måling under lagring 0,18 s
+  (før 1,7 s). Ved svært mange ruter i kartet blir naboskapsfilteret bytt med krav om at ¼ av kvar samla rute er målt.
+  Test: `testsnoindeks.py` (same svar som full gjennomgang).
+- **3 Posisjonen kjem først.** Posisjon og snødjupne blir lagra før snøflateminnet og tverrlinja. Feil i dei to blir
+  skrivne i feltloggen (høgst kvart 5. min) og stoppar ikkje lenger GNSS (før: «INGEN DATA»).
+- **4 Stabil oppdatering og gå tilbake til førre.** «Hent siste versjon» hentar frå greina **stabil** (berre versjonar
+  eigaren har godkjent), ikkje `main`. Utviklar-PC kan velje `{"kanal": "main"}` i `data/oppdatering.json`; git-installasjonar
+  er som før. Før kvar oppdatering blir versjonen som køyrer lagra i `data/forrige-versjon.zip`, og «Gå tilbake» legg han
+  tilbake utan nett (og byter plass, så ein kan gå fram att). Utan kopi: v1.6.178 frå GitHub som før. Innst. › System viser
+  kva «Gå tilbake» går til og kva kanal maskina følgjer. Test: `testoppdatering.py`.
+- **9 Førarmodus.** Innst. › System › «LÅS INNSTILLINGANE MED PIN-KODEN»: Innst. (og Historikk) spør då etter PIN-koden
+  (same kode som for kioskmodus), rett kode opnar i 15 min. Verktøylinja er open. Feil kode blir logga.
+- **10 Status i raudt.** «GNSS AV – IKKJE TILKOPLA / INGA TENESTE» er raud (var grøn), mobil-GPS gul. Heile statusen får
+  fargen (før berre øvste linja).
+- **Avgjerd:** greina `stabil` startar på v1.6.193. Ho blir berre flytta når eigaren seier at ein versjon er prøvd og
+  verkar. SNOWMAN Office og Base hentar framleis frå `main` (eiga avgjerd, krev ny Office-/Base-versjon).
+- **Test:** alle 15 testane OK; ende-til-ende med simulert mottakar mot testterreng: snødjupne innan 0–2,2 cm av fasit.
+
 ## 2026-12-02
 
 ### Snowdeep v1.6.192 – tidlegare trakka spor synest i kartet og 3D (også utan GNSS)

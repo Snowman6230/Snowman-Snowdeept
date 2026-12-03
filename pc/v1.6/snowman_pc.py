@@ -12,9 +12,9 @@ No third-party packages required for the core service.
 Windows COM ports are supported through a tiny PowerShell serial bridge if pyserial
 is not installed; installing pyserial is recommended for reliable binary RTCM.
 """
-VERSION="1.6.192"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
+VERSION="1.6.193"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
 import sys
-import argparse, base64, collections, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
+import argparse, base64, shutil, collections, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
 from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
@@ -300,9 +300,29 @@ CFG = {"serial_port":"","baud":115200,"caster":"","caster_port":2101,"mountpoint
        "kontor_on":False,"kontor_host":"","kontor_port":8790,"kontor_user":"","kontor_pass":"","kontor_maskinnamn":"",
        # v1.6.138: ute i bakken (sanntid): det faste namnet til anlegget og maskinporten til Office (valfri)
        "kontor_host_ute":"","kontor_port_ute":8791,"kontor_sanntid":True}
+CFG_NOTE=[]   # v1.6.193: melding til feltloggen når innstillingane vart henta frå reservekopien
+def read_json_safe(path):
+    """v1.6.193: les ei innstillingsfil. Er ho øydelagd (t.d. straumbrot medan ho vart skriven), blir ho teken vare på
+    som <namn>.oydelagd-<tid> og reservekopien (<namn>.bak, den førre gode utgåva) blir brukt. Returnerer
+    (data, kjelde) der kjelde er "fil", "reserve" eller None (ingen fil)."""
+    path=Path(path); bak=path.with_name(path.name+".bak")
+    try: return json.loads(path.read_text("utf-8")),"fil"
+    except FileNotFoundError: pass
+    except Exception as e:
+        try: shutil.copy2(path,path.with_name(path.name+".oydelagd-"+time.strftime("%Y%m%d-%H%M%S")))
+        except Exception: pass
+        CFG_NOTE.append(f"{path.name} var øydelagd ({e})")
+    try:
+        d=json.loads(bak.read_text("utf-8"))
+        CFG_NOTE.append(f"{path.name}: henta frå reservekopien {bak.name}")
+        try: write_atomic(path,json.dumps(d,ensure_ascii=False,indent=1))   # set den gode utgåva på plass att
+        except Exception: pass
+        return d,"reserve"
+    except Exception: return None,None
 def load_cfg():
     try:
-        raw=json.loads(CFG_FILE.read_text("utf-8"))
+        raw,_=read_json_safe(CFG_FILE)
+        if raw is None: raise FileNotFoundError
         for k in ("on","host","port","user","pass","maskinnamn"):   # v1.6.136 → v1.6.137: Base → Office
             if "base_"+k in raw and "kontor_"+k not in raw: raw["kontor_"+k]=raw["base_"+k]
         if raw.get("kontor_port") in (0,"",None): raw["kontor_port"]=8790
@@ -316,8 +336,7 @@ REAL_PORT=[None]   # seriellporten til ekte mottakar; simulatorporten blir aldri
 def save_cfg():
     d=dict(CFG)
     if REAL_PORT[0] is not None: d["serial_port"]=REAL_PORT[0]
-    try:
-        tmp=CFG_FILE.with_name(CFG_FILE.name+".tmp"); tmp.write_text(json.dumps(d,indent=1),"utf-8"); os.replace(tmp,CFG_FILE)
+    try: write_atomic(CFG_FILE,json.dumps(d,indent=1),bak=True)   # v1.6.193: fsync + reservekopi (straumbrot i maskina)
     except Exception as e: print("Kunne ikkje lagre config:",e)
 HUD={"t":0}   # siste tilstand frå førarskjermen (prep, tid, demo, mål), til HUD-visinga
 DEPTH_TXT={"OUTSIDE":"UTANFOR TERRENGMODELL","NO_CAL":"KALIBRERING MANGLAR","NO_FIX":"IKKJE MÅLT – KREV RTK FIX",
@@ -385,9 +404,19 @@ serial_obj=None
 ntrip_sock=None
 
 UI_CFG=DATA/"ui-config.json"   # innstillingane i førarskjermen – same i kiosk og vanleg vindauge
-def write_atomic(path,text):
-    """Skriv trygt: først til mellombels fil, så bytt ut. Straumbrot midt i gir aldri ei halvskriven fil."""
+def write_atomic(path,text,bak=False):
+    """Skriv trygt: først til mellombels fil, så bytt ut. Straumbrot midt i gir aldri ei halvskriven fil.
+    bak=True (v1.6.193): den førre utgåva blir først kopiert til <namn>.bak – men berre om ho er gyldig JSON, så ein
+    reservekopi aldri blir overskriven av ei øydelagd fil."""
     path=Path(path); path.parent.mkdir(parents=True,exist_ok=True)
+    if bak and path.exists():
+        try:
+            old=path.read_text("utf-8"); json.loads(old)
+            if old!=text:
+                b=path.with_name(path.name+".bak.tmp")
+                with open(b,"w",encoding="utf-8") as f: f.write(old); f.flush(); os.fsync(f.fileno())
+                os.replace(b,path.with_name(path.name+".bak"))
+        except Exception: pass
     tmp=path.with_name(path.name+".tmp")
     with open(tmp,"w",encoding="utf-8") as f:
         f.write(text); f.flush(); os.fsync(f.fileno())
@@ -529,7 +558,7 @@ def surf_upd(dstat,det,lat,lon,ter,hdg=None,g=None):
                                        pv["s"]+(det["surface"]-pv["s"])*f,TERR.height,test=test,side_slope=sd)
             except Exception as e:
                 if now-LOGRATE.get("surffill",0)>60: LOGRATE["surffill"]=now; LOG.event(f"Snøflateminnet (fylling): {e}",err=True)
-        c=SURF.add_swath(lat,lon,hdg,w,det["surface"],TERR.height,test=test,side_slope=side); SURF.save()
+        c=SURF.add_swath(lat,lon,hdg,w,det["surface"],TERR.height,test=test,side_slope=side)   # v1.6.193: lagring i eigen tråd
         SURFX["prev"]={"lat":lat,"lon":lon,"t":now,"s":det["surface"],"side":side} if hdg is not None else None
         L=SURFX["chg"]; L.append((now,c)); del L[:-15]
         v=[x[1] for x in L if x[1] is not None and now-x[0]<5]
@@ -586,8 +615,6 @@ def parse_gga(line):
             LOG.event(f"Snødjupne-status: {pst} → {dstat} ({DEPTH_TXT.get(dstat,'OK') if dstat!='OK' else 'snødjupne blir vist'}); "
                       f"høgd {det.get('H')}, overflate {det.get('surface')}, terreng {det.get('terrain')}, rå {det.get('raw')}, "
                       f"lag {(ter or {}).get('name','-')}",err=dstat in ("NEGATIVE","NO_GEOID","NO_HEIGHT","NO_ENGINE"))
-        surf_upd(dstat,det,mlat,mlon,ter,h if v>=0.3 else None,g if tilt.get("src") in ("IMU","antenne") else None)
-        skjer_upd(dstat,det,mlat,mlon,g,h)
         update(last_gga=line.strip(), fix=fix,
                satellites=int(p[7] or 0), hdop=float(p[8]) if p[8] else None,
                altitude=alt, geoid_sep=sep, lat=lat, lon=lon, tilt=tilt, geoid_model=None if gN is None else round(gN,3),
@@ -595,6 +622,14 @@ def parse_gga(line):
                h_ell=None if alt is None else round(alt+(sep or 0),3), corr_age=corr_age, base_id=base_id,
                terrain=ter, depth=None if depth is None else round(depth,3), depth_status=dstat, depth_detail=det)
         update(speed=round(v,2), course=None if h is None else round(h))
+        # v1.6.193: posisjon og snødjupne er lagra over – tilleggsfunksjonane kjem etterpå, kvar for seg, så ein feil
+        # i snøflateminnet eller tverrlinja aldri stoppar GNSS (før kasta ein slik feil heile posisjonen → «INGEN DATA»)
+        for nm,fn in (("snøflateminnet",lambda: surf_upd(dstat,det,mlat,mlon,ter,h if v>=0.3 else None,g if tilt.get("src") in ("IMU","antenne") else None)),
+                      ("tverrlinja",lambda: skjer_upd(dstat,det,mlat,mlon,g,h))):
+            try: fn()
+            except Exception as e:
+                if time.time()-LOGRATE.get("x_"+nm,0)>300:
+                    LOGRATE["x_"+nm]=time.time(); LOG.event(f"Feil i {nm} (posisjon og snødjupne går som vanleg): {e}{where(e)}",err=True)
         LOG.row(STATE,CFG)
     except Exception as e:
         update(last_error=f"GGA parse: {e}")
@@ -1297,10 +1332,14 @@ class API(http.server.BaseHTTPRequestHandler):
                 r=[{"port":p.device,"desc":p.description or "","hwid":p.hwid or ""} for p in sorted(list_ports.comports(),key=lambda p:p.device)]
             except Exception: r=[]
             self.headers_ok(); self.wfile.write(json.dumps({"ok":True,"ports":r}).encode()); return
+        if u.path=="/api/tilbake-info":   # v1.6.193: kva «Gå tilbake» går til, og kva oppdateringskanal maskina følgjer
+            import start_snowman as SS
+            git=(Path(__file__).resolve().parent.parent.parent/".git").exists()
+            r={"ok":True,"forrige":SS.forrige_versjon(),"reserve":SS.TILBAKE_VER,"kanal":"git" if git else SS.kanal()}
+            self.headers_ok(); self.wfile.write(json.dumps(r).encode()); return
         if u.path=="/api/ui-config":
-            try: d=json.loads(UI_CFG.read_text("utf-8"))
-            except Exception: d={}
-            self.headers_ok(); self.wfile.write(json.dumps(d).encode()); return
+            d,_=read_json_safe(UI_CFG)   # v1.6.193: øydelagd fil → reservekopien
+            self.headers_ok(); self.wfile.write(json.dumps(d or {}).encode()); return
         if u.path=="/api/control":
             r=KON.listing(CFG,STATE); r.update(ok=True,simTruth=sim_truth(),fix=STATE.get("fix"),depth=STATE.get("depth"),
                 raw=(STATE.get("depth_detail") or {}).get("raw"),depth_status=STATE.get("depth_status"),zOff=CFG["zOff"],calibrated=CFG["calibrated"])
@@ -2034,7 +2073,7 @@ class API(http.server.BaseHTTPRequestHandler):
                     log_changes("førarskjerm",oc,nc,("mname","machine","blade","bladeN","tiller","tillerN","target","tol","bounds","northUp",
                                 "detail3d","snow3d","snow3dMode","targetColors","estOn","bgOn","viewMode","demoD","antX","antY","antN","ant2X","ant2Y","bladeX","bigBtn","profilOn","surfMem","surfH","kbMode","teleOn","wxGood","wxMarg","wxWind","aiOpen","aiGunRate","voiceOn","voiceProactive"))
                 except Exception: pass
-                write_atomic(UI_CFG,json.dumps(d,ensure_ascii=False,indent=1))
+                write_atomic(UI_CFG,json.dumps(d,ensure_ascii=False,indent=1),bak=True)
                 self.headers_ok(); self.wfile.write(b'{"ok":true}')
             except Exception as e:
                 self.headers_ok(400); self.wfile.write(json.dumps({"ok":False,"error":str(e)}).encode())
@@ -2598,6 +2637,8 @@ def main():
     if a.kontor: MODUS[0]="kontor"
     STATE["modus"]=MODUS[0]
     load_cfg()
+    for m in CFG_NOTE: LOG.event("Innstillingar: "+m,err=True)
+    SURF.start_saver()   # v1.6.193: snøflateminnet blir lagra i eigen tråd kvart 30. sekund   # v1.6.193: straumbrot – reservekopien vart brukt
     STATE["simulated"]=a.simulert
     if a.serial:
         if a.simulert: REAL_PORT[0]=CFG["serial_port"]; CFG["serial_port"]=a.serial   # berre for denne økta

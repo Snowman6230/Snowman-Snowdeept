@@ -154,7 +154,22 @@ def version():
 
 
 GH = "https://github.com/Snowman6230/Snowman-Snowdeept/archive/refs/heads/"
-ZIP_URL = GH + "main.zip"
+# v1.6.193: oppdateringa hentar frå greina «stabil» – berre versjonar som eigaren har godkjent etter test i maskin.
+# Utviklarar kan velje «main» i data/oppdatering.json: {"kanal": "main"}.
+KANAL_FIL = HERE / "data" / "oppdatering.json"
+
+
+def kanal():
+    try:
+        k = json.loads(KANAL_FIL.read_text("utf-8")).get("kanal")
+        return k if k in ("stabil", "main") else "stabil"
+    except Exception:
+        return "stabil"
+
+
+ZIP_URL = GH + "main.zip"   # (eldre namn – oppdater() brukar GH + kanal())
+# v1.6.193: «Gå tilbake» går til versjonen maskina hadde FØR siste oppdatering – ein lokal kopi (verkar utan nett).
+FORRIGE_ZIP = HERE / "data" / "forrige-versjon.zip"
 # v1.6.157: «Gå tilbake til førre versjon». Greina på GitHub med den siste versjonen som er kjend god i bakken.
 # Når ein ny versjon er prøvd og verkar, blir han lagra som ny greinsnamn her (snowdeep-<versjon>).
 TILBAKE_REF, TILBAKE_VER = "snowdeep-1.6.178", "1.6.178"   # v1.6.179 (eldre greiner frå 1.6.156 finst framleis)
@@ -170,11 +185,58 @@ def _last_ned(url):
         return urllib.request.urlopen(url, timeout=60).read()
 
 
+def _kopi_av_no():
+    """v1.6.193: zip av programfilene i pc-mappa (utan data, .venv og __pycache__), same oppbygnad som GitHub-zipen
+    (<rot>/pc/...), så _skriv_zip kan leggje han tilbake. Returnerer bytes."""
+    import io, zipfile
+    pcdir = HERE.parent
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in pcdir.rglob("*"):
+            rel = f.relative_to(pcdir).parts
+            if not f.is_file() or any(p in ("data", ".venv", "__pycache__", ".git") for p in rel):
+                continue
+            z.write(f, "snowman-kopi/pc/" + "/".join(rel))
+        z.writestr("snowman-kopi/VERSJON.txt", version())
+    return buf.getvalue()
+
+
+def forrige_versjon():
+    """Versjonen i den lokale kopien (None om det ikkje finst nokon)."""
+    import zipfile
+    try:
+        with zipfile.ZipFile(FORRIGE_ZIP) as z:
+            return z.read("snowman-kopi/VERSJON.txt").decode().strip()
+    except Exception:
+        return None
+
+
+def _lagre_kopi(data):
+    FORRIGE_ZIP.parent.mkdir(parents=True, exist_ok=True)
+    tmp = FORRIGE_ZIP.with_name(FORRIGE_ZIP.name + ".tmp")
+    with open(tmp, "wb") as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, FORRIGE_ZIP)
+
+
 def tilbake():
-    """Gå tilbake til versjonen i TILBAKE_REF (v1.6.157). Hentar heile pc-mappa frå den greina og skriv filene som er
-    ulike. Mappene data og .venv blir aldri rørte: innstillingar, terrengmodellar, kalibrering og historikk blir verande.
-    «Hent siste versjon» går fram att til nyaste."""
+    """Gå tilbake til førre versjon. v1.6.193: frå den lokale kopien som vart teken før siste oppdatering (byter
+    plass: versjonen du går frå, blir ny kopi, så du kan gå fram att same veg). Finst ingen kopi, blir greina i
+    TILBAKE_REF henta frå GitHub som før. Mappene data og .venv blir aldri rørte."""
     old = version()
+    fv = forrige_versjon()
+    if fv:
+        print(f"Går tilbake til v{fv} (lokal kopi frå før siste oppdatering) …")
+        no = _kopi_av_no()
+        with open(FORRIGE_ZIP, "rb") as f:
+            data = f.read()
+        n = _skriv_zip(data)
+        _lagre_kopi(no)   # byt plass – «gå tilbake» ein gong til går fram att
+        print(f"{n} filer skrivne. Ferdig: v{old} → v{version()}.")
+        print(f"Start SNOWMAN på nytt for å bruke v{version()}. Vil du fram att til v{old}: «Gå tilbake» ein gong til.")
+        return
     repo = HERE.parent.parent
     if (repo / ".git").exists() and shutil.which("git"):
         print(f"Hentar v{TILBAKE_VER} frå GitHub (git) …")
@@ -231,6 +293,22 @@ def _skriv_zip(data):
     return n
 
 
+def _ny_versjon(data):
+    """VERSION i nyaste pc/v*/snowman_pc.py i ein GitHub-zip (None om han ikkje finst)."""
+    import io, re, zipfile
+    best = None
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        for n in z.namelist():
+            p = n.split("/")
+            if len(p) == 4 and p[1] == "pc" and p[3] == "snowman_pc.py" and p[2].startswith("v"):
+                m = re.search(r'^VERSION="([^"]+)"', z.read(n).decode("utf-8", "replace"), re.M)
+                if m:
+                    t = tuple(int(x) for x in re.findall(r"\d+", m.group(1)))
+                    if best is None or t > best[0]:
+                        best = (t, m.group(1))
+    return best and best[1]
+
+
 def oppdater():
     """Hent siste versjon. Med git: git pull. Utan git (t.d. Windows med zip): last ned zip frå GitHub og
     skriv berre filer som er endra inn i pc-mappa. Mappene data og .venv blir aldri rørte."""
@@ -244,11 +322,17 @@ def oppdater():
         if r.returncode != 0:
             return print("Oppdateringa feila. Sjekk nettet, eller om du har endra filer i SNOWMAN-mappa.")
     else:
-        print("Lastar ned siste versjon frå GitHub …")
+        k = kanal()
+        print(f"Lastar ned siste {'godkjende ' if k == 'stabil' else ''}versjon frå GitHub (greina «{k}») …")
         try:
-            data = _last_ned(ZIP_URL)
+            data = _last_ned(GH + k + ".zip")
         except Exception as e:
             return print(f"Fekk ikkje lasta ned ({e}). Sjekk at PC-en er på nett.")
+        try:   # v1.6.193: kopi av versjonen som køyrer no, så «Gå tilbake» kan leggje han tilbake (utan nett)
+            if _ny_versjon(data) not in (None, old):
+                _lagre_kopi(_kopi_av_no())
+        except Exception as e:
+            print(f"(Fekk ikkje teke kopi av v{old}: {e})")
         n = _skriv_zip(data)
         print(f"{n} filer oppdaterte.")
         req = HERE / "requirements.txt"
@@ -272,7 +356,7 @@ def meny():
     print("  4  Start i kioskmodus (trakkemaskin)")
     print("  5  Hent siste versjon")
     print("  6  Stopp SNOWMAN")
-    print(f"  7  Gå tilbake til førre versjon (v{TILBAKE_VER})")
+    print(f"  7  Gå tilbake til førre versjon (v{forrige_versjon() or TILBAKE_VER})")
     print("  0  Avslutt")
     print()
     try:
@@ -284,7 +368,7 @@ def meny():
     if v == "6":
         return stopp()
     if v == "7":
-        if input(f"  Gå tilbake til v{TILBAKE_VER}? Innstillingar og terreng blir verande. (j/n): ").strip().lower() in ("j", "ja", "y"):
+        if input(f"  Gå tilbake til v{forrige_versjon() or TILBAKE_VER}? Innstillingar og terreng blir verande. (j/n): ").strip().lower() in ("j", "ja", "y"):
             return tilbake()
         return
     args = {"1": [], "2": ["sim"], "3": ["simanlegg"], "4": ["--kiosk"]}.get(v)

@@ -805,12 +805,14 @@
       .tabs button {
         flex: 1 1 30%;
       }
-      .rtk.warn b {
+      .rtk.warn b,
+      .rtk.warn span {
         color: #ffcf5b;
       }
-      .rtk.bad b {
+      .rtk.bad b,
+      .rtk.bad span {
         color: #ff6b5b;
-      }
+      } /* v1.6.193: heile statusen får fargen – før stod «IKKJE TILKOPLA» med grøn skrift */
       /* Vêr og snøproduksjon (Vêr-knappen): overlay over kartet. Berre kortet tek imot trykk –
          kart, spor, måling og økt går vidare under, og verktøylinja er alltid tilgjengeleg. */
       #wx {
@@ -3420,12 +3422,17 @@
             Kioskmodus viser berre SNOWMAN på skjermen – ingen oppgåvelinje eller nettlesarmeny. Knappen nede byter mellom kiosk og vanleg
             skjerm. Blir kioskvindauget lukka ved eit uhell, kjem det opp att av seg sjølv.
           </div>
-          <h3>PIN-KODE FOR Å GÅ UT AV KIOSK</h3>
+          <h3>PIN-KODE (KIOSKMODUS OG INNSTILLINGAR)</h3>
           <div id="pinState" class="history"></div>
           <div class="row"><span>Ny PIN-kode (4–8 siffer)</span><input id="pin1" type="password" inputmode="numeric" autocomplete="new-password" /></div>
           <div class="row"><span>Gjenta PIN-koden</span><input id="pin2" type="password" inputmode="numeric" autocomplete="new-password" /></div>
           <button class="btn" onclick="savePin()">LAGRE PIN-KODE</button>
           <button id="pinClear" class="btn hide" onclick="clearPin()">FJERN PIN-KODE</button>
+          <button id="sysLock" class="btn toggle" onclick="toggleSettingsLock()">LÅS INNSTILLINGANE MED PIN-KODEN (FØRARMODUS): AV</button>
+          <div class="history">
+            Førarmodus: Innst. spør etter PIN-koden, og rett kode opnar innstillingane i 15 minutt. Alt på verktøylinja (Start prep,
+            Flate, visingar, Reset spor, Fullskjerm) er ope for føraren. Gløymd kode: slett «kioskPinHash» i data/ui-config.json på PC-en.
+          </div>
           <h3>TRANSPORT</h3>
           <div class="row"><span>Transportgrense (km/t) – fortare enn dette blir rekna som transport, ikkje preparering (avspeling, trakka område, areal og prep-tid). Standard 49.</span><input id="transportKmh" type="number" step="1" min="10" max="150" /></div>
           <h3>DEMO</h3>
@@ -3449,10 +3456,10 @@
           <button class="btn" onclick="updateSnowman()">HENT SISTE VERSJON</button>
           <div id="updOut" class="history" style="white-space: pre-wrap">Krev nett. Terrengmodellar, kalibrering og historikk blir ikkje rørte.</div>
           <button id="updRestart" class="btn hide" onclick="restartSnowman()">START SNOWMAN PÅ NYTT</button>
-          <button class="btn" onclick="tilbakeSnowman()" title="Hentar den førre versjonen som er kjend god frå GitHub">↶ GÅ TILBAKE TIL FØRRE VERSJON</button>
-          <div class="history">
-            Verkar ikkje ein ny versjon i maskina? Gå tilbake til den førre som er kjend god (v1.6.178). Innstillingar, terreng,
-            kalibrering og historikk blir verande. «Hent siste versjon» går fram att til nyaste.
+          <button class="btn" onclick="tilbakeSnowman()" title="Legg tilbake versjonen maskina hadde før siste oppdatering">↶ GÅ TILBAKE TIL FØRRE VERSJON</button>
+          <div id="tilbakeInfo" class="history">
+            Verkar ikkje ein ny versjon i maskina? Gå tilbake til versjonen maskina hadde før siste oppdatering. Innstillingar, terreng,
+            kalibrering og historikk blir verande.
           </div>
         </section>
         <section id="panelKontor" class="panel">
@@ -3833,7 +3840,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.192";
+      const APP_VERSION = "1.6.193";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -4048,8 +4055,10 @@
         $("acc").textContent = a;
         $("fixSub").textContent = (preparing ? "PREPARERER · " : "") + s;
         let sdw = src === "gnss" && gnss && gnss.fix === "RTK FIX" && posSd() && posSd().d3 > 0.05; // FIX, men over 5 cm
-        box.classList.toggle("warn", src === "gnss" && gnss && (gnss.fix === "RTK FLOAT" || !!sdw));
-        box.classList.toggle("bad", src === "gnss" && gnss && !/RTK/.test(gnss.fix));
+        // v1.6.193: GNSS AV / IKKJE TILKOPLA / INGA TENESTE er raud (var grøn), mobil-GPS gul – grønt berre når SNOWMAN måler
+        let off = !window.KMFIX && src !== "gnss" && src !== "demo" && src !== "mobile";
+        box.classList.toggle("warn", (src === "gnss" && gnss && (gnss.fix === "RTK FLOAT" || !!sdw)) || (!window.KMFIX && src === "mobile"));
+        box.classList.toggle("bad", (src === "gnss" && gnss && !/RTK/.test(gnss.fix)) || off);
       }
       async function pollGNSS() {
         try {
@@ -6023,8 +6032,13 @@
         $("sysAuto").textContent = "START SNOWMAN AUTOMATISK NÅR PC-EN STARTAR: " + (au ? "PÅ" : "AV");
         $("sysKiosk").classList.toggle("on", k);
         $("sysKiosk").textContent = "START I KIOSKMODUS (AUTOSTART): " + (k ? "PÅ" : "AV");
-        $("pinState").textContent = cfg.kioskPinHash ? "PIN-kode er sett – trengst for å gå ut av kioskmodus." : "Ingen PIN-kode – alle kan gå ut av kioskmodus.";
+        $("pinState").textContent = cfg.kioskPinHash
+          ? "PIN-kode er sett – trengst for å gå ut av kioskmodus" + (cfg.settingsLock ? " og for å opne innstillingane." : ".")
+          : "Ingen PIN-kode – alle kan gå ut av kioskmodus og endre innstillingane.";
         $("pinClear").classList.toggle("hide", !cfg.kioskPinHash);
+        tilbakeInfo();
+        $("sysLock").classList.toggle("on", !!(cfg.kioskPinHash && cfg.settingsLock));
+        $("sysLock").textContent = "LÅS INNSTILLINGANE MED PIN-KODEN (FØRARMODUS): " + (cfg.kioskPinHash && cfg.settingsLock ? "PÅ" : "AV");
         $("sysLauncher").textContent = WINSTATE.launcher
           ? "SNOWMAN er starta med oppstartsprogrammet – kiosk og vanleg skjerm kan byttast med knappen nede."
           : "SNOWMAN er ikkje starta med oppstartsprogrammet – knappen nede slår berre fullskjerm av og på.";
@@ -6044,6 +6058,7 @@
         $("updRestart").classList.add("hide");
         try {
           let r = await api("api/update", {});
+          tilbakeInfo();
           $("updOut").textContent = r.output;
           $("updRestart").classList.toggle("hide", !r.changed);
         } catch (e) {
@@ -6051,13 +6066,28 @@
         }
       }
       // v1.6.157: tilbake til førre versjon som er kjend god (greina snowdeep-1.6.178 på GitHub)
+      // v1.6.193: «Gå tilbake» går til versjonen før siste oppdatering (lokal kopi); oppdatering frå greina «stabil»
+      let TILBAKE = {};
+      async function tilbakeInfo() {
+        try {
+          TILBAKE = await fetch("api/tilbake-info").then((x) => x.json());
+          $("tilbakeInfo").textContent =
+            (TILBAKE.forrige
+              ? "Går tilbake til v" + TILBAKE.forrige + " (versjonen før siste oppdatering, lagra på PC-en – verkar utan nett)."
+              : "Ingen lokal kopi enno (blir laga ved neste oppdatering) – går då tilbake til v" + TILBAKE.reserve + " frå GitHub.") +
+            " Innstillingar, terreng, kalibrering og historikk blir verande. Oppdatering hentar " +
+            (TILBAKE.kanal === "stabil" ? "berre godkjende versjonar (greina «stabil»)." : TILBAKE.kanal === "main" ? "nyaste utviklarversjon (greina «main»)." : "med git (utviklar-PC).");
+        } catch (e) {}
+      }
       async function tilbakeSnowman() {
-        if (!confirm("Gå tilbake til førre versjon (v1.6.178)? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
+        let fv = TILBAKE.forrige || TILBAKE.reserve || "førre";
+        if (!confirm("Gå tilbake til v" + fv + "? Innstillingar og terreng blir verande. SNOWMAN må startast på nytt etterpå.")) return;
         $("updOut").textContent = "Hentar førre versjon …";
         $("updRestart").classList.add("hide");
         try {
           let r = await api("api/tilbake", {});
           $("updOut").textContent = r.output;
+          tilbakeInfo();
           $("updRestart").classList.toggle("hide", !r.changed);
         } catch (e) {
           $("updOut").textContent = "Fekk ikkje gått tilbake: " + e.message;
@@ -6250,6 +6280,7 @@
           if ((await pinHash(pin.trim())) !== cfg.kioskPinHash) return toast("Feil PIN-kode");
         }
         delete cfg.kioskPinHash;
+        cfg.settingsLock = false;
         await persistCfg(true);
         renderSystem();
         toast("PIN-kode fjerna");
@@ -7287,10 +7318,40 @@
         if (n === "fuel") RAP.loadFuel();
         if (n === "report") RAP.loadDays();
       }
-      function toggleSettings() {
-        $("settings").classList.toggle("hide");
+      /* v1.6.193 (eigaren): FØRARMODUS – innstillingane kan låsast med PIN-koden (same kode som for kioskmodus). Når låsen
+         er på, spør Innst. etter koden; rett kode opnar i 15 minutt. Verktøylinja (Start prep, Flate, visingar …) er open. */
+      let settingsOpenUntil = 0;
+      function settingsLocked() {
+        return !window.KMFIX && !!cfg.kioskPinHash && !!cfg.settingsLock && Date.now() > settingsOpenUntil;
       }
-      function openHistory() {
+      async function settingsGate() {
+        if (!settingsLocked()) return true;
+        let pin = window.SKB ? await SKB.ask("Innstillingane er låste. PIN-kode:", { password: true, numeric: true }) : prompt("Innstillingane er låste. PIN-kode:");
+        if (pin === null) return false;
+        if ((await pinHash(pin.trim())) !== cfg.kioskPinHash) {
+          logClient("action", "Feil PIN-kode til innstillingane");
+          toast("Feil PIN-kode – innstillingane er låste");
+          return false;
+        }
+        settingsOpenUntil = Date.now() + 15 * 60000;
+        logClient("action", "Innstillingane opna med PIN-kode (15 min)");
+        return true;
+      }
+      async function toggleSettings() {
+        let el = $("settings");
+        if (el.classList.contains("hide") && !(await settingsGate())) return;
+        el.classList.toggle("hide");
+      }
+      async function toggleSettingsLock() {
+        if (!cfg.kioskPinHash) return toast("Lag ein PIN-kode først (feltet over)");
+        cfg.settingsLock = !cfg.settingsLock;
+        if (cfg.settingsLock) settingsOpenUntil = Date.now() + 15 * 60000; // du har nett opna – låsen slår inn om 15 min
+        await persistCfg(true);
+        renderSystem();
+        toast(cfg.settingsLock ? "Innstillingane blir låste med PIN-koden (om 15 min, eller når SNOWMAN startar på nytt)" : "Innstillingane er opne for alle");
+      }
+      async function openHistory() {
+        if (!(await settingsGate())) return;
         $("settings").classList.remove("hide");
         showTab("history");
         refreshHistory();

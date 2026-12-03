@@ -27,6 +27,7 @@ from pathlib import Path
 from terrain import utm_forward, utm_inverse
 
 KEEP_DAYS = 7          # ruter eldre enn dette blir sletta
+BLK = 32               # v1.6.193: blokkstorleik (m) i den romlege indeksen
 R = 8.0                # søkjeradius for interpolasjonen (m)
 NEAR = 6.0             # næraste måling må vere innanfor dette (m)
 MIN_PTS = 3            # minst så mange ruter med måling innanfor R
@@ -140,7 +141,44 @@ class SnowSurface:
         self.cells = {}        # (sone, E, N) -> [overflate_m, tid_s, test, glatta_terreng_m, førre_overflate, førre_tid]
         self.dirty = False
         self.saved = 0.0
+        # v1.6.193: romleg indeks – blokker på BLK × BLK m: (sone, E//BLK, N//BLK) -> sett av rutenøklar. Kart, 3D og
+        # oppsummering les berre blokkene dei treng (før: gjennomgang av alle ruter, 1–5 s ved 500 000 ruter).
+        self.blk = {}
+        self._n = -1
         self._load()
+
+    def _index(self):
+        """Indeksen (under lock). Blir bygd på nytt når talet på ruter ikkje stemmer (lasta, tømt eller sett utanfrå)."""
+        if self._n != len(self.cells):
+            b = {}
+            for k in self.cells:
+                b.setdefault((k[0], k[1] // BLK, k[2] // BLK), set()).add(k)
+            self.blk = b
+            self._n = len(self.cells)
+        return self.blk
+
+    def _in_box(self, z, E0, E1, N0, N1):
+        """Rutenøklar i sone z innanfor [E0, E1] × [N0, N1] (under lock), via blokkene."""
+        b = self._index()
+        out = []
+        for i in range(int(E0) // BLK, int(E1) // BLK + 1):
+            for j in range(int(N0) // BLK, int(N1) // BLK + 1):
+                ks = b.get((z, i, j))
+                if ks:
+                    out.extend(ks)
+        return out
+
+    def start_saver(self, every=30):
+        """v1.6.193: lagring i eigen tråd – ikkje i tråden som tek imot GNSS (lagringa tek over eitt sekund når minnet er
+        stort, og posisjonen hakka)."""
+        def run():
+            while True:
+                time.sleep(every)
+                try:
+                    self.save(force=True)
+                except Exception:
+                    pass
+        threading.Thread(target=run, daemon=True, name="snoflate-lagring").start()
 
     def _load(self):
         try:
@@ -160,17 +198,38 @@ class SnowSurface:
         """Lagre til fil (høgst kvart 30. sekund, eller med force)."""
         if not self.dirty or (not force and time.time() - self.saved < 30):
             return
-        with self.lock:
-            lim = time.time() - KEEP_DAYS * 86400
-            self.cells = {k: v for k, v in self.cells.items() if v[1] >= lim}
-            data = {"cells": {f"{k[0]},{k[1]},{k[2]}": [round(v[0], 3), round(v[1]), 1 if v[2] else 0, round(v[3], 3),
-                                                                None if v[4] is None else round(v[4], 3), None if v[5] is None else round(v[5])] for k, v in self.cells.items()}}
+        lim = time.time() - KEEP_DAYS * 86400
+        with self.lock:   # under lås berre ein kopi (verdiane blir aldri endra på staden – add lagar ny liste)
+            snap = list(self.cells.items())
             self.dirty = False
             self.saved = time.time()
+        old = [k for k, v in snap if v[1] < lim]
+        if old:
+            with self.lock:   # ta bort gamle ruter (som ikkje har fått ny måling i mellomtida)
+                for k in old:
+                    c = self.cells.get(k)
+                    if c is not None and c[1] < lim:
+                        del self.cells[k]
+                        ks = self.blk.get((k[0], k[1] // BLK, k[2] // BLK))
+                        if ks is not None:
+                            ks.discard(k)
+                if self._n >= 0:
+                    self._n = len(self.cells)
+            old = set(old)
+            snap = [(k, v) for k, v in snap if k not in old]
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_name(self.path.name + ".tmp")
+        # v1.6.193: skriv i bolkar på 5 000 ruter. json.dumps slepper ikkje GIL-en, så éin stor dumps stoppa GNSS-tråden
+        # i fleire tidels sekund; i bolkar får dei andre trådane køyre mellom kvar.
         with open(tmp, "w", encoding="utf-8") as f:
-            f.write(json.dumps(data, separators=(",", ":")))
+            f.write('{"cells":{')
+            for i in range(0, len(snap), 5000):
+                part = {f"{k[0]},{k[1]},{k[2]}": [round(v[0], 3), round(v[1]), 1 if v[2] else 0, round(v[3], 3),
+                                                  None if v[4] is None else round(v[4], 3), None if v[5] is None else round(v[5])]
+                        for k, v in snap[i:i + 5000]}
+                f.write(("," if i else "") + json.dumps(part, separators=(",", ":"))[1:-1])
+                time.sleep(0)
+            f.write("}}")
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, self.path)
@@ -196,6 +255,9 @@ class SnowSurface:
         else:
             prev = (None, None)
         with self.lock:
+            if k not in self.cells and self._n == len(self.cells):   # ny rute: inn i indeksen
+                self.blk.setdefault((k[0], k[1] // BLK, k[2] // BLK), set()).add(k)
+                self._n += 1
             self.cells[k] = [float(surface), now, bool(test), tg, *prev]
             self.dirty = True
         return (float(surface) - prev[0], now - prev[1]) if prev[0] is not None else None
@@ -247,8 +309,9 @@ class SnowSurface:
         E0, N0 = utm_forward(lat, lon, z)
         lim = time.time() - max_age_h * 3600
         with self.lock:
-            v = [(k, c) for k, c in self.cells.items()
-                 if k[0] == z and c[2] == bool(test) and c[1] >= lim and plausible(c[0], c[3]) and abs(k[1] + 0.5 - E0) <= half and abs(k[2] + 0.5 - N0) <= half]
+            cs = self.cells
+            v = [(k, cs[k]) for k in self._in_box(z, E0 - half - 1, E0 + half + 1, N0 - half - 1, N0 + half + 1)
+                 if cs[k][2] == bool(test) and cs[k][1] >= lim and plausible(cs[k][0], cs[k][3]) and abs(k[1] + 0.5 - E0) <= half and abs(k[2] + 0.5 - N0) <= half]
         v = drop_small_clusters(v)
         now = time.time()
         out = []
@@ -270,14 +333,20 @@ class SnowSurface:
         E0, E1 = min(c[0] for c in cs) - 1, max(c[0] for c in cs) + 1
         N0, N1 = min(c[1] for c in cs) - 1, max(c[1] for c in cs) + 1
         lim = time.time() - max_age_h * 3600
+        if (E1 - E0) * (N1 - N0) > 400e6:   # meir enn 20 × 20 km: ikkje meiningsfullt å teikne ruter
+            return {"cell": 1, "cells": [], "for_stort": True}
         with self.lock:
-            v = [(k, c) for k, c in self.cells.items()
-                 if k[0] == z and c[2] == bool(test) and c[1] >= lim and E0 <= k[1] <= E1 and N0 <= k[2] <= N1
-                 and plausible(c[0], c[3])]
-        v = drop_small_clusters(v)
+            cs = self.cells
+            v = [(k, cs[k]) for k in self._in_box(z, E0, E1, N0, N1)
+                 if cs[k][2] == bool(test) and cs[k][1] >= lim and E0 <= k[1] <= E1 and N0 <= k[2] <= N1 and plausible(cs[k][0], cs[k][3])]
         size = 1
         while len(v) / (size * size) > max_cells and size < 64:
             size *= 2
+        # v1.6.193: naboskapsfilteret kostar om lag 10 µs per rute. Ved mange ruter (utzooma kart) blir dei slått saman
+        # til større ruter, og då krev vi i staden at minst ein firedel av kvar samla rute er målt.
+        many = len(v) > 80000
+        if not many:
+            v = drop_small_clusters(v)
         now = time.time()
         agg = {}
         for k, c in v:
@@ -286,7 +355,10 @@ class SnowSurface:
             a[1] += 1
             a[2] = min(a[2], now - c[1])
         out = []
+        need = max(1, size * size // 4) if many else 1
         for (i, j), a in agg.items():
+            if a[1] < need:
+                continue
             la, lo = utm_inverse((i + 0.5) * size, (j + 0.5) * size, z)
             out.append([round(la, 7), round(lo, 7), round(a[0] / a[1], 2), round(a[2] / 3600, 1)])
         return {"cell": size, "cells": out}
@@ -295,8 +367,9 @@ class SnowSurface:
         """v1.6.192: kor mykje tidlegare spor som finst (m², éi 1 m-rute = 1 m²) for kvart val av timar, og den nyaste
         ruta (der det sist vart køyrt) – til Flate-knappen og til å opne 3D der utan GNSS."""
         now = time.time()
-        with self.lock:
-            v = [(k, c[1]) for k, c in self.cells.items() if c[2] == bool(test) and plausible(c[0], c[3])]
+        with self.lock:   # v1.6.193: berre ein kopi under lås – GNSS-tråden ventar ikkje på utrekninga
+            snap = list(self.cells.items())
+        v = [(k, c[1]) for k, c in snap if c[2] == bool(test) and plausible(c[0], c[3])]
         areas = {str(h): sum(1 for _, t in v if t >= now - h * 3600) for h in hours}
         last = None
         if v:
@@ -338,6 +411,7 @@ class SnowSurface:
     def clear(self, test=None):
         with self.lock:
             self.cells = {k: v for k, v in self.cells.items() if test is not None and v[2] != bool(test)}
+            self._n = -1   # indeksen blir bygd på nytt
             self.dirty = True
         self.save(force=True)
 
