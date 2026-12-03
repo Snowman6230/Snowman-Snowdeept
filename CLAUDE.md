@@ -29,6 +29,9 @@
   Ny versjon av SNOWMAN Snowdeep treng INGEN ny Office-versjon: Office følgjer VERSION i `pc/<nyaste>/snowman_pc.py`
   og varslar og oppdaterer kartet sjølv. Endrar du anleggspakka, maskin-API-et eller terrengformatet, auk både
   `SNOWMAN_MIN` og Office-versjonen (`kontor/v1.0/konfig.py`).
+- **Logo (2026-12-03):** alle tre programma brukar same logo: kvite fjelltoppar over SNOWMAN, «by Alpindata · <program>»
+  under (sjå `.brand` i `pc/v1.6/driver.html`). Same logo i utkast og materiell. Namnet på anlegget (t.d. Fjellsætra) skal
+  ikkje stå fast i teksten – anleggsnamnet frå innstillingane er data.
 - SNOWMAN Snowdeep skal fungere fullt ut utan SNOWMAN Base og SNOWMAN Office. Begge er valfrie tilknytingar
   (Base: korreksjonar; Office: anleggsdata og deling). Det som kjem frå Office, blir lagra lokalt i maskina.
   Sjå VEGEN-VIDARE kap. 19.
