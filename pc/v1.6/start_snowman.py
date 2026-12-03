@@ -172,7 +172,7 @@ ZIP_URL = GH + "main.zip"   # (eldre namn – oppdater() brukar GH + kanal())
 FORRIGE_ZIP = HERE / "data" / "forrige-versjon.zip"
 # v1.6.157: «Gå tilbake til førre versjon». Greina på GitHub med den siste versjonen som er kjend god i bakken.
 # Når ein ny versjon er prøvd og verkar, blir han lagra som ny greinsnamn her (snowdeep-<versjon>).
-TILBAKE_REF, TILBAKE_VER = "snowdeep-1.6.178", "1.6.178"   # v1.6.179 (eldre greiner frå 1.6.156 finst framleis)
+TILBAKE_REF, TILBAKE_VER = "snowdeep-1.6.193", "1.6.193"   # v1.6.194: siste før ny vising (eldre greiner frå 1.6.156 finst framleis)
 TILBAKE_FIL = HERE / "data" / "tilbake.json"   # finst når maskina køyrer ein eldre versjon etter «gå tilbake»
 
 

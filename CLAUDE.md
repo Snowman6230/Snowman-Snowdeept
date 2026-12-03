@@ -32,6 +32,12 @@
 - **Logo (2026-12-03):** alle tre programma brukar same logo: kvite fjelltoppar over SNOWMAN, «by Alpindata · <program>»
   under (sjå `.brand` i `pc/v1.6/driver.html`). Same logo i utkast og materiell. Namnet på anlegget (t.d. Fjellsætra) skal
   ikkje stå fast i teksten – anleggsnamnet frå innstillingane er data.
+- **Ny vising (2026-12-03, v1.6.194):** nytt skjermbilete i Snowdeep (panel til høgre, fem knappar nede, profilband).
+  Klassisk vising (som v1.6.193) skal alltid kunne veljast i Innst. › System › Skjermbilete, og greinene
+  `snowdeep-1.6.193`/`snowdeep-1.6.192` skal ikkje slettast. **Spør eigaren** om han vil behalde ny vising eller gå tilbake
+  når han har prøvd ho (sjå prosjektdokumentet «snowdeep-ny-vising-1.6.194»). **Ved justering av skjermbiletet: spør
+  først om kvar del av skjermen** – topplinja, kartet/3D, panelet til høgre (snødjupne, skjer, framfor, tverrprofil, tal),
+  profilbandet og knappane nede (og «Meir») – kva som fungerer godt i praksis og kva som ikkje gjer det.
 - SNOWMAN Snowdeep skal fungere fullt ut utan SNOWMAN Base og SNOWMAN Office. Begge er valfrie tilknytingar
   (Base: korreksjonar; Office: anleggsdata og deling). Det som kjem frå Office, blir lagra lokalt i maskina.
   Sjå VEGEN-VIDARE kap. 19.

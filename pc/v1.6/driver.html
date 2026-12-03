@@ -2994,6 +2994,84 @@
         padding: 2px 6px;
         border-radius: 4px;
       }
+      /* ===== v1.6.194 (eigaren): NY VISING – panel til høgre, fem store knappar nede, profilband nedst over kartet =====
+         Klassisk vising (som v1.6.193) er uendra og kan veljast i Innst. › System › Skjermbilete. Same element (same id)
+         blir flytte inn i panelet, så all oppdatering av tal skjer som før. */
+      body { --nyBarH: 92px; --nyPanelW: 300px; }
+      #nyPanel, #nyBar, #nyViews, #nyMapBtns, .profGrip { display: none; }
+      body.nyvising #nyPanel {
+        display: flex; flex-direction: column; gap: 8px; position: absolute; z-index: 905; top: 72px; right: 0;
+        bottom: var(--nyBarH); width: var(--nyPanelW); box-sizing: border-box; padding: 10px 12px; overflow-y: auto;
+        background: #0a1c26; border-left: 1px solid #1f3a49; color: #fff;
+      }
+      body.nyvising #nyPanel > * { margin: 0; flex: none; }
+      body.nyvising #nyPanel .depth { height: auto; min-width: 0; padding: 8px 12px; text-align: left; border-width: 2px; border-radius: 14px; background: #0f2a37; }
+      body.nyvising #nyPanel .depth label { font-size: 12px; letter-spacing: 0.5px; color: #9fc3d6; }
+      body.nyvising #nyPanel .depth b { font-size: 46px; line-height: 1.05; display: block; }
+      body.nyvising #nyPanel .depth small { margin: 2px 0 0; display: block; max-width: 100%; white-space: normal; box-sizing: border-box; }
+      body.nyvising #nyPanel .skjer { height: auto; padding: 8px 12px; border-radius: 14px; background: #0f2a37; }
+      body.nyvising #nyPanel .skjer label { font-size: 12px; text-align: left; color: #9fc3d6; }
+      body.nyvising #nyPanel .skjer .skjerTal span { flex: 1; min-width: 0; }
+      body.nyvising #nyPanel .ahead { height: auto; margin: 0; padding: 6px 12px; border-radius: 14px; text-align: left; }
+      body.nyvising #nyPanel .nyTvers { background: #0f2a37; border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+      body.nyvising #nyPanel #profTvers { width: 100%; height: 122px; flex: none; min-height: 0; background: #0b1d27; border-radius: 8px; }
+      body.nyvising #nyPanel .tele { position: static; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      body.nyvising #nyPanel .tele div { min-width: 0; padding: 4px 8px; }
+      body.nyvising #nyPanel .tele small { font-size: 11px; }
+      body.nyvising #nyPanel .tele b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      body.nyvising #nyPanel .tele .tiltCell, body.nyvising #nyPanel .tele .traCell { grid-column: span 3; }
+      body.nyvising #nyPanel .depth b { font-size: 42px; }
+      body.nyvising .toolbar { display: none; }
+      body.nyvising #map { right: calc(-22% + var(--nyPanelW)); }
+      body.nyvising .groomer { left: calc(50% - var(--nyPanelW) / 2); }
+      body.nyvising #t3d { width: auto; right: var(--nyPanelW); height: calc(100% - 72px - var(--nyBarH)); }
+      body.nyvising #compass, body.nyvising .freeBox, body.nyvising #micBtn { right: calc(var(--nyPanelW) + 10px); }
+      body.nyvising #compass { top: 140px; }
+      body.nyvising .freeBox { top: 214px; }
+      body.nyvising #micBtn { bottom: calc(var(--nyBarH) + 10px); }
+      body.nyvising #wx, body.nyvising #ai, body.nyvising #snk {
+        right: calc(var(--nyPanelW) + 12px); bottom: calc(var(--nyBarH) + 6px); max-width: calc(100vw - var(--nyPanelW) - 24px);
+      }
+      body.nyvising .viewMenu { bottom: calc(var(--nyBarH) + 6px); }
+      body.nyvising .demoTag { left: calc((100% - var(--nyPanelW)) / 2); top: 140px; }
+      body.nyvising .tele.off { display: grid; } /* tala høyrer til panelet og blir alltid viste */
+      /* Botnen: fem store knappar */
+      body.nyvising #nyBar {
+        display: flex; gap: 10px; position: absolute; z-index: 960; left: 0; right: 0; bottom: 0; height: var(--nyBarH);
+        box-sizing: border-box; padding: 8px 12px; background: #0a1c26; border-top: 1px solid #1f3a49;
+      }
+      #nyBar button {
+        flex: 1; min-width: 0; border-radius: 14px; border: 1px solid #2c4b5c; background: #10293a; color: #fff;
+        font-size: clamp(13px, 1.25vw, 17px); font-weight: 800; display: flex; flex-direction: column; align-items: center;
+        justify-content: center; gap: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      #nyBar button i { font-style: normal; font-size: 24px; line-height: 1; }
+      #nyBar button.on { background: #1f6fe0; border-color: #1f6fe0; }
+      #nyBar #nyPrep { flex: 1.6; flex-direction: row; gap: 10px; border: 0; background: #1f9d4d; font-size: clamp(15px, 1.5vw, 20px); font-weight: 900; }
+      #nyBar #nyPrep.stop { background: #b3261e; }
+      /* «Meir»: den vanlege knapperada som eit ark over knappane */
+      body.nyvising.nyMeir .toolbar {
+        display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; top: auto; left: auto; right: calc(var(--nyPanelW) + 10px);
+        bottom: calc(var(--nyBarH) + 8px); height: auto; width: min(640px, calc(100vw - var(--nyPanelW) - 30px));
+        padding: 10px; border: 1px solid #3d5c6e; border-radius: 14px; z-index: 1060; overflow: visible;
+      }
+      body.nyvising.nyMeir .toolScroll, body.nyvising.nyMeir .toolFixed { display: contents; }
+      body.nyvising.nyMeir .toolMore { display: none !important; }
+      body.nyvising.nyMeir .toolbar .tool { flex: 0 0 auto; width: 96px; max-width: none; height: 70px; }
+      /* Visingsval og kartknappar på kartet */
+      body.nyvising #nyViews { display: flex; position: absolute; z-index: 930; left: 10px; top: 80px; gap: 4px; padding: 4px; border-radius: 12px; background: #0a1c26e8; }
+      #nyViews button { height: 46px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; color: #cfe3ee; font-weight: 800; font-size: 15px; }
+      #nyViews button.on { background: #1f6fe0; color: #fff; }
+      body.nyvising #nyMapBtns { display: flex; flex-direction: column; gap: 8px; position: absolute; z-index: 930; right: calc(var(--nyPanelW) + 84px); top: 80px; }
+      #nyMapBtns button { width: 54px; height: 54px; border-radius: 12px; border: 0; background: #0a1c26e8; color: #fff; font-size: 26px; font-weight: 800; }
+      /* Profilbandet: berre lengdeprofilen, nedst over kartet, handtak øvst for større/mindre */
+      body.nyvising .profil {
+        left: 10px; right: calc(var(--nyPanelW) + 10px); width: auto; min-width: 0; top: auto; bottom: calc(var(--nyBarH) + 8px);
+        height: var(--profH, 300px); padding-top: 0;
+      }
+      body.nyvising .profGrip { display: flex; height: 22px; flex: none; align-items: center; justify-content: center; cursor: ns-resize; touch-action: none; }
+      .profGrip i { width: 84px; height: 8px; border-radius: 4px; background: #4db8ffaa; box-shadow: 0 0 0 1px #02141d; }
+      .profGrip.drag i { background: #4db8ff; }
     </style>
   </head>
   <body>
@@ -3024,10 +3102,11 @@
       </div>
       <!-- v1.6.157: profil frå sida (inspirert av Snowright) – lengdesnitt og tverrsnitt gjennom maskina -->
       <div id="profil" class="profil hide">
+        <div id="profGrip" class="profGrip" title="Dra opp eller ned for å gjere profilen større eller mindre"><i></i></div>
         <div class="profTop"><b>PROFIL</b><small id="profInfo">Ventar på posisjon …</small><button onclick="PROF.toggle()" title="Lukk profilen">✕</button></div>
         <div class="profCap">LANGS KØYRERETNINGA <small>bak ← maskina → fram</small></div>
         <canvas id="profLangs"></canvas>
-        <div class="profCap">PÅ TVERS <small>venstre ← → høgre (sett bakfrå)</small></div>
+        <div id="profCapTvers" class="profCap">PÅ TVERS <small>venstre ← → høgre (sett bakfrå)</small></div>
         <canvas id="profTvers"></canvas>
         <div class="profLeg"><i style="background:#5b4a3c"></i>Terreng <i style="background:linear-gradient(90deg,#ed2024,#ff9412,#e9ed16,#27d84d,#08cbea,#075de5)"></i>Snø (farge = djupne) · snøflate: heil = ny, stipla = &lt; 24 t, prikka = eldre</div>
       </div>
@@ -3414,6 +3493,14 @@
             AUTO: kjem opp når du trykkjer med fingeren, og blir borte når du brukar eit ekte tastatur. Talfelt får talpanel, tekstfelt
             norsk tastatur med æøå. Tastaturet legg seg på motsett side av feltet, viser det du skriv, og kan dragast i lista øvst.
           </div>
+          <h3>SKJERMBILETE</h3>
+          <button id="sysLayoutNy" class="btn toggle" onclick="NYV.set('ny')">NY VISING (v1.6.194)</button>
+          <button id="sysLayoutKl" class="btn toggle" onclick="NYV.set('klassisk')">KLASSISK (som v1.6.193)</button>
+          <div class="history">
+            Ny vising: snødjupna, skjeret, framfor, tverrprofilen og tala i eit panel til høgre, og fem store knappar nede (Profil,
+            Flate, Start preparering, Fullskjerm og Meir). Klassisk: skjermbiletet slik det var før. Byte skjer med ein gong – data,
+            innstillingar og økta blir verande.
+          </div>
           <h3>KIOSKMODUS</h3>
           <div id="sysLauncher" class="history"></div>
           <button id="sysAuto" class="btn toggle" onclick="toggleSysAuto()">START SNOWMAN AUTOMATISK NÅR PC-EN STARTAR: AV</button>
@@ -3737,6 +3824,23 @@
         ><button class="tool" onclick="logClient('action', 'Reset spor (knapp)');resetWork()"><i>↺</i>Reset spor</button
         ><button id="fsBtn" class="tool" onclick="toggleFullscreen()"><i>⛶</i>Fullskjerm</button></div>
       </div>
+      <!-- v1.6.194: NY VISING (Innst. › System › Skjermbilete). Element frå toppen og frå tala blir flytte hit av NYV. -->
+      <div id="nyPanel" aria-label="Snødjupne og tal"></div>
+      <div id="nyViews" role="group" aria-label="Vising">
+        <button data-v="kart" onclick="pickView('kart')">Kart</button><button data-v="3d" onclick="pickView('3d')">3D</button
+        ><button data-v="frontrute" onclick="pickView('frontrute')">Frontrute</button><button aria-label="Fleire visingar" onclick="openViewMenu(event)">⋯</button>
+      </div>
+      <div id="nyMapBtns">
+        <button aria-label="Zoom inn" onclick="zoomBtn(1)">+</button><button aria-label="Zoom ut" onclick="zoomBtn(-1)">−</button
+        ><button aria-label="Sentrer på maskina" onclick="centerMap()">⌖</button>
+      </div>
+      <nav id="nyBar" aria-label="Hovudknappar">
+        <button id="nyProf" onclick="PROF.toggle()"><i>⛰</i>Profil</button>
+        <button id="nySurf" onclick="openSurfMenu(event)"><i>≋</i><span id="nySurfTxt">Flate</span></button>
+        <button id="nyPrep" onclick="togglePreparing()"><i>▶</i><span id="nyPrepTxt">START PREPARERING</span></button>
+        <button id="nyFs" onclick="toggleFullscreen()"><i>⛶</i><span id="nyFsTxt">Fullskjerm</span></button>
+        <button id="nyMeirBtn" onclick="NYV.meir(event)"><i>⋯</i>Meir</button>
+      </nav>
       <div id="viewMenu" class="viewMenu hide">
         <b>VEL KARTPERSPEKTIV</b>
         <button data-v="kart" onclick="pickView('kart')"><i>▭</i>Kart<small>ovanfrå</small></button
@@ -3840,7 +3944,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.193";
+      const APP_VERSION = "1.6.194";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -5925,7 +6029,7 @@
         let m = $("viewMenu");
         m.classList.toggle("hide");
         if (!m.classList.contains("hide")) {
-          let b = $("viewBtn").getBoundingClientRect(),
+          let b = (document.body.classList.contains("nyvising") && ev.currentTarget ? ev.currentTarget : $("viewBtn")).getBoundingClientRect(),
             w = m.offsetWidth;
           m.style.left = Math.max(8 + w / 2, Math.min(innerWidth - 8 - w / 2, b.left + b.width / 2)) + "px";
         }
@@ -6037,6 +6141,8 @@
           : "Ingen PIN-kode – alle kan gå ut av kioskmodus og endre innstillingane.";
         $("pinClear").classList.toggle("hide", !cfg.kioskPinHash);
         tilbakeInfo();
+        $("sysLayoutNy").classList.toggle("on", NYV.on());
+        $("sysLayoutKl").classList.toggle("on", !NYV.on());
         $("sysLock").classList.toggle("on", !!(cfg.kioskPinHash && cfg.settingsLock));
         $("sysLock").textContent = "LÅS INNSTILLINGANE MED PIN-KODEN (FØRARMODUS): " + (cfg.kioskPinHash && cfg.settingsLock ? "PÅ" : "AV");
         $("sysLauncher").textContent = WINSTATE.launcher
@@ -6320,7 +6426,7 @@
         let m = $("surfMenu");
         m.classList.toggle("hide");
         if (!m.classList.contains("hide")) {
-          let b = $("surfBtn").getBoundingClientRect(),
+          let b = (document.body.classList.contains("nyvising") && ev.currentTarget ? ev.currentTarget : $("surfBtn")).getBoundingClientRect(),
             w = m.offsetWidth;
           m.style.left = Math.max(8 + w / 2, Math.min(innerWidth - 8 - w / 2, b.left + b.width / 2)) + "px";
         }
@@ -6577,6 +6683,7 @@
         // kvart 0,3 s (før 1 s), og teiknar 10 gonger i sekundet. Mellom oppdateringane blir lengdeprofilet flytt
         // bakover med farten × tida sidan posisjonen (høgst 1,5 s), så terrenget glid jamt forbi maskina.
         let open = false,
+          panel = false, // v1.6.194: tverrprofilen står i panelet til høgre (ny vising) – blir teikna heile tida
           data = null,
           timer = null,
           anim = null,
@@ -6587,15 +6694,19 @@
           persistCfg();
           $("profil").classList.toggle("hide", !open);
           $("profilBtn").classList.toggle("on", open);
+          run();
+        }
+        function run() {
           clearInterval(anim);
-          if (open) {
+          clearTimeout(timer);
+          if (open || panel) {
             poll();
-            anim = setInterval(draw, 100);
-          } else clearTimeout(timer);
+            anim = setInterval(draw, open ? 100 : 250);
+          }
         }
         async function poll() {
           clearTimeout(timer);
-          if (!open) return;
+          if (!open && !panel) return;
           try {
             let r = await fetch("api/profil", { cache: "no-store" });
             let x = await r.json();
@@ -7002,19 +7113,161 @@
           g.fillText("5 m rute · høgd ×" + Math.max(1, (H - 2 * pad) / span / ((W - 2 * pad) / (s[s.length - 1] - s[0]))).toFixed(1).replace(".", ","), 8, H - 8);
         }
         function draw() {
-          if (!open) return;
+          if (!open && !panel) return;
           let p = data && data.profil;
-          snitt("profLangs", p && p.langs, true);
+          if (open) snitt("profLangs", p && p.langs, true);
           snitt("profTvers", p && p.tvers, false);
         }
-        addEventListener("resize", () => open && draw());
+        addEventListener("resize", () => (open || panel) && draw());
         return {
           toggle,
           draw,
+          setPanel(on) {
+            panel = !!on;
+            run();
+          },
           init() {
             if (cfg.profilOn) toggle();
           },
         };
+      })();
+      /* ===== v1.6.194 (eigaren): NY VISING =====
+         Innst. › System › Skjermbilete: NY (standard) eller KLASSISK (som v1.6.193). Ny vising flyttar dei same elementa
+         (snødjupna, skjeret, estimatet framfor, tverrprofilen og tala) inn i panelet til høgre og viser fem store knappar
+         nede. Klassisk flyttar dei tilbake dit dei var. Ingen tal blir rekna annleis – berre plasseringa skil. */
+      const NYV = (function () {
+        const MOVE = ["depth", "skjerBox", "aheadBox", "nyTvers", "tele"]; // rekkjefølgja i panelet
+        let home = {}, // id -> [forelder, nabo] i klassisk vising
+          tvers = null,
+          obs = null;
+        function on() {
+          return !window.KMFIX && cfg.layout !== "klassisk"; // Office-modus (kartet på kontoret) brukar alltid klassisk
+        }
+        function el(id) {
+          return id === "depth" ? $("depth").parentElement : $(id);
+        }
+        function tversBox() {
+          if (!tvers) {
+            tvers = document.createElement("section");
+            tvers.id = "nyTvers";
+            tvers.className = "nyTvers";
+          }
+          return tvers;
+        }
+        function apply() {
+          let ny = on(),
+            pn = $("nyPanel");
+          document.body.classList.toggle("nyvising", ny);
+          document.body.classList.remove("nyMeir");
+          if (ny) {
+            let tb = tversBox();
+            if (!home.profTvers) home.profTvers = [$("profTvers").parentElement, $("profTvers").nextSibling];
+            if (!home.profCapTvers) home.profCapTvers = [$("profCapTvers").parentElement, $("profCapTvers").nextSibling];
+            tb.appendChild($("profCapTvers"));
+            tb.appendChild($("profTvers"));
+            MOVE.forEach((id) => {
+              let e = id === "nyTvers" ? tb : el(id);
+              if (!e) return;
+              if (id !== "nyTvers" && !home[id]) home[id] = [e.parentElement, e.nextSibling];
+              pn.appendChild(e);
+            });
+            PROF.setPanel(true);
+          } else {
+            ["depth", "skjerBox", "aheadBox", "tele", "profCapTvers", "profTvers"].forEach((id) => {
+              let h = home[id],
+                e = id === "depth" ? $("depth").parentElement : $(id);
+              if (h && e) h[0].insertBefore(e, h[1] && h[1].parentElement === h[0] ? h[1] : null);
+            });
+            if (tvers && tvers.parentElement) tvers.remove();
+            PROF.setPanel(false);
+          }
+          document.documentElement.style.setProperty("--profH", (cfg.profH || 300) + "px");
+          sync();
+          setTimeout(() => {
+            try {
+              map.invalidateSize({ pan: false });
+            } catch (e) {}
+            if (typeof placeGroomer === "function") placeGroomer();
+            PROF.draw();
+          }, 60);
+        }
+        // Knappane nede speglar dei vanlege knappane (same funksjon, same tekst)
+        function sync() {
+          let t = (id) => ($(id) ? $(id).textContent.replace(/^[^A-Za-zÆØÅæøå0-9]+/, "").trim() : "");
+          let prep = t("prepBtn");
+          $("nyPrepTxt").textContent = /stopp/i.test(prep) ? "STOPP PREPARERING" : "START PREPARERING";
+          $("nyPrep").classList.toggle("stop", /stopp/i.test(prep));
+          $("nyPrep").querySelector("i").textContent = /stopp/i.test(prep) ? "■" : "▶";
+          $("nyFsTxt").textContent = t("fsBtn") || "Fullskjerm";
+          $("nyFs").classList.toggle("on", $("fsBtn").classList.contains("on"));
+          $("nySurfTxt").textContent = $("surfBtnTxt").textContent;
+          $("nySurf").classList.toggle("on", cfg.surfMem !== false);
+          $("nyProf").classList.toggle("on", $("profilBtn").classList.contains("on"));
+          let v = cfg.viewMode || "kart";
+          document.querySelectorAll("#nyViews button[data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === v || (b.dataset.v === "kart" && !["3d", "frontrute"].includes(v))));
+        }
+        function meir(ev) {
+          if (ev) ev.stopPropagation();
+          document.body.classList.toggle("nyMeir");
+          $("nyMeirBtn").classList.toggle("on", document.body.classList.contains("nyMeir"));
+        }
+        // Lukk «Meir» etter eit val i arket, eller ved trykk utanfor
+        document.addEventListener("click", (e) => {
+          if (!document.body.classList.contains("nyMeir")) return;
+          let tb = document.querySelector(".toolbar");
+          if (e.target.closest("#nyMeirBtn")) return;
+          if (tb.contains(e.target) && !e.target.closest("button")) return;
+          setTimeout(() => {
+            document.body.classList.remove("nyMeir");
+            $("nyMeirBtn").classList.remove("on");
+          }, 0);
+        });
+        // Handtaket på profilbandet: dra opp/ned (180 px til nesten heile kartflata). Høgda blir hugsa.
+        (function grip() {
+          let g = $("profGrip"),
+            y0 = 0,
+            h0 = 0;
+          g.addEventListener("pointerdown", (e) => {
+            if (!document.body.classList.contains("nyvising")) return;
+            e.preventDefault();
+            g.setPointerCapture(e.pointerId);
+            g.classList.add("drag");
+            y0 = e.clientY;
+            h0 = $("profil").offsetHeight;
+          });
+          g.addEventListener("pointermove", (e) => {
+            if (!g.classList.contains("drag")) return;
+            let max = innerHeight - 72 - $("nyBar").offsetHeight - 24,
+              h = Math.round(Math.max(180, Math.min(max, h0 + (y0 - e.clientY))));
+            document.documentElement.style.setProperty("--profH", h + "px");
+            PROF.draw();
+          });
+          let end = () => {
+            if (!g.classList.contains("drag")) return;
+            g.classList.remove("drag");
+            cfg.profH = $("profil").offsetHeight;
+            persistCfg();
+          };
+          g.addEventListener("pointerup", end);
+          g.addEventListener("pointercancel", end);
+        })();
+        function init() {
+          if (!obs) {
+            obs = new MutationObserver(sync);
+            ["prepBtn", "fsBtn", "surfBtnTxt", "profilBtn", "surfBtn"].forEach((id) => $(id) && obs.observe($(id), { attributes: true, childList: true, subtree: true, characterData: true }));
+            setInterval(sync, 1000); // visingsval og anna som ikkje endrar knappane
+          }
+          apply();
+        }
+        function set(mode) {
+          cfg.layout = mode;
+          persistCfg(true);
+          apply();
+          if (typeof renderSystem === "function") renderSystem();
+          logClient("action", "Skjermbilete: " + mode);
+          toast(mode === "klassisk" ? "Skjermbilete: KLASSISK (som v1.6.193)" : "Skjermbilete: NY VISING");
+        }
+        return { init, apply, set, meir, sync, on };
       })();
       // v1.6.122 (eigaren): kursen som himmelretning (N, NØ, Ø, SØ, S, SV, V, NV) i staden for grader
       function retning(h) {
@@ -7391,6 +7644,7 @@
         if (!window._profInit) {
           window._profInit = true;
           PROF.init();
+          NYV.init(); // v1.6.194: ny vising eller klassisk
         }
         $("estSet").classList.toggle("on", cfg.estOn !== false);
         $("estSet").textContent = "SNØDJUPNE FRAMFOR (ESTIMAT): " + (cfg.estOn !== false ? "PÅ" : "AV");
@@ -7687,7 +7941,7 @@
       function placeGroomer() {
         let g = $("groomer");
         if (followMap || !pos || cfg.view3d) {
-          g.style.left = "50%";
+          g.style.left = document.body.classList.contains("nyvising") ? "calc(50% - var(--nyPanelW) / 2)" : "50%";
           if (!cfg.view3d) g.style.top = "50%";
           return;
         }

@@ -9,6 +9,34 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-03
 
+### Snowdeep v1.6.194 – NY VISING (nytt skjermbilete), med klassisk vising som val
+- **Kva:** Nytt skjermbilete etter utkastet eigaren har godkjent (Design-utkast «SNOWMAN Snowdeep – utkast til nytt
+  skjermbilete», A/A2/A3):
+  - **Panel til høgre** (300 px): SNØDJUPNE (MIDT), SKJER V/H, FRAMFOR (estimat), tverrprofilen (same teikning som
+    «Profil › på tvers», teikna heile tida) og tala (helling, fart, kurs, spor, areal, tid).
+  - **Fem store knappar nede:** Profil, Flate, START/STOPP PREPARERING, Fullskjerm/Kioskmodus og Meir. «Meir» opnar den
+    vanlege knapperada som eit ark (alle knappane som før, Innst. og Reset spor ligg der).
+  - **På kartet:** Kart / 3D / Frontrute / ⋯ øvst til venstre, zoom og sentrer til høgre. Kart og 3D brukar flata til
+    venstre for panelet; maskina står midt i kartflata.
+  - **Profil:** band nedst over kartet med berre lengdeprofilen (tverrprofilen står i panelet). Handtaket øvst: dra
+    opp/ned for større/mindre profil (180 px – nesten heile kartflata). Høgda blir hugsa.
+  - Topplinja: logo, fargeskala og GNSS-status som før.
+- **Korleis:** dei same elementa (same id) blir flytte inn i panelet (NYV i driver.html), så ingen tal blir rekna
+  annleis. Klassisk vising flyttar dei tilbake. SNOWMAN Office (kartet i kontormodus) brukar alltid klassisk.
+- **Vegen tilbake (avgjerd, eigaren):**
+  1. Innst. › System › SKJERMBILETE › **KLASSISK (som v1.6.193)** – med ein gong, data og økt blir verande.
+  2. Greina `stabil` står framleis på v1.6.193 – maskinene får ikkje v1.6.194 før eigaren seier ja.
+  3. Heile programmet tilbake: «Gå tilbake til førre versjon» (lokal kopi) eller greinene `snowdeep-1.6.193` og
+     `snowdeep-1.6.192` på GitHub (`TILBAKE_REF` peikar no på snowdeep-1.6.193).
+  Claude skal seinare spørje eigaren om han vil behalde ny vising eller gå tilbake (sjå CLAUDE.md og prosjektdokumentet
+  «snowdeep-ny-vising-1.6.194»).
+- **Ikkje ny mappe (avgjerd):** ny vising ligg i `pc/v1.6` som v1.6.194 og ikkje i `pc/v1.7`. Data (kalibrering, terreng,
+  historikk, snøflateminne), `.venv`, autostart og Office er knytte til `pc/v1.6`; ei ny mappe ville kravd flytting av
+  data og ny installasjon i maskina. Klassisk vising er uendra og kan veljast når som helst.
+- **Test:** simulert mottakar mot testterreng, 1280 × 800 og 1024 × 768, kart, 3D, profil (dra større), Meir, store
+  knappar, byte ny ↔ klassisk og tilbake (elementa kjem på rett plass), ingen JS-feil; alle 15 testane OK.
+
+
 ### Office v1.5.3 og Base v1.5.1 – same logo som SNOWMAN Snowdeep
 - **Kva:** Kontorsida (SNOWMAN Office) og status- og oppsettsida i SNOWMAN Base viser no same logo som førarskjermen:
   kvite fjelltoppar over SNOWMAN, «by Alpindata · Office» / «by Alpindata · Base» under. Før stod det berre
