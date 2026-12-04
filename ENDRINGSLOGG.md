@@ -9,6 +9,8 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-04
 
+### Greina `stabil` flytt til v1.6.204 – eigaren sa ja (profilboksar, estimat i profilane, større tal)
+
 ### SNOWMAN Snowdeep v1.6.204 – profilane i panelet og i eigne flyttbare boksar, estimat og større tal
 - **Bakgrunn (eigaren):** «Kan ein få estimert snøhøgde framfor maskina også i Profil?» – i begge profilane. Lengdeprofilen
   skal stå under «På tvers» i panelet, og kvar profil skal kunne opnast i ein eigen flyttbar boks (begge samtidig eller
