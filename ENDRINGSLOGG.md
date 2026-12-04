@@ -9,6 +9,15 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-04
 
+### SNOWMAN Snowdeep v1.6.198 – knappane nede skal ikkje blinke
+- **Bakgrunn:** eigaren melde at dei fem store knappane nede blinka, i alle visingar, både i ro og under køyring
+  (opplevd når maskina var utanfor terrengmodellen). Det finst ikkje noko varsel som blinkar knappane – gjennomgang av
+  koden og git-historikken viser at dei einaste blinkande elementa er åtvaringane for forbode område/trasé/hinder øvst.
+- **Funne:** teksten på knappane vart skriven om kvart sekund sjølv utan endring, og heile knapperada vart måla på nytt
+  saman med kartet under (Chrome si visning av ommåling). På ein treg grafikkbrikke kan det sjå ut som blinking.
+- **Retta:** knappane får eige lag (`will-change`, `contain: paint`), og teksten blir berre skriven når han faktisk endrar seg.
+- **Usikkert:** blinkinga lét seg ikkje framkalle med simulatoren. Blinkar det framleis i maskina, treng vi ein kort video.
+
 ### SNOWMAN Snowdeep v1.6.197 – ryddigare «Meir» i ny vising
 - **Fjerna** frå «Meir» (berre i ny vising): Sentrer, Zoom inn, Zoom ut, Kart, Profil, Flate, Start prep og Fullskjerm. Alle finst
   allereie på skjermen (kartknappane, visingsvalet øvst til venstre og dei fem knappane nede). Eigaren påpeika at dei var doble.

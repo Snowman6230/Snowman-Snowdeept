@@ -3048,6 +3048,8 @@
       body.nyvising #nyBar {
         display: flex; gap: 10px; position: absolute; z-index: 960; left: 0; right: 0; bottom: 0; height: var(--nyBarH);
         box-sizing: border-box; padding: 8px 12px; background: #0a1c26; border-top: 1px solid #1f3a49;
+        /* v1.6.198 (eigaren: knappane blinka): eige lag, så kartet som flyttar seg under ikkje får knappane måla på nytt */
+        will-change: transform; transform: translateZ(0); contain: layout paint;
       }
       #nyBar button {
         flex: 1; min-width: 0; border-radius: 14px; border: 1px solid #2c4b5c; background: #10293a; color: #fff;
@@ -3980,7 +3982,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.197";
+      const APP_VERSION = "1.6.198";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -7232,15 +7234,17 @@
           }, 60);
         }
         // Knappane nede speglar dei vanlege knappane (same funksjon, same tekst)
+        // v1.6.198: skriv berre når noko er endra – før vart teksten skriven om kvart sekund, og knappane blinka
+        const setTxt = (e, v) => e && e.textContent !== v && (e.textContent = v);
         function sync() {
           let t = (id) => ($(id) ? $(id).textContent.replace(/^[^A-Za-zÆØÅæøå0-9]+/, "").trim() : "");
           let prep = t("prepBtn");
-          $("nyPrepTxt").textContent = /stopp/i.test(prep) ? "STOPP PREPARERING" : "START PREPARERING";
+          setTxt($("nyPrepTxt"), /stopp/i.test(prep) ? "STOPP PREPARERING" : "START PREPARERING");
           $("nyPrep").classList.toggle("stop", /stopp/i.test(prep));
-          $("nyPrep").querySelector("i").textContent = /stopp/i.test(prep) ? "■" : "▶";
-          $("nyFsTxt").textContent = t("fsBtn") || "Fullskjerm";
+          setTxt($("nyPrep").querySelector("i"), /stopp/i.test(prep) ? "■" : "▶");
+          setTxt($("nyFsTxt"), t("fsBtn") || "Fullskjerm");
           $("nyFs").classList.toggle("on", $("fsBtn").classList.contains("on"));
-          $("nySurfTxt").textContent = $("surfBtnTxt").textContent;
+          setTxt($("nySurfTxt"), $("surfBtnTxt").textContent);
           $("nySurf").classList.toggle("on", cfg.surfMem !== false);
           $("nyProf").classList.toggle("on", $("profilBtn").classList.contains("on"));
           let v = cfg.viewMode || "kart";
