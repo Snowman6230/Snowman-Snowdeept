@@ -9,6 +9,11 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-04
 
+### Greina `stabil` flytt til v1.6.198 – eigaren valde det for å prøve i maskina
+- **Bakgrunn:** «Hent siste versjon» i maskina sa «du har siste versjon (v1.6.196)», fordi maskinene hentar frå `stabil`.
+- **Avgjerd (eigaren):** flytt `stabil` til v1.6.198 no, så han kan prøve han i maskina. Om noko ikkje verkar, tek
+  «Gå tilbake til førre versjon» maskina attende til v1.6.196 (lokal kopi).
+
 ### SNOWMAN Snowdeep v1.6.198 – knappane nede skal ikkje blinke
 - **Bakgrunn:** eigaren melde at dei fem store knappane nede blinka, i alle visingar, både i ro og under køyring
   (opplevd når maskina var utanfor terrengmodellen). Det finst ikkje noko varsel som blinkar knappane – gjennomgang av
