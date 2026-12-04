@@ -9,6 +9,8 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-04
 
+### Greina `stabil` flytt til v1.6.203 – eigaren sa ja (jamn rørsle i kart og 3D)
+
 ### SNOWMAN Snowdeep v1.6.203 – jamn rørsle i kart og 3D (mindre hakking)
 - **Bakgrunn:** eigaren: «når eg køyrer så er det framleis litt hakking» – med ønske om at ingenting anna skal øydeleggjast.
 - **Årsak:** førarskjermen hentar posisjonen om lag 2 gonger i sekundet. Kartet hoppa rett til kvar ny posisjon
