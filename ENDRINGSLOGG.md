@@ -9,6 +9,8 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-04
 
+### Greina `stabil` flytt til v1.6.202 – eigaren sa ja (større tal under fargeskalaen)
+
 ### SNOWMAN Snowdeep v1.6.202 – større tal under fargeskalaen
 - **Bakgrunn:** eigaren: tala under fargeskalaen i topplinja var for små og vanskelege å sjå i maskina.
 - **Endra (ny vising):** tala er feite og kvite, 18 px (minkar til 13 px på smale skjermar, så alt får plass).
