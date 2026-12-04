@@ -3075,6 +3075,30 @@
       body.nyvising .profGrip { display: flex; height: 22px; flex: none; align-items: center; justify-content: center; cursor: ns-resize; touch-action: none; }
       .profGrip i { width: 84px; height: 8px; border-radius: 4px; background: #4db8ffaa; box-shadow: 0 0 0 1px #02141d; }
       .profGrip.drag i { background: #4db8ff; }
+      /* v1.6.196 (eigaren): fargeskalaen i topplinja (ny vising) – breie fargefelt med talet sentrert under */
+      body.nyvising .top .legend { flex: 1 1 auto; max-width: 980px; margin: 0 14px; }
+      body.nyvising .top .legend .legRow { flex-wrap: nowrap; gap: 3px; max-height: none; overflow: visible; }
+      body.nyvising .top .leg { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: stretch; gap: 3px; text-align: center;
+        font-size: 12px; line-height: 1.15; white-space: normal; }
+      body.nyvising .top .sw { width: 100%; height: 22px; border-radius: 4px; }
+      /* v1.6.196 (eigaren): innstillingane som eige vindauge i ny vising – flytt med lista øvst, endre storleik i hjørnet */
+      body.nyvising .settings {
+        left: var(--setX, 120px); top: var(--setY, 80px); width: var(--setW, 440px); height: var(--setH, 600px);
+        right: auto; bottom: auto; max-width: none; border: 1px solid #4b7a90; border-radius: 12px;
+        box-shadow: 0 10px 40px #000a; padding-top: 0;
+      }
+      body.nyvising .settings > h2:first-child {
+        position: sticky; top: 0; z-index: 5; margin: 0 -14px 8px; padding: 10px 14px; background: #0b2430;
+        border-bottom: 1px solid #365466; cursor: move; touch-action: none; user-select: none;
+      }
+      body.nyvising .settings > h2:first-child::after { content: "dra for å flytte"; font-size: 11px; font-weight: 600; color: #8fb3c6; order: 1; }
+      body.nyvising .settings > h2:first-child button { order: 2; }
+      body.nyvising #setGrip { display: none !important; }
+      #setSize { display: none; }
+      body.nyvising #setSize:not(.hide) {
+        display: block; position: absolute; z-index: 1101; width: 40px; height: 40px; cursor: nwse-resize; touch-action: none;
+        background: linear-gradient(135deg, transparent 50%, #4db8ffaa 50%); border-bottom-right-radius: 12px;
+      }
     </style>
   </head>
   <body>
@@ -3178,6 +3202,7 @@
         <svg id="groomerSvg" viewBox="0 0 10 10"></svg>
       </div>
       <div id="setGrip" class="setGrip hide" title="Dra mot venstre for å gjere innstillingane breiare"><i></i></div>
+      <div id="setSize" class="hide" title="Dra for å gjere innstillingane større eller mindre"></div>
       <div id="settings" class="settings hide">
         <h2 style="display: flex; align-items: center; gap: 8px">
           ⚙ INNSTILLINGAR
@@ -3949,7 +3974,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.195";
+      const APP_VERSION = "1.6.196";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -7294,6 +7319,80 @@
         persistCfg();
         teleLabel();
       }
+      /* v1.6.196 (eigaren): i ny vising er innstillingane eit vindauge som kan flyttast (dra i lista øvst) og
+         endrast storleik på (dra i hjørnet nede til høgre), så ein kan sjå det som er bak. Plass og storleik blir hugsa. */
+      (function () {
+        const set = $("settings"),
+          sz = $("setSize"),
+          head = set.querySelector("h2");
+        const ny = () => document.body.classList.contains("nyvising");
+        function lim(g) {
+          let W = innerWidth,
+            H = innerHeight;
+          g.w = Math.round(Math.max(300, Math.min(W - 10, g.w)));
+          g.h = Math.round(Math.max(240, Math.min(H - 80, g.h)));
+          g.x = Math.round(Math.max(0, Math.min(W - 120, g.x)));
+          g.y = Math.round(Math.max(72, Math.min(H - 60, g.y)));
+          return g;
+        }
+        function geo() {
+          let nb = $("nyBar") ? $("nyBar").offsetHeight || 92 : 92,
+            d = { w: 440, h: innerHeight - 72 - nb - 16, x: innerWidth - 300 - 440 - 12, y: 80 };
+          return lim(Object.assign(d, cfg.setWin || {}));
+        }
+        function apply(g) {
+          let st = document.documentElement.style;
+          st.setProperty("--setX", g.x + "px");
+          st.setProperty("--setY", g.y + "px");
+          st.setProperty("--setW", g.w + "px");
+          st.setProperty("--setH", g.h + "px");
+          place();
+        }
+        function place() {
+          let open = ny() && !set.classList.contains("hide");
+          sz.classList.toggle("hide", !open);
+          if (!open) return;
+          let r = set.getBoundingClientRect();
+          sz.style.left = r.right - 40 + "px";
+          sz.style.top = r.bottom - 40 + "px";
+        }
+        function save(g) {
+          cfg.setWin = g;
+          persistCfg();
+        }
+        new MutationObserver(() => {
+          if (ny() && !set.classList.contains("hide")) apply(geo());
+          else place();
+        }).observe(set, { attributes: true, attributeFilter: ["class"] });
+        new MutationObserver(() => place()).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+        addEventListener("resize", () => ny() && !set.classList.contains("hide") && apply(geo()));
+        function drag(el, fn) {
+          el.addEventListener("pointerdown", (e) => {
+            if (!ny() || e.target.closest("button")) return;
+            e.preventDefault();
+            el.setPointerCapture(e.pointerId);
+            let g0 = geo(),
+              x0 = e.clientX,
+              y0 = e.clientY,
+              g = g0;
+            const mv = (ev) => {
+              g = lim(fn(Object.assign({}, g0), ev.clientX - x0, ev.clientY - y0));
+              apply(g);
+            };
+            const up = () => {
+              el.removeEventListener("pointermove", mv);
+              el.removeEventListener("pointerup", up);
+              el.removeEventListener("pointercancel", up);
+              save(g);
+            };
+            el.addEventListener("pointermove", mv);
+            el.addEventListener("pointerup", up);
+            el.addEventListener("pointercancel", up);
+          });
+        }
+        drag(head, (g, dx, dy) => ((g.x += dx), (g.y += dy), g));
+        drag(sz, (g, dx, dy) => ((g.w += dx), (g.h += dy), g));
+      })();
       /* Breiare innstillingar: dra handtaket på venstre kant. Breidda går frå vanleg breidd (fast plass) til 50 % av
          skjermen, og blir sett tilbake til vanleg breidd kvar gong innstillingane blir opna. */
       (function () {

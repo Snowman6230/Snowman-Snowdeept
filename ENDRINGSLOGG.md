@@ -9,6 +9,16 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-04
 
+### Snowdeep v1.6.196 – breiare fargeskala og flyttbart innstillingsvindauge (ny vising)
+- **Fargeskalaen i topplinja:** breie fargefelt som fyller plassen mellom logoen og GNSS-statusen, med talet (eller
+  teksten) sentrert under kvar farge.
+- **Innstillingane som eige vindauge:** dra i lista øvst («⚙ INNSTILLINGAR – dra for å flytte») for å flytte, og i det
+  blå hjørnet nede til høgre for å gjere vindauget større eller mindre. Plass og storleik blir hugsa og passar alltid
+  innanfor skjermen. Gjeld òg når innstillingane blir opna via «Meir».
+- **Kvifor:** Eigaren (svar på spørsmåla om skjermdelane): fargeskalaen bør vere breiare med tala under fargane, og
+  innstillingsvindauget skal kunne flyttast og skalerast så ein kan sjå det som er bak.
+- Klassisk vising er uendra.
+
 ### Snowdeep v1.6.195 – «Bakgrunn» under Vel kartperspektiv
 - **Kva:** Knappen Bakgrunn (kart/terreng på/av) ligg no i «Vel kartperspektiv», til høgre for Frontrute. Han har eigen
   stil (stipla kant, grøn når bakgrunnen er på) så han ikkje blir forveksla med perspektiva, og menyen blir ståande open
