@@ -9,6 +9,8 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-04
 
+### Greina `stabil` flytt til v1.6.205 – eigaren sa ja (terrengbakgrunn i profilen)
+
 ### SNOWMAN Snowdeep v1.6.205 – terrenget svakt i bakgrunnen av profilen
 - **Bakgrunn (eigaren):** «ta bort dei tynne vertikale lyse strekene … litt kulare om terrenget viste svakt i staden for».
   Eigaren valde «terrenget ved sida av» (av tre forslag).
