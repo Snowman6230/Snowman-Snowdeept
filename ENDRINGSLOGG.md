@@ -9,6 +9,17 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-04
 
+### SNOWMAN Snowdeep v1.6.203 – jamn rørsle i kart og 3D (mindre hakking)
+- **Bakgrunn:** eigaren: «når eg køyrer så er det framleis litt hakking» – med ønske om at ingenting anna skal øydeleggjast.
+- **Årsak:** førarskjermen hentar posisjonen om lag 2 gonger i sekundet. Kartet hoppa rett til kvar ny posisjon
+  (1–2 m ved prepareringsfart) og stod stille i mellom.
+- **Endra (berre visinga):** kartet glir jamt fram til der maskina vil vere ved neste posisjon (fart og kurs frå
+  tenesta), på same tid som det går mellom posisjonane. 3D og frontrute brukar same framskriving (høgst 1 s fram).
+  Under 0,5 m/s, ved hopp over 30 m, under zoom og i demo/avspeling blir kartet flytt straks som før.
+- **Uendra:** sporet, snødjupna, arealet, loggen og alt som blir lagra, brukar dei målte posisjonane som før.
+- **Målt i simulator (kart, 5 s):** før stod kartet stille i 97 % av bileta og hoppa opptil 10 px; no rørsle i kvart
+  bilete, høgst 0,8 px per bilete, same snittfart (ingen etterslep). 3D/frontrute/horisont utan JS-feil; alle testane OK.
+
 ### Greina `stabil` flytt til v1.6.202 – eigaren sa ja (større tal under fargeskalaen)
 
 ### SNOWMAN Snowdeep v1.6.202 – større tal under fargeskalaen

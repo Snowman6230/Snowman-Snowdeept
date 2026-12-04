@@ -3989,7 +3989,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.202";
+      const APP_VERSION = "1.6.203";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -5776,7 +5776,8 @@
             camera.updateProjectionMatrix();
           }
           buildMachine();
-          let [x, y] = local(vp()),
+          // v1.6.203: same framskriving som kartet (fart og kurs fram til neste posisjon, høgst 1 s) – jamn rørsle
+          let [x, y] = local(pos && typeof predictAhead === "function" ? predictAhead(pos, (Date.now() - ptAt) / 1000) : vp()),
             hm = hAt(x, y);
           if (isNaN(hm)) hm = sm ? sm.h : hRef;
           if (!sm || Math.hypot(x - sm.x, y - sm.y) > 30) sm = { x, y, h: hm };
@@ -8544,12 +8545,34 @@
             }
           }
         }
-        if (followMap) map.panTo(newPos, { animate: false });
+        ptAt = Date.now();
+        if (followMap) smoothPan(newPos, kind);
         placeGroomer();
         T3D.update(newPos);
         updateAhead();
         TRA.live();
         TRA.objCheck();
+      }
+      // v1.6.203 (eigaren: hakking under køyring): posisjonen kjem om lag 2 gonger i sekundet. Før hoppa kartet rett til
+      // kvar ny posisjon (1–2 m kvar gong). No glir kartet jamt fram til der maskina vil vere ved neste posisjon (fart og
+      // kurs), på same tid som det går mellom posisjonane. Berre visinga – sporet, snødjupna og loggen brukar dei målte
+      // posisjonane som før. Store hopp (> 30 m), låg fart og demo/avspeling blir flytte straks som før.
+      let panLastT = 0,
+        ptAt = 0; // tida (ms) for siste posisjon – 3D brukar ho til same framskriving
+      function predictAhead(p, sec) {
+        let v = src === "gnss" ? lastSpeed || 0 : 0;
+        if (v < 0.5 || heading == null || isNaN(heading)) return p;
+        let d = v * Math.min(Math.max(sec, 0), 1.0),
+          h = (heading * Math.PI) / 180;
+        return [p[0] + (d * Math.cos(h)) / 111320, p[1] + (d * Math.sin(h)) / (111320 * Math.cos((p[0] * Math.PI) / 180))];
+      }
+      function smoothPan(p, kind) {
+        let now = performance.now(),
+          dt = (now - panLastT) / 1000;
+        panLastT = now;
+        let jump = map.distance(map.getCenter(), p) > 30;
+        if (kind !== "gnss" || jump || !(dt > 0.15 && dt < 1.5) || map._animatingZoom) return map.panTo(p, { animate: false });
+        map.panTo(predictAhead(p, dt), { animate: true, duration: dt, easeLinearity: 1, noMoveStart: true });
       }
       let estLast = 0,
         aheadEst = null; // siste estimat framfor maskina {mean, min} – blir vist på HUD (alltid merka ESTIMERT)
