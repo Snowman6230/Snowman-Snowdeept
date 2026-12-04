@@ -9,6 +9,8 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-04
 
+### Greina `stabil` flytt til v1.6.200 – eigaren sa ja (for å prøve kartrettinga i 3D i maskina)
+
 ### SNOWMAN Snowdeep v1.6.200 – maskina på rett stad på kartet i 3D utanfor terrengmodellen
 - **Bakgrunn:** eigaren køyrde utanfor terrengmodellen med 3D vald. Maskina låg til venstre for vegen han køyrde på.
   I Kart-visinga var det rett.
