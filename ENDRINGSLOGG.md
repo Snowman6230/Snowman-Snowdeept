@@ -9,6 +9,26 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-04
 
+### SNOWMAN Snowdeep v1.6.204 – profilane i panelet og i eigne flyttbare boksar, estimat og større tal
+- **Bakgrunn (eigaren):** «Kan ein få estimert snøhøgde framfor maskina også i Profil?» – i begge profilane. Lengdeprofilen
+  skal stå under «På tvers» i panelet, og kvar profil skal kunne opnast i ein eigen flyttbar boks (begge samtidig eller
+  kvar for seg). Snødjupnetala skal vere tydelegare og gjerne større, utan at det går ut over kartet.
+- **Analyse før endring:** profilen viste berre målt snø frå snøminnet. Estimatet «FRAMFOR» kjem frå målingane i økta
+  (innanfor 10 m, næraste innanfor 6 m). Det kan lesast utan å endre noko anna.
+- **Nytt (ny vising):**
+  - Panelet: «På tvers» og under den ein liten lengdeprofil. Trykk på ein av dei (⤢ STOR) opnar ein eigen boks. Begge
+    boksane kan vere opne samtidig. Dra i lista øvst for å flytte, i hjørnet nede til høgre for storleik; plass,
+    storleik og kva som er ope blir hugsa. Profil-knappen nede opnar/lukkar boksen med lengdeprofilen.
+  - Estimatet i begge profilane: gul skravering og gul stipla overkant, tal i gult «≈0,71 EST» – berre der snøminnet
+    ikkje har målt snø, langs berre framfor maskina. Same vilkår som FRAMFOR (estimat på, under preparering/demo).
+  - Snødjupnetala i profilane: 14 px i panelet, opp til 24 px i boksane (før 12 px). Tal som ville overlappe, blir hoppa over.
+- **Endra (ny vising):** profilbandet nedst blir ikkje brukt. Panelet er gjort tettare (luft, merknaden under snødjupna
+  på éi line, lågare talfelt), så alt får plass utan rulling i 1280 × 800. Snødjupnetalet øvst er like stort.
+- **Uendra:** klassisk vising (profilbandet som før), tenesta, snødjupna, snøminnet, sporet, areal, loggar, HUD, kart,
+  3D og FRAMFOR-boksen. Estimatmodulen har fått éin ny lesefunksjon; dei andre er urørte.
+- Testa i simulator: boksane opnar, flyttar, endrar storleik og blir hugsa; Profil-knappen; byte ny ↔ klassisk; estimat
+  med tomt snøminne; panelet 636 av 636 px; ingen JS-feil; alle 16 testane OK.
+
 ### Greina `stabil` flytt til v1.6.203 – eigaren sa ja (jamn rørsle i kart og 3D)
 
 ### SNOWMAN Snowdeep v1.6.203 – jamn rørsle i kart og 3D (mindre hakking)

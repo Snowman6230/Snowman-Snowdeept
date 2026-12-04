@@ -3085,6 +3085,47 @@
       body.nyvising .profGrip { display: flex; height: 22px; flex: none; align-items: center; justify-content: center; cursor: ns-resize; touch-action: none; }
       .profGrip i { width: 84px; height: 8px; border-radius: 4px; background: #4db8ffaa; box-shadow: 0 0 0 1px #02141d; }
       .profGrip.drag i { background: #4db8ff; }
+      /* v1.6.204 (eigaren): i ny vising er profilane små i panelet (på tvers, så langs). Trykk på ein av dei opnar ein
+         eigen boks som kan flyttast (dra i lista øvst) og endrast storleik på (hjørnet nede til høgre). Begge kan vere
+         opne samtidig. Profilbandet nedst blir ikkje brukt i ny vising. */
+      body.nyvising .profil { display: none !important; }
+      body.nyvising #nyPanel .nyTvers, body.nyvising #nyPanel .nyLangs { cursor: pointer; }
+      body.nyvising #nyPanel #profTvers, body.nyvising #nyPanel #profLangsMini { height: 76px; }
+      /* v1.6.204: panelet må få plass til alt utan å rulle (1280 × 800): tettare luft, merknaden under snødjupna på éi line,
+         og tala (fart, kurs …) litt lågare. Storleiken på snødjupnetalet er uendra. */
+      body.nyvising #nyPanel { gap: 5px; padding: 6px 12px; }
+      body.nyvising #nyPanel .nyTvers, body.nyvising #nyPanel .nyLangs { padding: 6px 10px; gap: 3px; }
+      body.nyvising #nyPanel .depth small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      body.nyvising #nyPanel .tele div { padding: 2px 8px; }
+      body.nyvising #nyPanel .tele small { font-size: 10px; }
+      body.nyvising #nyPanel .tele b { line-height: 1.15; }
+      body.nyvising #nyPanel .nyLangs { background: #0f2a37; border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+      body.nyvising #nyPanel #profLangsMini { width: 100%; flex: none; min-height: 0; background: #0b1d27; border-radius: 8px; display: block; }
+      body.nyvising #nyPanel .nyTvers.boxOpen, body.nyvising #nyPanel .nyLangs.boxOpen { box-shadow: inset 0 0 0 2px #4db8ff; }
+      .pbHint { float: right; font-size: 10px; color: #8fb3c6; font-weight: 700; }
+      .profBox { display: none; }
+      body.nyvising .profBox:not(.hide) {
+        display: flex; flex-direction: column; gap: 4px; position: absolute; z-index: 950; box-sizing: border-box;
+        left: var(--pbx); top: var(--pby); width: var(--pbw); height: var(--pbh); padding: 0 10px 8px;
+        background: #071a24f2; border: 1px solid #4b7a90; border-radius: 12px; box-shadow: 0 10px 40px #000a;
+      }
+      body.nyvising .profBox.front { z-index: 951; }
+      .profBox .pbHead {
+        display: flex; align-items: center; gap: 10px; margin: 0 -10px; padding: 6px 10px; background: #0b2430; cursor: move;
+        touch-action: none; user-select: none; border-bottom: 1px solid #365466; border-radius: 12px 12px 0 0;
+      }
+      .profBox .pbHead b { font-size: 15px; letter-spacing: 0.5px; }
+      .profBox .pbHead small { flex: 1; color: #9fc3d6; font-weight: 700; font-size: 13px; }
+      .profBox .pbHead small::after { content: " · dra for å flytte"; color: #6f93a6; font-weight: 600; font-size: 11px; }
+      .profBox .pbHead button { width: 44px; height: 40px; border: 1px solid #4b7a90; border-radius: 10px; background: #12303e; color: #fff; font-size: 20px; }
+      .profBox canvas { flex: 1 1 auto; min-height: 0; width: 100%; background: #0b1d27; border-radius: 8px; display: block; }
+      .profBox .profLeg { font-size: 11px; color: #9fc3d6; }
+      .profBox .profLeg i { display: inline-block; width: 18px; height: 9px; margin: 0 4px 0 8px; vertical-align: middle; border-radius: 2px; }
+      .profBox .profLeg i.pbEstLeg { border-top: 2px dashed #ffd33f; height: 7px; background: #ffd33f30; border-radius: 0; }
+      .profBox .pbSize {
+        position: absolute; right: 0; bottom: 0; width: 34px; height: 34px; cursor: nwse-resize; touch-action: none;
+        background: linear-gradient(135deg, transparent 50%, #4db8ffaa 50%); border-bottom-right-radius: 12px;
+      }
       /* v1.6.196 (eigaren): fargeskalaen i topplinja (ny vising) – breie fargefelt med talet sentrert under */
       body.nyvising .top .legend { flex: 1 1 auto; max-width: 980px; margin: 0 14px; }
       body.nyvising .top .legend .legRow { flex-wrap: nowrap; gap: 3px; max-height: none; overflow: visible; }
@@ -3151,6 +3192,21 @@
         <div id="profCapTvers" class="profCap">PÅ TVERS <small>venstre ← → høgre (sett bakfrå)</small></div>
         <canvas id="profTvers"></canvas>
         <div class="profLeg"><i style="background:#5b4a3c"></i>Terreng <i style="background:linear-gradient(90deg,#ed2024,#ff9412,#e9ed16,#27d84d,#08cbea,#075de5)"></i>Snø (farge = djupne) · snøflate: heil = ny, stipla = &lt; 24 t, prikka = eldre</div>
+      </div>
+      <!-- v1.6.204 (eigaren): profilane som eigne flyttbare boksar i ny vising – opnar frå dei små profilane i panelet -->
+      <div id="pbL" class="profBox hide">
+        <div class="pbHead"><b>PROFIL LANGS</b><small id="pbInfoL"></small><button onclick="PROF.box('L', false)" title="Lukk">✕</button></div>
+        <div class="profCap">LANGS KØYRERETNINGA <small>bak ← maskina → fram</small></div>
+        <canvas id="profLangsBig"></canvas>
+        <div class="profLeg"><i style="background:#5b4a3c"></i>Terreng <i style="background:linear-gradient(90deg,#ed2024,#ff9412,#e9ed16,#27d84d,#08cbea,#075de5)"></i>Snø · snøflate: heil = ny, stipla = &lt; 24 t, prikka = eldre <i class="pbEstLeg"></i>Estimat (gul stipla)</div>
+        <i class="pbSize" title="Dra for å endre storleik"></i>
+      </div>
+      <div id="pbT" class="profBox hide">
+        <div class="pbHead"><b>PROFIL PÅ TVERS</b><small id="pbInfoT"></small><button onclick="PROF.box('T', false)" title="Lukk">✕</button></div>
+        <div class="profCap">PÅ TVERS <small>venstre ← → høgre (sett bakfrå)</small></div>
+        <canvas id="profTversBig"></canvas>
+        <div class="profLeg"><i style="background:#5b4a3c"></i>Terreng <i style="background:linear-gradient(90deg,#ed2024,#ff9412,#e9ed16,#27d84d,#08cbea,#075de5)"></i>Snø · snøflate: heil = ny, stipla = &lt; 24 t, prikka = eldre <i class="pbEstLeg"></i>Estimat (gul stipla)</div>
+        <i class="pbSize" title="Dra for å endre storleik"></i>
       </div>
       <div class="top">
         <div class="brand" title="SNOWMAN by Alpindata">
@@ -3989,7 +4045,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.203";
+      const APP_VERSION = "1.6.204";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -4373,6 +4429,12 @@
             return cnt ? { mean: sum / cnt, min } : null;
           },
           cells: () => cells,
+          // v1.6.204: berre lesing – estimert snødjupne i eit punkt (same reglar som estimatet framfor), null = ukjend
+          depthAt(lat, lon) {
+            if (!o) return null;
+            let [x, y] = xy([lat, lon]);
+            return at(x, y);
+          },
           clear() {
             grid = new Map();
             o = lastAdd = null;
@@ -6750,8 +6812,11 @@
           data = null,
           timer = null,
           anim = null,
-          tData = 0; // når posisjonen i data vart målt (klokka på skjermen, sekund)
+          tData = 0, // når posisjonen i data vart målt (klokka på skjermen, sekund)
+          boxL = false, // v1.6.204: boksane med stor lengde- og tverrprofil (ny vising)
+          boxT = false;
         function toggle() {
+          if (panel) return box("L"); // ny vising: Profil-knappen opnar/lukkar boksen med lengdeprofilen
           open = !open;
           cfg.profilOn = open;
           persistCfg();
@@ -6762,18 +6827,46 @@
         function run() {
           clearInterval(anim);
           clearTimeout(timer);
-          if (open || panel) {
+          if (open || panel || boxL || boxT) {
             poll();
-            anim = setInterval(draw, open ? 100 : 250);
+            anim = setInterval(draw, open || boxL || boxT ? 100 : 250);
           }
+        }
+        // v1.6.204 (eigaren): estimert snødjupne i profilane – same estimat som «FRAMFOR · ESTIMERT» (målingar i denne
+        // økta innanfor 10 m, næraste innanfor 6 m), berre der snøminnet ikkje har målt snøflate. Same vilkår som boksen
+        // framfor: estimat på, og under preparering (eller demo). Berre lesing – ingenting blir lagra eller endra.
+        function estProfile(p) {
+          if (!p || p.hdg == null || !pos || cfg.estOn === false || !snowOn || !(preparing || src === "demo")) return null;
+          let h = (p.hdg * Math.PI) / 180,
+            fx = Math.sin(h),
+            fy = Math.cos(h),
+            mlo = 111320 * Math.cos((pos[0] * Math.PI) / 180);
+          const one = (sn, langs) =>
+            sn
+              ? sn.s.map((v, i) => {
+                  if (sn.sno[i] != null || sn.ter[i] == null || (langs && v < 2)) return null; // langs: berre framfor
+                  let e = langs ? fx * v : fy * v,
+                    n = langs ? fy * v : -fx * v; // på tvers: + = høgre
+                  let d = EST.depthAt(pos[0] + n / 111320, pos[1] + e / mlo);
+                  return d == null || isNaN(d) ? null : d;
+                })
+              : null;
+          return { langs: one(p.langs, true), tvers: one(p.tvers, false) };
         }
         async function poll() {
           clearTimeout(timer);
-          if (!open && !panel) return;
+          if (!open && !panel && !boxL && !boxT) return;
           try {
             let r = await fetch("api/profil", { cache: "no-store" });
             let x = await r.json();
             data = x.ok ? x : null;
+            if (data) {
+              try {
+                data.est = estProfile(data.profil);
+              } catch (e) {
+                data.est = null;
+              }
+            }
             tData = Date.now() / 1000 - (x.age || 0);
             $("profInfo").textContent = x.ok
               ? (x.test ? "TEST · " : "") + (x.profil.surface == null ? "Snødjupna krev RTK FIX – viser terreng og minne" : "Snødjupne " + (x.depth == null ? "--" : x.depth.toFixed(2).replace(".", ",") + " m"))
@@ -6782,6 +6875,7 @@
             data = null;
             $("profInfo").textContent = src === "demo" ? "Ikkje i demo – krev mottakar" : "Ingen kontakt med tenesta";
           }
+          $("pbInfoL").textContent = $("pbInfoT").textContent = $("profInfo").textContent;
           draw();
           timer = setTimeout(poll, 300);
         }
@@ -6951,8 +7045,9 @@
           // v1.6.174: lengdeprofilet glid bakover med farten mellom oppdateringane (maskina står fast ved 0)
           // høgst 5 m, og berre i vanleg tråkkefart (0,3–8 m/s) – ved hopp i posisjonen eller transport står profilet stille
           let ds = langs && data.spd > 0.3 && data.spd < 8 ? Math.min(5, Math.min(1.5, Math.max(0, Date.now() / 1000 - tData)) * data.spd) : 0;
+          let est = (data.est && data.est[langs ? "langs" : "tvers"]) || null; // v1.6.204: estimert djupne (m) der minnet manglar
           let s = sn.s.map((v) => v - ds),
-            vals = [].concat(sn.ter, sn.sno).filter((v) => v != null); // v1.6.179: planet er ikkje med i høgdeskalaen
+            vals = [].concat(sn.ter, sn.sno, est ? est.map((d, i) => (d == null || sn.ter[i] == null ? null : sn.ter[i] + d)) : []).filter((v) => v != null); // v1.6.179: planet er ikkje med i høgdeskalaen
           if (!vals.length) return;
           let lo = Math.min(...vals),
             hi = Math.max(...vals);
@@ -7059,6 +7154,47 @@
               }
             });
           }
+          // v1.6.204: estimatet – gul skravering mellom terreng og estimert snøflate, gul stipla overkant. Skal aldri sjå ut
+          // som målt snø (ingen djupnefargar).
+          if (est && est.some((d) => d != null)) {
+            let pc = document.createElement("canvas");
+            pc.width = pc.height = 10;
+            let px = pc.getContext("2d");
+            px.fillStyle = "rgba(255,211,63,0.16)";
+            px.fillRect(0, 0, 10, 10);
+            px.strokeStyle = "rgba(255,211,63,0.55)";
+            px.lineWidth = 1.5;
+            px.beginPath();
+            px.moveTo(0, 10);
+            px.lineTo(10, 0);
+            px.stroke();
+            let pat = g.createPattern(pc, "repeat"),
+              runs = [],
+              cur = null;
+            for (let i = 0; i < s.length; i++) {
+              if (est[i] != null && sn.ter[i] != null) (cur = cur || []).push(i);
+              else {
+                if (cur && cur.length > 1) runs.push(cur);
+                cur = null;
+              }
+            }
+            if (cur && cur.length > 1) runs.push(cur);
+            runs.forEach((ix) => {
+              g.beginPath();
+              ix.forEach((i, n) => (n ? g.lineTo(X(s[i]), Y(sn.ter[i])) : g.moveTo(X(s[i]), Y(sn.ter[i]))));
+              for (let n = ix.length - 1; n >= 0; n--) g.lineTo(X(s[ix[n]]), Y(sn.ter[ix[n]] + est[ix[n]]));
+              g.closePath();
+              g.fillStyle = pat;
+              g.fill();
+              g.setLineDash([7, 5]);
+              g.strokeStyle = "#ffd33f";
+              g.lineWidth = 2.5;
+              g.beginPath();
+              ix.forEach((i, n) => (n ? g.lineTo(X(s[i]), Y(sn.ter[i] + est[i])) : g.moveTo(X(s[i]), Y(sn.ter[i] + est[i]))));
+              g.stroke();
+              g.setLineDash([]);
+            });
+          }
           // snøflata frå minnet – v1.6.178: linjestilen viser alderen: heil kvit = målt siste timen, grå stipla = < 24 t,
           // grå prikka = eldre (inntil 72 t)
           {
@@ -7085,22 +7221,41 @@
           // lenger teikna. Det er ei rett forlenging av hellinga under maskina, som 20–30 m unna ikkje har noko med
           // terreng eller snø å gjere. Planet blir framleis brukt der det ikkje finst snøflate under maskina.
           // v1.6.174: snødjupna i tal langs profilet (kvar 10. m langs, kvar 5. m på tvers), ikkje rett under maskina
-          g.font = "800 12px system-ui";
+          // v1.6.204 (eigaren: «snødjupne-tala tydlegare, gjerne større»): storleiken følgjer høgda på profilen – 14 px i
+          // panelet, opp til 24 px i ein stor boks. Estimerte tal står i gult med «≈» og «EST».
+          let fs = Math.round(Math.max(14, Math.min(24, H / 12)));
+          g.font = "800 " + fs + "px system-ui";
           g.textAlign = "center";
-          let step = langs ? 10 : 5;
+          let step = langs ? 10 : 5,
+            lastR = -1e9; // høgre kant på førre tal – tal som ville overlappe, blir hoppa over (små profilar)
           sn.s.forEach((v, i) => {
-            if (v % step || Math.abs(v) < 3 || sn.sno[i] == null || sn.ter[i] == null) return;
-            let d = sn.sno[i] - sn.ter[i],
-              t = d.toFixed(2).replace(".", ",") + ageTxt(ages[i]),
+            if (v % step || Math.abs(v) < 3 || sn.ter[i] == null) return;
+            let isEst = sn.sno[i] == null;
+            if (isEst && (!est || est[i] == null)) return;
+            let d = isEst ? est[i] : sn.sno[i] - sn.ter[i],
+              t = isEst ? "≈" + d.toFixed(2).replace(".", ",") + " EST" : d.toFixed(2).replace(".", ",") + ageTxt(ages[i]),
               xx = X(s[i]),
-              yy = Y(sn.sno[i]) - 10;
-            if (xx < pad + 16 || xx > W - pad - 16) return;
-            let w = g.measureText(t).width + 8;
-            g.fillStyle = "rgba(6,20,29,.82)";
-            g.fillRect(xx - w / 2, yy - 11, w, 15);
-            g.fillStyle = dcol(d);
-            g.fillRect(xx - w / 2, yy + 3, w, 2);
-            g.fillStyle = "#fff";
+              yy = Y(sn.ter[i] + d) - 8;
+            let w = g.measureText(t).width + 10;
+            if (xx < pad + w / 2 || xx > W - pad - w / 2 || xx - w / 2 < lastR + 4) return;
+            lastR = xx + w / 2;
+            yy = Math.max(fs + 2, yy);
+            g.fillStyle = "rgba(6,20,29,.86)";
+            g.fillRect(xx - w / 2, yy - fs, w, fs + 5);
+            if (isEst) {
+              g.setLineDash([4, 3]);
+              g.strokeStyle = "#ffd33f";
+              g.lineWidth = 2;
+              g.beginPath();
+              g.moveTo(xx - w / 2, yy + 5);
+              g.lineTo(xx + w / 2, yy + 5);
+              g.stroke();
+              g.setLineDash([]);
+            } else {
+              g.fillStyle = dcol(d);
+              g.fillRect(xx - w / 2, yy + 4, w, 3);
+            }
+            g.fillStyle = isEst ? "#ffd33f" : "#fff";
             g.fillText(t, xx, yy);
           });
           g.textAlign = "left";
@@ -7176,17 +7331,131 @@
           g.fillText("5 m rute · høgd ×" + Math.max(1, (H - 2 * pad) / span / ((W - 2 * pad) / (s[s.length - 1] - s[0]))).toFixed(1).replace(".", ","), 8, H - 8);
         }
         function draw() {
-          if (!open && !panel) return;
+          if (!open && !panel && !boxL && !boxT) return;
           let p = data && data.profil;
+          if (panel) {
+            // v1.6.204: ny vising – små profilar i panelet, store i boksane
+            snitt("profTvers", p && p.tvers, false);
+            if ($("profLangsMini")) snitt("profLangsMini", p && p.langs, true);
+            if (boxL) snitt("profLangsBig", p && p.langs, true);
+            if (boxT) snitt("profTversBig", p && p.tvers, false);
+            return;
+          }
           if (open) snitt("profLangs", p && p.langs, true);
           snitt("profTvers", p && p.tvers, false);
         }
-        addEventListener("resize", () => (open || panel) && draw());
+        addEventListener("resize", () => {
+          if (open || panel || boxL || boxT) draw();
+          if (panel) ["L", "T"].forEach((k) => (k === "L" ? boxL : boxT) && boxPlace(k));
+        });
+        // v1.6.204: boksane – plass og storleik per boks i cfg.profBox, open/lukka i cfg.profBoxL / cfg.profBoxT
+        function boxLim(g) {
+          let W = innerWidth,
+            H = innerHeight;
+          g.w = Math.round(Math.max(320, Math.min(W - 10, g.w)));
+          g.h = Math.round(Math.max(200, Math.min(H - 80, g.h)));
+          g.x = Math.round(Math.max(0, Math.min(W - 160, g.x)));
+          g.y = Math.round(Math.max(72, Math.min(H - 60, g.y)));
+          return g;
+        }
+        function boxGeo(k) {
+          let nb = ($("nyBar") && $("nyBar").offsetHeight) || 92,
+            pw = 300,
+            mw = innerWidth - pw,
+            d =
+              k === "L"
+                ? { x: 10, y: innerHeight - nb - 330, w: mw - 20, h: 320 }
+                : { x: Math.max(10, mw - 470), y: 80, w: 460, h: 280 };
+          return boxLim(Object.assign(d, (cfg.profBox || {})[k] || {}));
+        }
+        function boxPlace(k, g) {
+          g = g || boxGeo(k);
+          let el = $("pb" + k);
+          el.style.setProperty("--pbx", g.x + "px");
+          el.style.setProperty("--pby", g.y + "px");
+          el.style.setProperty("--pbw", g.w + "px");
+          el.style.setProperty("--pbh", g.h + "px");
+          return g;
+        }
+        function boxFront(k) {
+          $("pbL").classList.toggle("front", k === "L");
+          $("pbT").classList.toggle("front", k === "T");
+        }
+        let bound = false;
+        function boxBind() {
+          if (bound) return;
+          bound = true;
+          ["L", "T"].forEach((k) => {
+            let el = $("pb" + k);
+            el.addEventListener("pointerdown", () => boxFront(k));
+            const drag = (h, fn) =>
+              h.addEventListener("pointerdown", (e) => {
+                if (e.target.closest("button")) return;
+                e.preventDefault();
+                h.setPointerCapture(e.pointerId);
+                let g0 = boxGeo(k),
+                  x0 = e.clientX,
+                  y0 = e.clientY,
+                  g = g0;
+                const mv = (ev) => {
+                  g = boxPlace(k, boxLim(fn(Object.assign({}, g0), ev.clientX - x0, ev.clientY - y0)));
+                  draw();
+                };
+                const up = () => {
+                  h.removeEventListener("pointermove", mv);
+                  h.removeEventListener("pointerup", up);
+                  h.removeEventListener("pointercancel", up);
+                  cfg.profBox = Object.assign({}, cfg.profBox || {}, { [k]: g });
+                  persistCfg();
+                };
+                h.addEventListener("pointermove", mv);
+                h.addEventListener("pointerup", up);
+                h.addEventListener("pointercancel", up);
+              });
+            drag(el.querySelector(".pbHead"), (g, dx, dy) => Object.assign(g, { x: g.x + dx, y: g.y + dy }));
+            drag(el.querySelector(".pbSize"), (g, dx, dy) => Object.assign(g, { w: g.w + dx, h: g.h + dy }));
+          });
+        }
+        function box(k, on) {
+          boxBind();
+          let cur = k === "L" ? boxL : boxT;
+          on = on == null ? !cur : !!on;
+          if (k === "L") boxL = on;
+          else boxT = on;
+          cfg["profBox" + k] = on;
+          persistCfg();
+          $("pb" + k).classList.toggle("hide", !on);
+          if (on) {
+            boxPlace(k);
+            boxFront(k);
+          }
+          let sec = $(k === "L" ? "nyLangs" : "nyTvers");
+          if (sec) sec.classList.toggle("boxOpen", on);
+          if (k === "L") $("profilBtn").classList.toggle("on", on);
+          run();
+        }
         return {
           toggle,
           draw,
+          box,
           setPanel(on) {
             panel = !!on;
+            if (panel) {
+              // ny vising: profilbandet er ikkje i bruk – boksane blir opna slik dei var sist
+              open = false;
+              $("profil").classList.add("hide");
+              if (cfg.profBoxL) box("L", true);
+              if (cfg.profBoxT) box("T", true);
+              $("profilBtn").classList.toggle("on", boxL);
+            } else {
+              // klassisk: boksane blir ikkje viste, bandet som før
+              boxL = boxT = false;
+              $("pbL").classList.add("hide");
+              $("pbT").classList.add("hide");
+              open = !!cfg.profilOn;
+              $("profil").classList.toggle("hide", !open);
+              $("profilBtn").classList.toggle("on", open);
+            }
             run();
           },
           init() {
@@ -7199,10 +7468,22 @@
          (snødjupna, skjeret, estimatet framfor, tverrprofilen og tala) inn i panelet til høgre og viser fem store knappar
          nede. Klassisk flyttar dei tilbake dit dei var. Ingen tal blir rekna annleis – berre plasseringa skil. */
       const NYV = (function () {
-        const MOVE = ["depth", "skjerBox", "aheadBox", "nyTvers", "tele"]; // rekkjefølgja i panelet
+        const MOVE = ["depth", "skjerBox", "aheadBox", "nyTvers", "nyLangs", "tele"]; // rekkjefølgja i panelet
         let home = {}, // id -> [forelder, nabo] i klassisk vising
           tvers = null,
+          langs = null, // v1.6.204: liten lengdeprofil under «På tvers»
           obs = null;
+        function langsBox() {
+          if (!langs) {
+            langs = document.createElement("section");
+            langs.id = "nyLangs";
+            langs.className = "nyLangs";
+            langs.title = "Trykk for større profil i eigen boks";
+            langs.innerHTML = '<div class="profCap">LANGS <small>bak ← maskina → fram</small><span class="pbHint">⤢ STOR</span></div><canvas id="profLangsMini"></canvas>';
+            langs.addEventListener("click", () => PROF.box("L"));
+          }
+          return langs;
+        }
         function on() {
           return !window.KMFIX && cfg.layout !== "klassisk"; // Office-modus (kartet på kontoret) brukar alltid klassisk
         }
@@ -7214,6 +7495,8 @@
             tvers = document.createElement("section");
             tvers.id = "nyTvers";
             tvers.className = "nyTvers";
+            tvers.title = "Trykk for større profil i eigen boks";
+            tvers.addEventListener("click", () => PROF.box("T"));
           }
           return tvers;
         }
@@ -7229,11 +7512,12 @@
             tb.appendChild($("profCapTvers"));
             tb.appendChild($("profTvers"));
             MOVE.forEach((id) => {
-              let e = id === "nyTvers" ? tb : el(id);
+              let e = id === "nyTvers" ? tb : id === "nyLangs" ? langsBox() : el(id);
               if (!e) return;
-              if (id !== "nyTvers" && !home[id]) home[id] = [e.parentElement, e.nextSibling];
+              if (id !== "nyTvers" && id !== "nyLangs" && !home[id]) home[id] = [e.parentElement, e.nextSibling];
               pn.appendChild(e);
             });
+            if (!$("pbHintT")) $("profCapTvers").insertAdjacentHTML("beforeend", '<span id="pbHintT" class="pbHint">⤢ STOR</span>');
             PROF.setPanel(true);
           } else {
             ["depth", "skjerBox", "aheadBox", "tele", "profCapTvers", "profTvers"].forEach((id) => {
@@ -7242,6 +7526,8 @@
               if (h && e) h[0].insertBefore(e, h[1] && h[1].parentElement === h[0] ? h[1] : null);
             });
             if (tvers && tvers.parentElement) tvers.remove();
+            if (langs && langs.parentElement) langs.remove();
+            if ($("pbHintT")) $("pbHintT").remove();
             PROF.setPanel(false);
           }
           document.documentElement.style.setProperty("--profH", (cfg.profH || 300) + "px");
