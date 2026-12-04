@@ -9,6 +9,8 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-04
 
+### Greina `stabil` flytt til v1.6.199 – eigaren sa ja (for å prøve fartsrettinga i maskina)
+
 ### SNOWMAN Snowdeep v1.6.199 – rett fart når maskina står i ro
 - **Bakgrunn:** eigaren stod i ro med RTK FLOAT og såg 2,9 km/t, og tidlegare 91,3 km/t (RTK FIX, SPOR 0 m).
 - **Årsak:** farta vart rekna mellom to posisjonar som kom tett i tid – både i tenesta og på nytt i førarskjermen.
