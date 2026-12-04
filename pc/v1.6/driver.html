@@ -3034,6 +3034,12 @@
       }
       body.nyvising .viewMenu { bottom: calc(var(--nyBarH) + 6px); }
       body.nyvising.nyMeir .toolbar #bgBtn { display: none; } /* v1.6.195: Bakgrunn ligg under Vel kartperspektiv */
+      /* v1.6.197: knappar som alt finst på skjermen, og Tal (alltid synleg i panelet), er ikkje med i «Meir» */
+      body.nyvising.nyMeir .toolbar :is(#teleBtn, .meirDobbel, #viewBtn, #profilBtn, #surfBtn, #prepBtn, #fsBtn) { display: none; }
+      .toolbar .meirHd { display: none; }
+      body.nyvising.nyMeir .toolbar .meirHd {
+        display: block; flex: 0 0 100%; margin: 4px 2px -2px; color: #8fb3c6; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+      }
       .viewMenu .bgMenuBtn { margin-left: 14px; border-style: dashed; } /* av/på-knapp, ikkje eit perspektiv */
       .viewMenu .bgMenuBtn.on { background: #14532d; border-color: #2fd15a; }
       body.nyvising .demoTag { left: calc((100% - var(--nyPanelW)) / 2); top: 140px; }
@@ -3055,7 +3061,7 @@
       /* «Meir»: den vanlege knapperada som eit ark over knappane */
       body.nyvising.nyMeir .toolbar {
         display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; top: auto; left: auto; right: calc(var(--nyPanelW) + 10px);
-        bottom: calc(var(--nyBarH) + 8px); height: auto; width: min(640px, calc(100vw - var(--nyPanelW) - 30px));
+        bottom: calc(var(--nyBarH) + 8px); height: auto; width: min(340px, calc(100vw - var(--nyPanelW) - 30px));
         padding: 10px; border: 1px solid #3d5c6e; border-radius: 14px; z-index: 1060; overflow: visible;
       }
       body.nyvising.nyMeir .toolScroll, body.nyvising.nyMeir .toolFixed { display: contents; }
@@ -3824,7 +3830,7 @@
         </div>
       </div>
       <div class="toolbar">
-        <div class="toolScroll" id="toolScroll"><button id="teleBtn" class="tool on" onclick="toggleTele()" title="Vis eller skjul helling, fart, kurs, spor, areal og tid"><i>⏱</i>Tal</button
+        <div class="toolScroll" id="toolScroll"><b class="meirHd">Kartlag</b><button id="teleBtn" class="tool on" onclick="toggleTele()" title="Vis eller skjul helling, fart, kurs, spor, areal og tid"><i>⏱</i>Tal</button
         ><button id="snowBtn" class="tool on" onclick="toggleSnow()"><i>▰</i>Snødjupne</button
         ><button id="trackBtn" class="tool on" onclick="toggleTrack()"><i>↝</i>Spor</button
         ><button id="machineBtn" class="tool on" onclick="toggleMachine()">
@@ -3835,21 +3841,21 @@
             <rect x="47" y="15" width="13" height="17" rx="4" fill="#263943" />
             <rect x="7" y="32" width="56" height="5" rx="2" fill="#e23b32" /></svg
           >Maskin</button
-        ><button class="tool" onclick="centerMap()"><i>⌖</i>Sentrer</button
-        ><button class="tool" onclick="zoomBtn(-1)"><i>−</i>Zoom ut</button
-        ><button class="tool" onclick="zoomBtn(1)"><i>＋</i>Zoom inn</button
+        ><button class="tool meirDobbel" onclick="centerMap()"><i>⌖</i>Sentrer</button
+        ><button class="tool meirDobbel" onclick="zoomBtn(-1)"><i>−</i>Zoom ut</button
+        ><button class="tool meirDobbel" onclick="zoomBtn(1)"><i>＋</i>Zoom inn</button
         ><button id="viewBtn" class="tool" onclick="openViewMenu(event)"><i>◭</i>Kart</button
         ><button id="profilBtn" class="tool" onclick="PROF.toggle()" title="Profil frå sida: terreng, snøflate, maskin og skjer – langs og på tvers"><i>⛰</i>Profil</button
         ><button id="bgBtn" class="tool on" onclick="toggleBg()"><i>▦</i>Bakgrunn</button
 
         ><button id="surfBtn" class="tool on" onclick="openSurfMenu(event)" title="Estimat frå tidlegare trakka snøoverflate: vel kor mange timar tilbake, eller AV"><i>≋</i><span id="surfBtnTxt">Flate 24 t</span></button
-        ><button class="tool" onclick="openHud()"><i>⧉</i>HUD</button
+        ><b class="meirHd">Verktøy</b><button class="tool" onclick="openHud()"><i>⧉</i>HUD</button
         ><button id="wxBtn" class="tool" onclick="WX.toggle()" title="Vêr og snøproduksjon (varsel frå MET). Trykk igjen for å lukke – alt anna går vidare i bakgrunnen."><i>❄</i>Vêr</button
         ><button id="aiBtn" class="tool" onclick="AIP.toggle()" title="Lokal AI: preparéringsråd – tidspunkt, snøflytting, hol i spora, kvalitet og snøproduksjon. Trykk igjen for å lukke."><svg class="aiIcon" viewBox="0 0 24 24"><path d="M12 2l1.8 5.4L19 9l-5.2 1.6L12 16l-1.8-5.4L5 9l5.2-1.6z" fill="#c9b8ff"/><path d="M19 14l.9 2.4 2.1.6-2.1.7L19 20l-.9-2.3-2.1-.7 2.1-.6z" fill="#7fd0ff"/><path d="M5 15l.7 1.8 1.6.5-1.6.6L5 20l-.7-2.1-1.6-.6 1.6-.5z" fill="#fff"/></svg>AI</button></div
         ><button class="toolMore" onclick="toolMore()" title="Fleire knappar – trykk for å bla">›</button
-        ><div class="toolFixed"><button class="tool" onclick="toggleSettings()"><i>⚙</i>Innst.</button
+        ><div class="toolFixed"><b class="meirHd">System</b><button class="tool" onclick="toggleSettings()"><i>⚙</i>Innst.</button
         ><button id="prepBtn" class="tool" onclick="togglePreparing()"><i>▶</i>Start prep</button
-        ><button class="tool" onclick="logClient('action', 'Reset spor (knapp)');resetWork()"><i>↺</i>Reset spor</button
+        ><button class="tool" onclick="resetSporKnapp()"><i>↺</i>Reset spor</button
         ><button id="fsBtn" class="tool" onclick="toggleFullscreen()"><i>⛶</i>Fullskjerm</button></div>
       </div>
       <!-- v1.6.194: NY VISING (Innst. › System › Skjermbilete). Element frå toppen og frå tala blir flytte hit av NYV. -->
@@ -3974,7 +3980,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.196";
+      const APP_VERSION = "1.6.197";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -7580,6 +7586,12 @@
       addEventListener("resize", () => map.invalidateSize());
 
       /* ---------- Arbeidsøkt ---------- */
+      // v1.6.197: knappen spør før sporet på skjermen blir tømt – eitt feiltrykk skal ikkje tømme kartet
+      function resetSporKnapp() {
+        if (pts.length > 1 && !confirm("Tømme sporet på skjermen?" + (preparing ? " Prepareringa held fram, og det som alt er køyrt, er lagra." : " Lagra historikk blir ikkje sletta."))) return;
+        logClient("action", "Reset spor (knapp)");
+        resetWork();
+      }
       function resetWork() {
         pts = [];
         track.setLatLngs([]);

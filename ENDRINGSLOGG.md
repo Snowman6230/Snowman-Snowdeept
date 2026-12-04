@@ -9,6 +9,16 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-04
 
+### SNOWMAN Snowdeep v1.6.197 – ryddigare «Meir» i ny vising
+- **Fjerna** frå «Meir» (berre i ny vising): Sentrer, Zoom inn, Zoom ut, Kart, Profil, Flate, Start prep og Fullskjerm. Alle finst
+  allereie på skjermen (kartknappane, visingsvalet øvst til venstre og dei fem knappane nede). Eigaren påpeika at dei var doble.
+- **Fjerna** «Tal» frå «Meir» i ny vising: tala står alltid i panelet til høgre, så knappen gjorde ingenting.
+- **Endra:** dei ni knappane som er att, står i tre grupper med overskrift – Kartlag (Snødjupne, Spor, Maskin),
+  Verktøy (HUD, Vêr, AI) og System (Innst., Reset spor). Arket er smalare og dekkjer mindre av kartet.
+- **Nytt:** Reset spor spør før sporet på skjermen blir tømt (punkt frå kodegjennomgangen) – eitt feiltrykk skal ikkje tømme kartet.
+  Gjeld både ny og klassisk vising. Lagra historikk og ei pågåande preparering blir ikkje rørte.
+- Klassisk vising har same knapperad som før.
+
 ### Greina `stabil` flytt til v1.6.196
 - **Kva/kvifor:** Eigaren sa ja (04.12 kl. 12.34). «Hent siste versjon» gir no Bakgrunn under Vel kartperspektiv
   (v1.6.195), breiare fargeskala og flyttbart innstillingsvindauge (v1.6.196). Vegen tilbake er uendra (klassisk vising,
