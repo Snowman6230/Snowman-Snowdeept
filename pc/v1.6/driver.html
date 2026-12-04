@@ -3024,7 +3024,9 @@
       body.nyvising .toolbar { display: none; }
       body.nyvising #map { right: calc(-22% + var(--nyPanelW)); }
       body.nyvising .groomer { left: calc(50% - var(--nyPanelW) / 2); }
-      body.nyvising #t3d { width: auto; right: var(--nyPanelW); height: calc(100% - 72px - var(--nyBarH)); }
+      /* v1.6.201: fast breidde – «width: auto» på eit lerret gav breidda til biletbufferen (× skjermskalering i Windows),
+         så 3D/frontrute vart breiare enn kartflata og midten låg til høgre (eigaren, frontrute i ro) */
+      body.nyvising #t3d { width: calc(100% - var(--nyPanelW)); right: auto; height: calc(100% - 72px - var(--nyBarH)); }
       body.nyvising #compass, body.nyvising .freeBox, body.nyvising #micBtn { right: calc(var(--nyPanelW) + 10px); }
       body.nyvising #compass { top: 140px; }
       body.nyvising .freeBox { top: 214px; }
@@ -3982,7 +3984,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.200";
+      const APP_VERSION = "1.6.201";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));

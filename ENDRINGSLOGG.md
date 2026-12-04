@@ -9,6 +9,14 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-04
 
+### SNOWMAN Snowdeep v1.6.201 – 3D og frontrute midt i biletet
+- **Bakgrunn:** eigaren: i frontrute (og 3D) låg biletet til høgre på visingsflata, også når han zooma lengst ut.
+- **Årsak:** i ny vising (frå v1.6.194) hadde 3D-lerretet `width: auto`. Eit lerret får då breidda frå biletbufferen,
+  som er skjermbreidda × skaleringa i Windows (125–150 %). Lerretet vart breiare enn kartflata og gjekk inn under
+  panelet, så midten av biletet låg til høgre. Med 100 % skalering (som i simulatoren) synte det ikkje.
+- **Retta:** lerretet har fast breidde (kartflata = skjermen minus panelet). Målt med 150 % skalering: 980 px før
+  1272 px, frontrute og 3D midt i biletet.
+
 ### Greina `stabil` flytt til v1.6.200 – eigaren sa ja (for å prøve kartrettinga i 3D i maskina)
 
 ### SNOWMAN Snowdeep v1.6.200 – maskina på rett stad på kartet i 3D utanfor terrengmodellen
