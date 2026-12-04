@@ -9,6 +9,12 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-04
 
+### Greina `stabil` flytt til v1.6.196
+- **Kva/kvifor:** Eigaren sa ja (04.12 kl. 12.34). «Hent siste versjon» gir no Bakgrunn under Vel kartperspektiv
+  (v1.6.195), breiare fargeskala og flyttbart innstillingsvindauge (v1.6.196). Vegen tilbake er uendra (klassisk vising,
+  «Gå tilbake til førre versjon», greinene `snowdeep-1.6.193`/`snowdeep-1.6.192`).
+- Del 2–4 av skjermen (kart/3D, panelet til høgre, profilbandet): ingen merknader no, kanskje seinare.
+
 ### Snowdeep v1.6.196 – breiare fargeskala og flyttbart innstillingsvindauge (ny vising)
 - **Fargeskalaen i topplinja:** breie fargefelt som fyller plassen mellom logoen og GNSS-statusen, med talet (eller
   teksten) sentrert under kvar farge.
