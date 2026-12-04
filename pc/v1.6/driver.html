@@ -3089,8 +3089,13 @@
       body.nyvising .top .legend { flex: 1 1 auto; max-width: 980px; margin: 0 14px; }
       body.nyvising .top .legend .legRow { flex-wrap: nowrap; gap: 3px; max-height: none; overflow: visible; }
       body.nyvising .top .leg { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: stretch; gap: 3px; text-align: center;
-        font-size: 12px; line-height: 1.15; white-space: normal; }
-      body.nyvising .top .sw { width: 100%; height: 22px; border-radius: 4px; }
+        font-size: clamp(13px, 1.4vw, 18px); font-weight: 800; color: #fff; line-height: 1.1; white-space: nowrap; }
+      body.nyvising .top .sw { width: 100%; height: 14px; border-radius: 4px; }
+      /* v1.6.202 (eigaren: tala under fargeskalaen var for små): tala 18 px feit, fargefelta lågare; tekstfelta
+         (Preparert, Blek = tidlegare spor) mindre og over to liner, så tala får plassen */
+      body.nyvising .top .leg.legTxt { font-size: 12px; font-weight: 700; color: #c9dbe5; white-space: normal; }
+      body.nyvising .top .legend > b { font-size: 11px; margin-bottom: 2px; }
+      body.nyvising .top .leg.legMid { font-size: 15px; white-space: normal; } /* endring og mål: lengre tekstar */
       /* v1.6.196 (eigaren): innstillingane som eige vindauge i ny vising – flytt med lista øvst, endre storleik i hjørnet */
       body.nyvising .settings {
         left: var(--setX, 120px); top: var(--setY, 80px); width: var(--setW, 440px); height: var(--setH, 600px);
@@ -3984,7 +3989,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.201";
+      const APP_VERSION = "1.6.202";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -7836,7 +7841,7 @@
         $("boundsWarn").textContent = bad.length ? "⚠ " + bad.join(" og ") + " har inga snødjupne: grensa over må vere større enn grensa under." : "";
       }
       function renderLegend() {
-        let row = (c, t) => '<div class=leg><i class=sw style="background:' + c + '"></i>' + t + "</div>",
+        let row = (c, t) => '<div class="leg legMid"><i class=sw style="background:' + c + '"></i>' + t + "</div>",
           f2 = (v) => (+v).toFixed(2).replace(".", ","),
           tol = cfg.tol || 0.1;
         if (changeMode()) {
@@ -7878,8 +7883,8 @@
                 " m</div>",
             )
             .join("") +
-          (src === "demo" ? "" : '<div class=leg><i class=sw style="background:' + NEUTRAL + '"></i>Preparert (ikkje målt)</div>') +
-          (src === "demo" || cfg.surfMem === false ? "" : '<div class=leg><i class=sw style="background:#fff;opacity:.5"></i>Blek = tidlegare spor (' + surfHours() + " t)</div>") +
+          (src === "demo" ? "" : '<div class="leg legTxt"><i class=sw style="background:' + NEUTRAL + '"></i>Preparert (ikkje målt)</div>') +
+          (src === "demo" || cfg.surfMem === false ? "" : '<div class="leg legTxt"><i class=sw style="background:#fff;opacity:.5"></i>Blek = tidlegare spor (' + surfHours() + " t)</div>") +
           "</div>";
       }
       function updateMachine() {

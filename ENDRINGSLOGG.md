@@ -9,6 +9,13 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-04
 
+### SNOWMAN Snowdeep v1.6.202 – større tal under fargeskalaen
+- **Bakgrunn:** eigaren: tala under fargeskalaen i topplinja var for små og vanskelege å sjå i maskina.
+- **Endra (ny vising):** tala er feite og kvite, 18 px (minkar til 13 px på smale skjermar, så alt får plass).
+  Fargefelta er lågare (14 px) for å gi plass. «Preparert (ikkje målt)» og «Blek = tidlegare spor» er mindre tekst over
+  to liner; i endrings- og målvisinga er tekstane 15 px. Klassisk vising er uendra.
+- Testa i 1280 × 800 med 150 % skalering og 1024 × 768: ingen tekst går utanfor topplinja.
+
 ### Greina `stabil` flytt til v1.6.201 – eigaren sa ja (frontrute/3D midt i biletet)
 
 ### SNOWMAN Snowdeep v1.6.201 – 3D og frontrute midt i biletet
