@@ -9,6 +9,8 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-04
 
+### Greina `stabil` flytt til v1.6.201 – eigaren sa ja (frontrute/3D midt i biletet)
+
 ### SNOWMAN Snowdeep v1.6.201 – 3D og frontrute midt i biletet
 - **Bakgrunn:** eigaren: i frontrute (og 3D) låg biletet til høgre på visingsflata, også når han zooma lengst ut.
 - **Årsak:** i ny vising (frå v1.6.194) hadde 3D-lerretet `width: auto`. Eit lerret får då breidda frå biletbufferen,
