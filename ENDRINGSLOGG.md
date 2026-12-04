@@ -9,6 +9,16 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-04
 
+### SNOWMAN Snowdeep v1.6.200 – maskina på rett stad på kartet i 3D utanfor terrengmodellen
+- **Bakgrunn:** eigaren køyrde utanfor terrengmodellen med 3D vald. Maskina låg til venstre for vegen han køyrde på.
+  I Kart-visinga var det rett.
+- **Årsak:** utan terrengmodell under maskina viser 3D det vippa kartet («horisont»). I ny vising (frå v1.6.194) står
+  maskina midt i kartflata til venstre for panelet, men det vippa kartet vart lagt midt på heile skjermen – maskina
+  kom då 150 px (halve panelbreidda) til venstre for posisjonen sin på kartet. Same feil i «Førar» og med nord låst opp.
+- **Retta:** høgrekanten til kartet blir flytt inn med panelbreidda også i horisont, førar og nord opp. Klassisk vising
+  er uendra. Målt i simulator: maskina og kartmidten innanfor 5 px i alle visingar, begge skjermbileta.
+- Posisjonen frå GNSS og sporet var heile tida rett – det var berre teikninga av det vippa kartet.
+
 ### Greina `stabil` flytt til v1.6.199 – eigaren sa ja (for å prøve fartsrettinga i maskina)
 
 ### SNOWMAN Snowdeep v1.6.199 – rett fart når maskina står i ro

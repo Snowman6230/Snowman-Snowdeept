@@ -3982,7 +3982,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.199";
+      const APP_VERSION = "1.6.200";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -6021,6 +6021,14 @@
         $("compass").classList.toggle("locked", !!cfg.northUp);
         $("compassTxt").textContent = cfg.northUp ? "LÅST" : "ROTERER";
       }
+      // v1.6.200 (eigaren: «maskina ligg til venstre for vegen» i 3D utanfor terrengmodellen = horisont): i ny vising
+      // står maskina midt i kartflata til venstre for panelet. Kartet må då ha same midte – før overstyrde inset frå
+      // horisont/førar/nord opp høgrekanten, så kartet låg midt på heile skjermen og maskina 150 px til venstre for vegen.
+      function mapInset(ins) {
+        let m = $("map");
+        m.style.inset = ins; // set alle fire kantane (også høgre) – klassisk vising
+        if (ins && document.body.classList.contains("nyvising")) m.style.right = "calc(" + ins + " + var(--nyPanelW))";
+      }
       function applyView() {
         let mode = viewMode();
         // 3D-terreng utan terrengmodell under maskina: vis horisont i staden (T3D.ready seier om det finst terreng under maskina)
@@ -6042,7 +6050,7 @@
         $("viewBtn").classList.toggle("on", mode !== "kart");
         $("viewBtn").innerHTML = "<i>" + VIEWS[mode].icon + "</i>" + VIEWS[mode].name;
         document.querySelectorAll("#viewSet button, #viewMenu button[data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === mode));
-        $("map").style.inset = cfg.view3d ? v.inset : cfg.northUp ? "0" : "";
+        mapInset(cfg.view3d ? v.inset : cfg.northUp ? "0" : "");
         $("northSet").textContent = "KARTRETNING: " + (cfg.northUp ? "NORD OPP (LÅST)" : "KØYRERETNING OPP");
         rotateMap(heading || 0);
         scaleGroomer();
@@ -7229,6 +7237,7 @@
             PROF.setPanel(false);
           }
           document.documentElement.style.setProperty("--profH", (cfg.profH || 300) + "px");
+          mapInset($("map").style.top || ""); // v1.6.200: høgrekanten til kartet følgjer panelet (horisont/førar/nord opp)
           sync();
           setTimeout(() => {
             try {
