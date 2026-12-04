@@ -9,6 +9,17 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-04
 
+### SNOWMAN Snowdeep v1.6.199 – rett fart når maskina står i ro
+- **Bakgrunn:** eigaren stod i ro med RTK FLOAT og såg 2,9 km/t, og tidlegare 91,3 km/t (RTK FIX, SPOR 0 m).
+- **Årsak:** farta vart rekna mellom to posisjonar som kom tett i tid – både i tenesta og på nytt i førarskjermen.
+  Når posisjonen flytta seg 0,3 m på grunn av støy, gav det fleire km/t, og eit hopp på nokre meter (FLOAT) kunne gi
+  over transportgrensa (49 km/t), som igjen kan gjere at køyringa ikkje blir merkt som preparert.
+- **Retta:** farta blir rekna over 1–2,5 s. Flyttinga må vere større enn støyen for fix-typen (RTK FIX 0,12 m,
+  FLOAT 0,8 m, anna 2,5 m) før maskina reknast å køyre. Hopp som ville gitt over 80 km/t blir ikkje brukte, og farta er
+  medianen av det siste sekundet. Førarskjermen brukar no farta og kursen frå tenesta (éi kjelde).
+- **Ny test:** `test/testfart.py` – i ro med FLOAT- og FIX-støy (0 km/t), hopp på 4 m (ingen fartstopp), køyring
+  10 km/t ved 1–20 GGA i sekundet og stopp (0 innan 3 s).
+
 ### Greina `stabil` flytt til v1.6.198 – eigaren valde det for å prøve i maskina
 - **Bakgrunn:** «Hent siste versjon» i maskina sa «du har siste versjon (v1.6.196)», fordi maskinene hentar frå `stabil`.
 - **Avgjerd (eigaren):** flytt `stabil` til v1.6.198 no, så han kan prøve han i maskina. Om noko ikkje verkar, tek

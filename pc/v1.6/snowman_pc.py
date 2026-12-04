@@ -12,7 +12,7 @@ No third-party packages required for the core service.
 Windows COM ports are supported through a tiny PowerShell serial bridge if pyserial
 is not installed; installing pyserial is recommended for reliable binary RTCM.
 """
-VERSION="1.6.198"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
+VERSION="1.6.199"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
 import sys
 import argparse, base64, shutil, collections, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
 from pathlib import Path
@@ -455,17 +455,37 @@ def nmea_coord(v, hemi, is_lat):
     x=deg+mins/60.0
     return -x if hemi in ("S","W") else x
 
-_prev={"p":None,"t":0,"v":0.0,"h":None}
-def _motion(lat,lon):
-    """Fart (m/s) og kurs (grader) frå to GGA-posisjonar – så tenesta kan forsyne HUD utan førarskjermen."""
-    now=time.time(); pr=_prev
-    if lat is None or lon is None:   # ingen posisjon (tunnel, NO FIX): ikkje lagre tomt punkt – då ville neste utrekning feile
-        pr["v"]=0.0; return pr["v"],pr["h"]
-    if pr["p"] is None or pr["p"][0] is None: pr.update(p=(lat,lon),t=now); return pr["v"],pr["h"]
-    la0,lo0=pr["p"]; dy=(lat-la0)*111320; dx=(lon-lo0)*111320*math.cos(math.radians(lat)); d=math.hypot(dx,dy); dt=now-pr["t"]
-    if d>=0.3 and dt>0:
-        pr["v"]=0.6*(d/dt)+0.4*pr["v"]; pr["h"]=(math.degrees(math.atan2(dx,dy))+360)%360; pr.update(p=(lat,lon),t=now)
-    elif dt>3: pr["v"]=0.0; pr.update(t=now)
+_prev={"hist":[],"raw":[],"v":0.0,"h":None}
+# v1.6.199 (eigaren: «står still og farta er 2,9 km/t», og 91 km/t før): farta blir rekna over 1–2,5 s, ikkje mellom to
+# GGA-ar som kom tett. Flyttinga må vere større enn støyen for fix-typen før maskina reknast å køyre, og hopp som ville gitt
+# meir enn 80 km/t blir ikkje brukte. Farta som blir vist, er medianen av utrekningane det siste sekundet, så eit kort
+# hopp (t.d. 4 m i 0,3 s) ikkje slår ut. Før kunne 0,3 m støy over 0,1 s bli 3 m/s, og eit FLOAT-hopp kunne gi transportfart.
+MOTION_NOISE={"RTK FIX":0.12,"SIMULERT":0.12,"RTK FLOAT":0.8}   # m over vindauget; andre fix-typar: 2,5 m
+MOTION_MAX=80/3.6
+def _motion(lat,lon,fix=None):
+    """Fart (m/s) og kurs (grader) frå GGA-posisjonane det siste par sekunda – så tenesta kan forsyne HUD utan førarskjermen."""
+    now=time.time(); pr=_prev; H=pr["hist"]
+    if lat is None or lon is None:   # ingen posisjon (tunnel, NO FIX): fart 0, start på nytt
+        H.clear(); pr["raw"].clear(); pr["v"]=0.0; return pr["v"],pr["h"]
+    H.append((now,lat,lon))
+    while H and now-H[0][0]>2.5: H.pop(0)
+    old=None
+    for x in H:   # nyaste punktet som er minst 1 s gammalt
+        if now-x[0]>=1.0: old=x
+        else: break
+    if old is None:
+        if len(H)==1: pr["v"]=0.0   # første posisjon etter opphald
+        return pr["v"],pr["h"]
+    dt=now-old[0]; dy=(lat-old[1])*111320; dx=(lon-old[2])*111320*math.cos(math.radians(lat)); d=math.hypot(dx,dy)
+    noise=MOTION_NOISE.get(fix,2.5); R=pr["raw"]
+    if d<noise: R.append((now,0.0))   # innanfor støyen: maskina står i ro (kursen blir ståande)
+    elif d/dt>MOTION_MAX: R.append((now,None))   # hopp i posisjonen (t.d. FLOAT): ikkje bruk det
+    else:
+        R.append((now,d/dt))
+        if d>=0.3: pr["h"]=(math.degrees(math.atan2(dx,dy))+360)%360
+    while R and now-R[0][0]>1.0: R.pop(0)
+    vs=sorted(x[1] for x in R if x[1] is not None)
+    if vs: pr["v"]=vs[len(vs)//2] if len(vs)%2 else 0.5*(vs[len(vs)//2-1]+vs[len(vs)//2])
     return pr["v"],pr["h"]
 
 SURFX={"chg":[],"last_t":0}
@@ -596,7 +616,7 @@ def parse_gga(line):
         except ValueError: corr_age=None
         base_id=(p[14].split("*")[0].strip() or None) if len(p)>14 else None
         lat,lon=nmea_coord(p[2],p[3],True), nmea_coord(p[4],p[5],False)
-        v,h=_motion(lat,lon); HEL.add_position(lat,lon,alt)
+        v,h=_motion(lat,lon,fix); HEL.add_position(lat,lon,alt)
         # Hellingskorreksjon: finn punktet der maskina står (under midten) og høgda ned til snøflata
         cal=CFG; mlat,mlon=lat,lon; tilt={"src":"av"}; g=None
         gN=T.GEOID.n(lat,lon) if T.AVAILABLE else None   # Kartverket-geoiden der antenna er

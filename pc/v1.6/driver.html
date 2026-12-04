@@ -3982,7 +3982,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.198";
+      const APP_VERSION = "1.6.199";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -4256,7 +4256,12 @@
           now = Date.now(),
           speed = 0,
           hdg = null;
-        if (lastGnssPt) {
+        // v1.6.199: farta og kursen kjem frå tenesta (rekna over 1–2,5 s med støygrense for fix-typen). Før rekna sida
+        // farta mellom to oppdateringar som kom tett – då vart støy i ro til 2–3 km/t, og hopp i FLOAT til 90 km/t.
+        if (typeof x.speed === "number") {
+          speed = x.speed;
+          if (lastGnssPt && map.distance(lastGnssPt.p, p) >= 0.3 && x.course != null) hdg = x.course;
+        } else if (lastGnssPt) {
           let d = map.distance(lastGnssPt.p, p),
             dt = (now - lastGnssPt.t) / 1000;
           if (dt > 0) speed = 0.6 * (d / dt) + 0.4 * (lastGnssPt.v || 0); // jamna ut fart
