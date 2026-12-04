@@ -9,6 +9,16 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-04
 
+### SNOWMAN Snowdeep v1.6.205 – terrenget svakt i bakgrunnen av profilen
+- **Bakgrunn (eigaren):** «ta bort dei tynne vertikale lyse strekene … litt kulare om terrenget viste svakt i staden for».
+  Eigaren valde «terrenget ved sida av» (av tre forslag).
+- **Endra:** rutestrekene kvar 5. m er tekne bort (begge visingar). Bak profilen blir det ekte terrenget 10 og 20 m ut
+  teikna som svake silhuettar – langs: til kvar side, på tvers: framfor og bak; lengst unna svakast. Skalateksten heiter
+  no berre «høgd ×…».
+- **Teneste:** `/api/profil` har fått feltet `bg` i kvart snitt (terrenghøgder, berre til bakgrunnen). Eksisterande felt
+  er uendra; snødjupne, snøminne og alt anna er urørt. Rekna éin gong per ny posisjon som før.
+- Testa: `testskjer.py` og alle 16 testane OK; simulator utan JS-feil.
+
 ### Greina `stabil` flytt til v1.6.204 – eigaren sa ja (profilboksar, estimat i profilane, større tal)
 
 ### SNOWMAN Snowdeep v1.6.204 – profilane i panelet og i eigne flyttbare boksar, estimat og større tal

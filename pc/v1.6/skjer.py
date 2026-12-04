@@ -108,10 +108,33 @@ def profil(terr, surf_at, lat, lon, hdg, surface, g, bak=15, fram=35, tvers=12, 
             plan.append(None if surface is None else round(surface + gE * e + gN * n, 3))
         return {"s": ss, "ter": [None if h is None else round(h, 3) for h in H], "sno": sno, "plan": plan, "age": age}
 
+    def bakgrunn(ss, langs):
+        """v1.6.205 (eigaren): terrenget ved sida av snittet, berre til ein svak bakgrunn i profilen – langs: 10 og 20 m
+        til kvar side, på tvers: 10 og 20 m framfor og bak. {avstand: [høgd eller None]}."""
+        ut = {}
+        for o in BAKGRUNN:
+            pts = [_pkt(s, o, hdg) if langs else _pkt(o, s, hdg) for s in ss]
+            try:
+                H = _hogder(terr, lat, lon, [p[0] for p in pts], [p[1] for p in pts])
+            except Exception:
+                H = None
+            if H is not None and any(h is not None for h in H):
+                ut[str(o)] = [None if h is None else round(h, 2) for h in H]
+        return ut
+
     n_l = int((bak + fram) / steg) + 1
     n_t = int(2 * tvers / steg) + 1
-    langs = snitt([round(-bak + i * steg, 2) for i in range(n_l)], True)
-    tv = snitt([round(-tvers + i * steg, 2) for i in range(n_t)], False)
+    s_l = [round(-bak + i * steg, 2) for i in range(n_l)]
+    s_t = [round(-tvers + i * steg, 2) for i in range(n_t)]
+    langs = snitt(s_l, True)
+    tv = snitt(s_t, False)
     if langs is None and tv is None:
         return None
+    if langs is not None:
+        langs["bg"] = bakgrunn(s_l, True)
+    if tv is not None:
+        tv["bg"] = bakgrunn(s_t, False)
     return {"hdg": round(float(hdg), 1), "surface": None if surface is None else round(surface, 3), "langs": langs, "tvers": tv}
+
+
+BAKGRUNN = (-20, -10, 10, 20)   # m til sida (langs) / fram og bak (på tvers) for bakgrunnen i profilen
