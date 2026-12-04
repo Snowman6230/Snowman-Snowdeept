@@ -7,6 +7,16 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ---
 
+## 2026-12-04
+
+### Snowdeep v1.6.195 – «Bakgrunn» under Vel kartperspektiv
+- **Kva:** Knappen Bakgrunn (kart/terreng på/av) ligg no i «Vel kartperspektiv», til høgre for Frontrute. Han har eigen
+  stil (stipla kant, grøn når bakgrunnen er på) så han ikkje blir forveksla med perspektiva, og menyen blir ståande open
+  så føraren ser at han slo av eller på. I ny vising er han teken bort frå «Meir»; i klassisk vising er knapperada uendra.
+- **Kvifor:** Eigaren: enklare og meir logisk for føraren – bakgrunnen høyrer saman med korleis kartet blir vist.
+- **Retta samstundes:** menyane «Vel kartperspektiv» og «Flate» vart pressa smale og kunne gå ut over venstre kant når
+  knappen sat nær kanten (ny vising). Breidda blir no målt med heile skjermen ledig.
+
 ## 2026-12-03
 
 ### Greina `stabil` flytt til v1.6.194 (ny vising)

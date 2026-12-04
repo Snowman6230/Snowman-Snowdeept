@@ -3033,6 +3033,9 @@
         right: calc(var(--nyPanelW) + 12px); bottom: calc(var(--nyBarH) + 6px); max-width: calc(100vw - var(--nyPanelW) - 24px);
       }
       body.nyvising .viewMenu { bottom: calc(var(--nyBarH) + 6px); }
+      body.nyvising.nyMeir .toolbar #bgBtn { display: none; } /* v1.6.195: Bakgrunn ligg under Vel kartperspektiv */
+      .viewMenu .bgMenuBtn { margin-left: 14px; border-style: dashed; } /* av/på-knapp, ikkje eit perspektiv */
+      .viewMenu .bgMenuBtn.on { background: #14532d; border-color: #2fd15a; }
       body.nyvising .demoTag { left: calc((100% - var(--nyPanelW)) / 2); top: 140px; }
       body.nyvising .tele.off { display: grid; } /* tala høyrer til panelet og blir alltid viste */
       /* Botnen: fem store knappar */
@@ -3847,7 +3850,9 @@
         ><button data-v="forar" onclick="pickView('forar')"><i>◭</i>Førar<small>vippa 50°</small></button
         ><button data-v="horisont" onclick="pickView('horisont')"><i>⌓</i>Horisont<small>lågt, langt fram</small></button
         ><button data-v="3d" onclick="pickView('3d')"><i>◬</i>3D-terreng<small>bak maskina</small></button
-        ><button data-v="frontrute" onclick="pickView('frontrute')"><i>⧈</i>Frontrute<small>frå førarhuset</small></button>
+        ><button data-v="frontrute" onclick="pickView('frontrute')"><i>⧈</i>Frontrute<small>frå førarhuset</small></button
+        ><!-- v1.6.195 (eigaren): Bakgrunn ligg saman med kartperspektiva – enklare å forstå for føraren -->
+        <button id="bgMenuBtn" class="bgMenuBtn on" onclick="toggleBg()"><i>▦</i>Bakgrunn<small id="bgMenuTxt">kart/terreng: på</small></button>
       </div>
       <div id="surfMenu" class="viewMenu hide">
         <b>TIDLEGARE TRAKKA SPOR (KART OG 3D) OG ESTIMAT – BRUK FLATE FRÅ SISTE …</b>
@@ -3944,7 +3949,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.194";
+      const APP_VERSION = "1.6.195";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -5998,7 +6003,7 @@
         renderLegend(); // endringsfargane gjeld berre i 3D
         $("viewBtn").classList.toggle("on", mode !== "kart");
         $("viewBtn").innerHTML = "<i>" + VIEWS[mode].icon + "</i>" + VIEWS[mode].name;
-        document.querySelectorAll("#viewSet button, #viewMenu button").forEach((b) => b.classList.toggle("on", b.dataset.v === mode));
+        document.querySelectorAll("#viewSet button, #viewMenu button[data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === mode));
         $("map").style.inset = cfg.view3d ? v.inset : cfg.northUp ? "0" : "";
         $("northSet").textContent = "KARTRETNING: " + (cfg.northUp ? "NORD OPP (LÅST)" : "KØYRERETNING OPP");
         rotateMap(heading || 0);
@@ -6029,6 +6034,7 @@
         let m = $("viewMenu");
         m.classList.toggle("hide");
         if (!m.classList.contains("hide")) {
+          m.style.left = "0px"; // v1.6.195: mål breidda med heile skjermbreidda ledig (elles blir menyen pressa smal)
           let b = (document.body.classList.contains("nyvising") && ev.currentTarget ? ev.currentTarget : $("viewBtn")).getBoundingClientRect(),
             w = m.offsetWidth;
           m.style.left = Math.max(8 + w / 2, Math.min(innerWidth - 8 - w / 2, b.left + b.width / 2)) + "px";
@@ -6402,6 +6408,8 @@
         $("map").classList.toggle("nobg", !on);
         $("bgSet").classList.toggle("on", on);
         $("bgBtn").classList.toggle("on", on);
+        $("bgMenuBtn").classList.toggle("on", on);
+        $("bgMenuTxt").textContent = "kart/terreng: " + (on ? "på" : "av");
         $("bgSet").textContent = "BAKGRUNN (KART/TERRENG): " + (on ? "PÅ" : "AV");
         T3D.repaint();
       }
@@ -6426,6 +6434,7 @@
         let m = $("surfMenu");
         m.classList.toggle("hide");
         if (!m.classList.contains("hide")) {
+          m.style.left = "0px"; // v1.6.195: mål breidda med heile skjermbreidda ledig (elles blir menyen pressa smal)
           let b = (document.body.classList.contains("nyvising") && ev.currentTarget ? ev.currentTarget : $("surfBtn")).getBoundingClientRect(),
             w = m.offsetWidth;
           m.style.left = Math.max(8 + w / 2, Math.min(innerWidth - 8 - w / 2, b.left + b.width / 2)) + "px";
