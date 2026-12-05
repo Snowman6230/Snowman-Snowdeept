@@ -9,6 +9,21 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-05
 
+### SNOWMAN Snowdeep v1.6.207 – klar for UM981 på 10 Hz
+- **Bakgrunn (eigaren):** «UM981 må sende oftare … for maskinførar må køyringa verke samanhengande og ikkje hakkete.»
+- **Avgjerd:** UM981 skal sende posisjon 10 gonger i sekundet, rekna i kortet (RTK-modus «I UM981»). SNOWMAN sender
+  framleis aldri kommandoar til mottakaren (regel frå 11.10) – kortet blir sett opp i UPrecise av eigaren:
+  `GPGGA 0.1`, `INSPVAXA 0.2`, `SAVECONFIG` (RTCM MSM blir verande 1 Hz til kontrollen i RTKLIB). UM981 kan rekne RTK
+  opptil 50 Hz.
+- **Endra i SNOWMAN for 10 Hz:**
+  - Sporpunkt blir lagra høgst kvart 0,45 s (eller etter 3 m), så økta og lagringa kvart 5. s ikkje blir 10 gonger
+    større. Med 1 Hz er det uendra.
+  - Skjermen hentar posisjonen kvart 0,2 s (før 0,25). Forseinkinga i mottakaren i framskrivinga er 0,1 s (før 0,25).
+  - Kontrollen UM981 ↔ RTKLIB held på dei siste 60 posisjonane frå UM981 (før 20), så same epoke blir funnen også ved
+    10 Hz.
+- **Målt i simulator (10 Hz, 14 km/t):** kartet rører seg i 98 % av bileta (største steg 1,3 px), etterslep −0,3 m
+  (om lag på plass), 1,8 sporpunkt per sekund. CPU i tenesta om lag som ved 1 Hz. Alle 16 testane OK.
+
 ### Greina `stabil` flytt til v1.6.206 – eigaren sa ja (maskina heng ikkje etter på kartet)
 
 ### SNOWMAN Snowdeep v1.6.206 – maskina heng ikkje etter på kartet

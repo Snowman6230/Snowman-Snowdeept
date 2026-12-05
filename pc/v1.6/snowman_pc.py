@@ -12,7 +12,7 @@ No third-party packages required for the core service.
 Windows COM ports are supported through a tiny PowerShell serial bridge if pyserial
 is not installed; installing pyserial is recommended for reliable binary RTCM.
 """
-VERSION="1.6.206"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
+VERSION="1.6.207"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
 import sys
 import argparse, base64, shutil, collections, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
 from pathlib import Path
@@ -756,7 +756,7 @@ def ktrl_add(kind,line):
     if not g or g[4]!=4 or g[1] is None: return
     me,other=KTRL[kind],KTRL["m" if kind=="rx" else "rx"]
     me[g[0]]=g
-    while len(me)>20: me.pop(next(iter(me)))
+    while len(me)>60: me.pop(next(iter(me)))   # v1.6.207: 60 (før 20) – UM981 på 10 Hz fyller 20 på 2 s
     o=other.get(g[0])
     if not o: return
     a,b=(g,o) if kind=="rx" else (o,g)   # a = UM981, b = RTKLIB

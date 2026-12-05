@@ -4045,7 +4045,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.206";
+      const APP_VERSION = "1.6.207";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -4287,7 +4287,7 @@
             lastGGA = x.last_gga;
             // v1.6.206: kor gammal posisjonen er når skjermen får han (tenesta) + tida frå målinga til mottakaren sender (om
             // lag 0,25 s). Berre til framskrivinga i visinga.
-            posLat = Math.min(2, Math.max(0, (x.gga_age || 0) + 0.25));
+            posLat = Math.min(2, Math.max(0, (x.gga_age || 0) + 0.1)); // v1.6.207: 0,1 s (før 0,25) – UM981 har lita forseinking
             onGNSS(x);
           }
           if (src === "gnss" && Date.now() - lastGnssAt > 5000) {
@@ -4301,7 +4301,7 @@
           backendOK = false;
         }
         if (src !== "gnss" && src !== "demo") setFixBox();
-        setTimeout(pollGNSS, src === "gnss" ? 250 : 500); // v1.6.206: oftare med mottakar – ny posisjon blir sett før
+        setTimeout(pollGNSS, src === "gnss" ? 200 : 500); // v1.6.206/207: oftare med mottakar – ny posisjon blir sett før
       }
       function onGNSS(x) {
         if (demo) return; // demo held fram til ho blir stoppa
@@ -8797,6 +8797,9 @@
       /* ---------- Felles punkthandsaming ---------- */
       // Minste flytting før eit punkt blir logga (filtrerer GPS-støy når maskina står i ro)
       const MIN_MOVE = { gnss: 0.3, mobile: 2, demo: 0 };
+      // v1.6.207: når mottakaren sender ofte (UM981 på 10 Hz) blir eit sporpunkt lagra høgst kvart 0,45 s (eller når maskina
+      // har flytt seg 3 m) – elles ville økta (og lagringa kvart 5. s) blitt opptil 10 gonger større. 1 Hz: uendra.
+      let lastLogT = 0;
       function processPoint(newPos, speed, hdg, acc, kind) {
         pos = newPos;
         src = kind;
@@ -8812,7 +8815,8 @@
         let logging = preparing || kind === "demo";
         if (kind === "mobile" && acc != null && acc > 20) logging = false; // for dårleg mobilposisjon til å loggast
         if (kind === "gnss" && gnss && gnss.fix === "NO FIX") logging = false;
-        if (logging && (!last || map.distance(last, newPos) >= MIN_MOVE[kind])) {
+        if (logging && (!last || (map.distance(last, newPos) >= MIN_MOVE[kind] && (kind !== "gnss" || performance.now() - lastLogT >= 450 || map.distance(last, newPos) >= 3)))) {
+          lastLogT = performance.now();
           let previous = last;
           if (last) {
             let d = map.distance(last, newPos);
