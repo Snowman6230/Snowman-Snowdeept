@@ -9,6 +9,8 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-05
 
+### Greina `stabil` flytt til v1.6.208 – eigaren sa ja (posisjonen frå UM981 kjem fram med ein gong)
+
 ### SNOWMAN Snowdeep v1.6.208 – posisjonen frå UM981 kjem fram med ein gong
 - **Bakgrunn (eigaren):** «Vart ikkje så mykje betre. Framleis heng etter køyringa» – etter UM981 på 10 Hz («I UM981»).
 - **Analyse av feltloggen frå maskina (05.12 16:23–16:29, 10 Hz, 99,7 % FIX):** kortet sender jamt kvart 0,1 s, men
