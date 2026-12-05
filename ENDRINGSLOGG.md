@@ -9,6 +9,8 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-05
 
+### Greina `stabil` flytt til v1.6.212 – eigaren sa ja (Profil-knappen bort, tydeleg STOR, profilane i Meir)
+
 ### SNOWMAN Snowdeep v1.6.212 – Profil-knappen nede teken bort (ny vising)
 - **Bakgrunn (eigaren):** «Knappen Profil på menylinja treng kanskje ikkje å vere der, då førar kan trykke på profilane
   i høgre del av skjermen». Analyse levert; eigaren sa ja til alle tre forslaga.
