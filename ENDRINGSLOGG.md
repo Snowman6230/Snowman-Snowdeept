@@ -9,6 +9,8 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-05
 
+### Greina `stabil` flytt til v1.6.210 – eigaren sa ja (framskriving 0,65 s som standard)
+
 ### SNOWMAN Snowdeep v1.6.210 – framskriving 0,65 s som standard
 - **Avgjerd (eigaren):** «0,65 ser ut for å virke bra» – prøvd i maskina (UM981 10 Hz, «I UM981», Kart) med justeringa
   frå v1.6.209.
