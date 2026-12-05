@@ -21,6 +21,7 @@ Motoren er RTKLIB (T. Takasu, BSD-2) via pyrtklib (IPNL-POLYU, MIT). pyrtklib bl
 (sjå ensure_lib), sidan oppdateringa av SNOWMAN ikkje køyrer pip.
 """
 import math
+import queue
 import subprocess
 import sys
 import threading
@@ -395,21 +396,52 @@ class RtkMotor:
                         self.stats["base_types"][k] = self.stats["base_types"].get(k, 0) + 1
 
     # ---------- roveren (frå mottakaren) ----------
-    def rover_bytes(self, data):
+    def rover_bytes(self, data, asynk=False):
         """Rå straum frå mottakaren: returnerer teksten (NMEA) som SNOWMAN skal lese som før.
-        RTCM 3- og UBX-rammer går til RTK-motoren."""
+        RTCM 3- og UBX-rammer går til RTK-motoren. asynk=True (v1.6.208): rammene blir rekna i ein eigen tråd, så
+        lesinga av porten (og posisjonane frå mottakaren) aldri ventar på RTKLIB."""
         frames, text = self.demux.feed(data)
         self.stats["ubx_bad"] = self.demux.bad
         for kind, fr in frames:
             if kind == "rtcm":
                 n = ((fr[1] & 3) << 8) | fr[2]
                 t = str(_bits(fr[3:3 + n], 0, 12)) if n >= 2 else "0"
-                self.rover_feed(fr)
             else:
                 t = UBX_NAMES.get((fr[2], fr[3]), "UBX-%02X-%02X" % (fr[2], fr[3]))
-                self.rover_feed_ubx(fr)
             self.stats["rover_types"][t] = self.stats["rover_types"].get(t, 0) + 1
+            if asynk:
+                self._queue_put(kind, fr)
+            elif kind == "rtcm":
+                self.rover_feed(fr)
+            else:
+                self.rover_feed_ubx(fr)
         return text
+
+    def _queue_put(self, kind, fr):
+        q = getattr(self, "_rq", None)
+        if q is None:
+            self._rq = q = queue.Queue(maxsize=4000)
+            threading.Thread(target=self._rover_worker, name="rtk-rover", daemon=True).start()
+        try:
+            q.put_nowait((kind, fr))
+        except queue.Full:                                  # RTKLIB heng langt etter – kast køa og start på ny epoke
+            self.stats["rover_drop"] = self.stats.get("rover_drop", 0) + q.qsize()
+            try:
+                while True:
+                    q.get_nowait()
+            except queue.Empty:
+                pass
+
+    def _rover_worker(self):
+        while True:
+            kind, fr = self._rq.get()
+            try:
+                if kind == "rtcm":
+                    self.rover_feed(fr)
+                else:
+                    self.rover_feed_ubx(fr)
+            except Exception as e:                          # ein feil i éi ramme skal ikkje stoppe tråden
+                self.stats["err"] = ("rover: " + str(e))[:200]
 
     def rover_feed(self, data):
         """RTCM 3 frå mottakaren."""

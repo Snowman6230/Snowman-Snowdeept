@@ -12,7 +12,7 @@ No third-party packages required for the core service.
 Windows COM ports are supported through a tiny PowerShell serial bridge if pyserial
 is not installed; installing pyserial is recommended for reliable binary RTCM.
 """
-VERSION="1.6.207"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
+VERSION="1.6.208"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
 import sys
 import argparse, base64, shutil, collections, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
 from pathlib import Path
@@ -597,7 +597,10 @@ def surf_upd(dstat,det,lat,lon,ter,hdg=None,g=None):
         elif ter is None: STATE["surf_last"]=None
 
 LOGRATE={}   # siste tid ei hending av same slag vart skriven i feltloggen (unngår tusenvis av like linjer)
+PARSE_LOCK=threading.RLock()   # v1.6.208: RTK-motoren leverer no frå sin eigen tråd – éin posisjon om gongen
 def parse_gga(line):
+    with PARSE_LOCK: return _parse_gga(line)
+def _parse_gga(line):
     try:
         p=line.strip().split(",")
         if len(p)<10 or not p[0].endswith("GGA"): return
@@ -1034,7 +1037,11 @@ def serial_loop():
                     serial_obj=None; time.sleep(1)
                     if STATE.get("serial_silent_run",0)>=2: autoport_try(f"ingen data på {CFG['serial_port']}")
                     break
-                b=serial_obj.read(4096)
+                # v1.6.208 (eigaren: «heng framleis etter»): les det som ligg klart med ein gong. read(4096) venta til
+                # tidsgrensa (0,2 s) før han gav frå seg data, så posisjonane kom i klumpar og opptil 0,2 s seint.
+                try: nw=serial_obj.in_waiting
+                except Exception: nw=0
+                b=serial_obj.read(min(nw,65536) if nw else 1)
                 if b: last_rx=time.time(); STATE["serial_silent_run"]=0; junk=(junk+b)[-48:]
                 if MOTOR[0] is not None and (MOTOR[0].stats.get("rover_time") or 0)>rover_t0:
                     rover_t0=MOTOR[0].stats["rover_time"]; last_good=time.time()   # gyldige RTCM-rådata frå mottakaren
@@ -1053,7 +1060,8 @@ def serial_loop():
                     gnss_lost=False; LOG.event("Posisjon frå mottakaren er tilbake")
                 if b: opptak_write("R",b)
                 if b and motor_on() and MOTOR[0] is not None:
-                    b=MOTOR[0].rover_bytes(b)   # RTCM-rådata til RTK-motoren; teksten (NMEA) går vidare som før
+                    b=MOTOR[0].rover_bytes(b,asynk=True)   # RTCM-rådata til RTK-motoren (eigen tråd frå v1.6.208 – RTKLIB
+                                                           # skal aldri halde att posisjonane); teksten (NMEA) går vidare som før
                 if b:
                     buf+=b
                     while b"\n" in buf:

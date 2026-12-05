@@ -9,6 +9,20 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-05
 
+### SNOWMAN Snowdeep v1.6.208 – posisjonen frå UM981 kjem fram med ein gong
+- **Bakgrunn (eigaren):** «Vart ikkje så mykje betre. Framleis heng etter køyringa» – etter UM981 på 10 Hz («I UM981»).
+- **Analyse av feltloggen frå maskina (05.12 16:23–16:29, 10 Hz, 99,7 % FIX):** kortet sender jamt kvart 0,1 s, men
+  42 % av posisjonane kom inn i PC-en under 0,02 s etter førre (klumpar). Alderen når tenesta fekk posisjonen:
+  median 0,59 s, p95 1,4 s, maks 4,5 s. To årsaker i lesetråden:
+  1. Porten vart lesen med `read(4096)` og tidsgrense 0,2 s – lesinga venta til tidsgrensa før data vart gitt vidare.
+  2. RTK-kontrollen (RTKLIB) rekna éin gong i sekundet i same tråd som les porten – posisjonane frå UM981 måtte vente.
+- **Retta:**
+  - Porten blir lesen med ein gong det ligg data klar (`in_waiting`).
+  - RTK-motoren reknar i ein eigen tråd (kø). Same resultat: avspeling av RTKLIB-testdata gir 108/115 FIX og same
+    spreiing som før. `parse_gga` har lås, så posisjonar frå to trådar aldri blir handsama samtidig.
+- **Målt med simulator (10 Hz):** før kom posisjonane i par kvart 0,2 s (berre halvparten nådde skjermen); no éin kvart
+  0,1 s. Alle 16 testane OK.
+
 ### Greina `stabil` flytt til v1.6.207 – eigaren sa ja (klar for UM981 på 10 Hz)
 
 ### SNOWMAN Snowdeep v1.6.207 – klar for UM981 på 10 Hz
