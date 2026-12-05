@@ -9,6 +9,17 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-05
 
+### SNOWMAN Snowdeep v1.6.212 – Profil-knappen nede teken bort (ny vising)
+- **Bakgrunn (eigaren):** «Knappen Profil på menylinja treng kanskje ikkje å vere der, då førar kan trykke på profilane
+  i høgre del av skjermen». Analyse levert; eigaren sa ja til alle tre forslaga.
+- **Endra (berre ny vising):**
+  1. Profil-knappen er teken bort frå knapperada nede – fire knappar att (Flate, START/STOPP PREPARERING,
+     Fullskjerm/Kioskmodus, Meir), som får meir plass.
+  2. «⤢ STOR» er ein tydeleg blå knapp nede til høgre på kvar liten profil i panelet (grå når boksen er open).
+  3. «Profil langs» og «Profil på tvers» ligg øvst i «Meir» (gruppa Profil) som reserve.
+- Klassisk vising er uendra (Profil-knappen er der som før). Panelet får framleis plass utan rulling i 1280 × 800.
+  Alle 17 testane OK.
+
 ### Greina `stabil` flytt til v1.6.211 – eigaren sa ja («Siste trakking», snøminne 60 døgn)
 
 ### SNOWMAN Snowdeep v1.6.211 – «Siste trakking» i Flate-valet

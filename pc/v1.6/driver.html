@@ -3105,7 +3105,18 @@
       body.nyvising #nyPanel .nyLangs { background: #0f2a37; border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
       body.nyvising #nyPanel #profLangsMini { width: 100%; flex: none; min-height: 0; background: #0b1d27; border-radius: 8px; display: block; }
       body.nyvising #nyPanel .nyTvers.boxOpen, body.nyvising #nyPanel .nyLangs.boxOpen { box-shadow: inset 0 0 0 2px #4db8ff; }
-      .pbHint { float: right; font-size: 10px; color: #8fb3c6; font-weight: 700; }
+      /* v1.6.212 (eigaren): Profil-knappen nede er teken bort i ny vising – profilane blir opna ved å trykkje på dei i
+         panelet (eller frå «Meir»). Merket «⤢ STOR» er difor ein tydeleg knapp nede til høgre på kvar liten profil. */
+      #nyBar #nyProf { display: none; }
+      body.nyvising #nyPanel .nyTvers, body.nyvising #nyPanel .nyLangs { position: relative; }
+      .pbHint {
+        position: absolute; right: 16px; bottom: 12px; padding: 4px 9px; border-radius: 9px; pointer-events: none;
+        background: #1f6fe0e6; color: #fff; font-size: 14px; font-weight: 900; letter-spacing: 0.3px; box-shadow: 0 2px 8px #0008;
+      }
+      .boxOpen .pbHint { background: #12303ee6; color: #9fc3d6; }
+      /* 3: profilane øvst i «Meir» som reserve (berre ny vising) */
+      .toolbar .meirOnly { display: none; }
+      body.nyvising.nyMeir .toolbar .meirOnly { display: inline-block; }
       .profBox { display: none; }
       body.nyvising .profBox:not(.hide) {
         display: flex; flex-direction: column; gap: 4px; position: absolute; z-index: 950; box-sizing: border-box;
@@ -3905,7 +3916,10 @@
         </div>
       </div>
       <div class="toolbar">
-        <div class="toolScroll" id="toolScroll"><b class="meirHd">Kartlag</b><button id="teleBtn" class="tool on" onclick="toggleTele()" title="Vis eller skjul helling, fart, kurs, spor, areal og tid"><i>⏱</i>Tal</button
+        <div class="toolScroll" id="toolScroll"><b class="meirHd">Profil</b
+          ><button class="tool meirOnly" onclick="PROF.box('L')"><i>⛰</i>Profil langs</button
+          ><button class="tool meirOnly" onclick="PROF.box('T')"><i>⛰</i>Profil på tvers</button
+          ><b class="meirHd">Kartlag</b><button id="teleBtn" class="tool on" onclick="toggleTele()" title="Vis eller skjul helling, fart, kurs, spor, areal og tid"><i>⏱</i>Tal</button
         ><button id="snowBtn" class="tool on" onclick="toggleSnow()"><i>▰</i>Snødjupne</button
         ><button id="trackBtn" class="tool on" onclick="toggleTrack()"><i>↝</i>Spor</button
         ><button id="machineBtn" class="tool on" onclick="toggleMachine()">
@@ -4056,7 +4070,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.211";
+      const APP_VERSION = "1.6.212";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
