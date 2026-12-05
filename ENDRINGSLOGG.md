@@ -9,6 +9,8 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-05
 
+### Greina `stabil` flytt til v1.6.209 – eigaren sa ja (justerbar framskriving av maskina)
+
 ### SNOWMAN Snowdeep v1.6.209 – justerbar framskriving av maskina
 - **Bakgrunn:** eigaren etter v1.6.208: «kanskje litt betre». Feltloggen 16:36–16:39 (10 Hz, 453 m) viser at lesinga
   no er rett: éin posisjon kvart 0,1 s (6 % klumpar mot 42 %), alder når tenesta får han 0,33–0,62 s (før opptil 4,5 s),
