@@ -7,6 +7,22 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ---
 
+## 2026-12-05
+
+### SNOWMAN Snowdeep v1.6.206 – maskina heng ikkje etter på kartet
+- **Bakgrunn (eigaren):** «Trakkemaskina flyttar seg tregt på kartet … sjølv om eg køyrer 10–15 km/t. Når ho heng etter
+  blir det forvirrande for den som preparerer.»
+- **Årsak:** mottakaren (UM981, `GPGGA 1`) sender posisjon 1 gong i sekundet, og posisjonen er alt litt gammal når
+  skjermen får han (tid i mottakaren og tenesta + skjermen henta berre kvart 0,5 s). Framskrivinga frå v1.6.203 dekte
+  tida til neste posisjon, men ikkje alderen. Ved 14 km/t låg kartet i snitt 1,4 m (opptil 3,3 m) etter.
+- **Endra (berre visinga):** skjermen hentar posisjonen kvart 0,25 s med mottakar (før 0,5 s). Framskrivinga i kart og 3D
+  tek med alderen på posisjonen (frå tenesta, + 0,25 s i mottakaren), og tida mellom posisjonane blir jamna. Høgst 2 s
+  fram. Sporet, snødjupna, areal og logg brukar dei målte posisjonane som før.
+- **Målt i simulator (1 Hz, 14 km/t):** før 1,4 m etter i snitt (maks 3,3 m); no −0,6 m (framfor) – simulatoren har
+  ikkje forseinkinga på 0,25 s som mottakaren har, så i maskina skal det liggje om lag på 0.
+- **Neste steg om det trengst (ikkje gjort):** la UM981 sende 5 gonger i sekundet (`GPGGA 0.2` og RTCM MSM 0.2) – krev
+  omprogrammering av kortet og meir rekning i RTK-motoren. Spør eigaren først.
+
 ## 2026-12-04
 
 ### Greina `stabil` flytt til v1.6.205 – eigaren sa ja (terrengbakgrunn i profilen)
