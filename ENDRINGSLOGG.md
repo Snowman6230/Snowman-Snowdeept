@@ -9,6 +9,8 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-05
 
+### Greina `stabil` flytt til v1.6.206 – eigaren sa ja (maskina heng ikkje etter på kartet)
+
 ### SNOWMAN Snowdeep v1.6.206 – maskina heng ikkje etter på kartet
 - **Bakgrunn (eigaren):** «Trakkemaskina flyttar seg tregt på kartet … sjølv om eg køyrer 10–15 km/t. Når ho heng etter
   blir det forvirrande for den som preparerer.»
