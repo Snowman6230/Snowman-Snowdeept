@@ -9,6 +9,8 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-05
 
+### Greina `stabil` flytt til v1.6.211 – eigaren sa ja («Siste trakking», snøminne 60 døgn)
+
 ### SNOWMAN Snowdeep v1.6.211 – «Siste trakking» i Flate-valet
 - **Bakgrunn (eigaren):** «Kan du også legge til ein funksjon som heiter "Siste trakking". For det kan vere at det går
   lengre tid enn dei opsjonane som er i Snowman» (3–72 t).
