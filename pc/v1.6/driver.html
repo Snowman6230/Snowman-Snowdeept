@@ -4053,7 +4053,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.209";
+      const APP_VERSION = "1.6.210";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -4295,7 +4295,7 @@
             lastGGA = x.last_gga;
             // v1.6.206: kor gammal posisjonen er når skjermen får han (tenesta) + tida frå målinga til mottakaren sender (om
             // lag 0,25 s). Berre til framskrivinga i visinga.
-            posLat = Math.min(2, Math.max(0, (x.gga_age || 0) + predExtra())); // v1.6.209: justerbar (Innst. › Kart og GNSS), standard 0,1 s
+            posLat = Math.min(2, Math.max(0, (x.gga_age || 0) + predExtra())); // v1.6.209: justerbar (Innst. › Kart og GNSS), standard 0,65 s (v1.6.210)
             onGNSS(x);
           }
           if (src === "gnss" && Date.now() - lastGnssAt > 5000) {
@@ -7822,14 +7822,16 @@
         updateAhead(true);
       }
       // v1.6.209 (eigaren: maskina ligg framleis bak den verkelege plassen i Kart, «legg inn justering»): kor langt fram
-      // maskina blir vist, i tillegg til alderen på posisjonen frå tenesta. 0–1 s, standard 0,1 s. Berre visinga.
+      // maskina blir vist, i tillegg til alderen på posisjonen frå tenesta. 0–1 s. Berre visinga.
+      // v1.6.210: standard 0,65 s – eigaren prøvde seg fram i maskina (UM981 10 Hz, Kart) 05.12.2026.
+      const PRED_STD = 0.65;
       function predExtra() {
-        let v = +cfg.predExtra;
-        return isFinite(v) && v >= 0 && v <= 1 ? v : 0.1;
+        let v = cfg.predExtra == null ? NaN : +cfg.predExtra;
+        return isFinite(v) && v >= 0 && v <= 1 ? v : PRED_STD;
       }
       function predLabel() {
         let v = predExtra();
-        $("predSet").textContent = "FRAMSKRIVING AV MASKINA: " + v.toFixed(2).replace(".", ",") + " s" + (Math.abs(v - 0.1) < 0.001 ? " (standard)" : "");
+        $("predSet").textContent = "FRAMSKRIVING AV MASKINA: " + v.toFixed(2).replace(".", ",") + " s" + (Math.abs(v - PRED_STD) < 0.001 ? " (standard)" : "");
       }
       function predAdj(d) {
         cfg.predExtra = Math.round(Math.min(1, Math.max(0, predExtra() + d)) * 100) / 100;

@@ -9,6 +9,14 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-05
 
+### SNOWMAN Snowdeep v1.6.210 – framskriving 0,65 s som standard
+- **Avgjerd (eigaren):** «0,65 ser ut for å virke bra» – prøvd i maskina (UM981 10 Hz, «I UM981», Kart) med justeringa
+  frå v1.6.209.
+- **Endra:** standard for Innst. › Kart og GNSS › Framskriving av maskina er 0,65 s (før 0,1 s). Ein verdi som er
+  vald for hand, blir verande. Berre visinga.
+- Merknad: 0,65 s er meir enn alderen i loggen (≈ 0,35 s) – resten er truleg forseinking i visinga på PC-en i maskina
+  (nettlesar/skjermkort). Andre maskiner/PC-ar kan trenge ein annan verdi.
+
 ### Greina `stabil` flytt til v1.6.209 – eigaren sa ja (justerbar framskriving av maskina)
 
 ### SNOWMAN Snowdeep v1.6.209 – justerbar framskriving av maskina
