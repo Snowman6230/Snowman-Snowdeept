@@ -9,6 +9,17 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-05
 
+### SNOWMAN Snowdeep v1.6.209 – justerbar framskriving av maskina
+- **Bakgrunn:** eigaren etter v1.6.208: «kanskje litt betre». Feltloggen 16:36–16:39 (10 Hz, 453 m) viser at lesinga
+  no er rett: éin posisjon kvart 0,1 s (6 % klumpar mot 42 %), alder når tenesta får han 0,33–0,62 s (før opptil 4,5 s),
+  p95 0,46 s (før 1,42 s). Den faste delen (≈ 0,33 s) er truleg mest klokka på PC-en og kan ikkje målast sikkert.
+  Eigaren: maskina ligg framleis litt **bak den verkelege plassen** i **Kart**, og ønskte ei justering.
+- **Nytt:** Innst. › Kart og GNSS › **FRAMSKRIVING AV MASKINA** (− / +, 0–1 s i steg på 0,05 s, standard 0,1 s, blir
+  hugsa). Kor langt fram maskina blir vist på kartet og i 3D i tillegg til alderen på posisjonen. Berre visinga –
+  snødjupne, spor, areal og logg blir ikkje påverka.
+- **Målt i simulator (10 Hz, 14 km/t):** 0,1 s → −0,4 m; 0,4 s → −1,6 m (kvar 0,1 s ≈ 0,4 m ved 14 km/t). Alle 16
+  testane OK.
+
 ### Greina `stabil` flytt til v1.6.208 – eigaren sa ja (posisjonen frå UM981 kjem fram med ein gong)
 
 ### SNOWMAN Snowdeep v1.6.208 – posisjonen frå UM981 kjem fram med ein gong

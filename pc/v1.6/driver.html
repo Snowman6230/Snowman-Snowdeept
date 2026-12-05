@@ -3085,6 +3085,9 @@
       body.nyvising .profGrip { display: flex; height: 22px; flex: none; align-items: center; justify-content: center; cursor: ns-resize; touch-action: none; }
       .profGrip i { width: 84px; height: 8px; border-radius: 4px; background: #4db8ffaa; box-shadow: 0 0 0 1px #02141d; }
       .profGrip.drag i { background: #4db8ff; }
+      .predRow { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+      .predRow .btn { width: 64px; min-width: 64px; font-size: 26px; padding: 6px 0; }
+      .predRow span { flex: 1; text-align: center; font-weight: 800; }
       /* v1.6.204 (eigaren): i ny vising er profilane små i panelet (på tvers, så langs). Trykk på ein av dei opnar ein
          eigen boks som kan flyttast (dra i lista øvst) og endrast storleik på (hjørnet nede til høgre). Begge kan vere
          opne samtidig. Profilbandet nedst blir ikkje brukt i ny vising. */
@@ -3368,6 +3371,11 @@
             </div>
           </details>
           <button id="detailSet" class="btn" onclick="cycleDetail3d()">3D-DETALJ NÆR MASKINA: NORMAL</button>
+          <div class="predRow" title="Kor langt fram maskina blir vist på kartet og i 3D, for å ta igjen tida posisjonen brukar frå mottakaren til skjermen. Berre visinga – snødjupne, spor og logg blir ikkje påverka.">
+            <button class="btn" onclick="predAdj(-0.05)">−</button
+            ><span id="predSet">FRAMSKRIVING AV MASKINA: 0,10 s</span
+            ><button class="btn" onclick="predAdj(0.05)">+</button>
+          </div>
           <button id="snowModeSet" class="btn" onclick="toggleSnowMode()" title="Fargane på snøflata i 3D: snødjupne, eller endring i overflata sidan førre preparering">SNØFLATE-FARGAR: SNØDJUPNE</button>
           <button id="targetColSet" class="btn on" onclick="toggleTargetColors()" title="I ein trasé med måldjupne: raudt under mål, grønt på mål, blått over mål">FARGAR MOT MÅLDJUPNE I TRASÉ: PÅ</button>
           <button id="snow3dSet" class="btn on" onclick="toggleSnow3d()" title="Viser snøoverflata der maskina har køyrt som eige lag oppå barmarka (3D og frontrute)">SNØFLATE I 3D: PÅ</button>
@@ -4045,7 +4053,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.208";
+      const APP_VERSION = "1.6.209";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -4287,7 +4295,7 @@
             lastGGA = x.last_gga;
             // v1.6.206: kor gammal posisjonen er når skjermen får han (tenesta) + tida frå målinga til mottakaren sender (om
             // lag 0,25 s). Berre til framskrivinga i visinga.
-            posLat = Math.min(2, Math.max(0, (x.gga_age || 0) + 0.1)); // v1.6.207: 0,1 s (før 0,25) – UM981 har lita forseinking
+            posLat = Math.min(2, Math.max(0, (x.gga_age || 0) + predExtra())); // v1.6.209: justerbar (Innst. › Kart og GNSS), standard 0,1 s
             onGNSS(x);
           }
           if (src === "gnss" && Date.now() - lastGnssAt > 5000) {
@@ -7813,6 +7821,22 @@
         $("estSet").textContent = "SNØDJUPNE FRAMFOR (ESTIMAT): " + (cfg.estOn ? "PÅ" : "AV");
         updateAhead(true);
       }
+      // v1.6.209 (eigaren: maskina ligg framleis bak den verkelege plassen i Kart, «legg inn justering»): kor langt fram
+      // maskina blir vist, i tillegg til alderen på posisjonen frå tenesta. 0–1 s, standard 0,1 s. Berre visinga.
+      function predExtra() {
+        let v = +cfg.predExtra;
+        return isFinite(v) && v >= 0 && v <= 1 ? v : 0.1;
+      }
+      function predLabel() {
+        let v = predExtra();
+        $("predSet").textContent = "FRAMSKRIVING AV MASKINA: " + v.toFixed(2).replace(".", ",") + " s" + (Math.abs(v - 0.1) < 0.001 ? " (standard)" : "");
+      }
+      function predAdj(d) {
+        cfg.predExtra = Math.round(Math.min(1, Math.max(0, predExtra() + d)) * 100) / 100;
+        persistCfg();
+        predLabel();
+        logClient("action", "Framskriving av maskina: " + cfg.predExtra + " s");
+      }
       // Skarp detaljflate ±40 m rundt maskina i 3D og frontrute. Blir Surface-en/skjermkortet treg: vel NORMAL eller AV.
       const DETAIL_TXT = { hog: "HØG", normal: "NORMAL", av: "AV" };
       function detailLabel() {
@@ -8084,6 +8108,7 @@
         boundsCheck();
         $("northSet").textContent = "KARTRETNING: " + (cfg.northUp ? "NORD OPP" : "KØYRERETNING OPP");
         detailLabel();
+        predLabel();
         snow3dLabel();
         applyView();
         applyBg();
