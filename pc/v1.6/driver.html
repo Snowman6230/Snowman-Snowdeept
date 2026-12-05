@@ -3352,16 +3352,18 @@
           ><button id="estSet" class="btn toggle on" onclick="toggleEst()">SNØDJUPNE FRAMFOR (ESTIMAT): PÅ</button>
           <div class="row">
             <span>Estimat frå tidlegare trakka overflate – bruk flate frå siste</span
-            ><select id="surfSel" onchange="pickSurf(+this.value)">
+            ><select id="surfSel" onchange="pickSurf(this.value === 'sist' ? 'sist' : +this.value)">
               <option value="0">AV</option><option value="3">3 t</option><option value="5">5 t</option><option value="10">10 t</option>
               <option value="15">15 t</option><option value="24">24 t</option><option value="48">48 t</option><option value="72">72 t</option>
+              <option value="sist">Siste trakking</option>
             </select>
           </div>
           <div id="surfStat" class="history" style="font-size: 12px"></div>
           <details class="fold info">
             <summary>ℹ Estimat frå tidlegare trakka overflate</summary>
             <div class="fbody">
-              SNOWMAN hugsar høgda på snøoverflata der maskina har køyrt (1 × 1 m, i 7 døgn). Framfor maskina blir overflata
+              SNOWMAN hugsar høgda på snøoverflata der maskina har køyrt (1 × 1 m, i 60 døgn). «Siste trakking» brukar flata frå
+              den siste trakkinga før denne økta, same kor lenge sidan. Framfor maskina blir overflata
               interpolert og barmarka frå terrengmodellen trekt frå. Etter planering er overflata jamn, medan terrengmodellen kjenner
               bekkar, groper og kular – så eit gjenfylt bekkefar blir estimert djupt sjølv om du berre har køyrt på kvar side av det.
               Dette er alltid eit <b>estimat</b>: nysnø, vind og setningar etter siste køyring er ikkje med, og alderen blir vist.
@@ -3967,7 +3969,8 @@
         ><button data-h="15" onclick="pickSurf(15)"><i>15</i>timar<small>siste 15 t</small></button
         ><button data-h="24" onclick="pickSurf(24)"><i>24</i>timar<small>siste døgn</small></button
         ><button data-h="48" onclick="pickSurf(48)"><i>48</i>timar<small>siste 2 døgn</small></button
-        ><button data-h="72" onclick="pickSurf(72)"><i>72</i>timar<small>siste 3 døgn</small></button>
+        ><button data-h="72" onclick="pickSurf(72)"><i>72</i>timar<small>siste 3 døgn</small></button
+        ><button data-h="sist" onclick="pickSurf('sist')" class="surfSist"><i>⟲</i>Siste trakking<small>–</small></button>
       </div>
       <div id="hudDlg" class="hudDlg hide">
         <h3>HUD – FRONTRUTE</h3>
@@ -4053,7 +4056,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.210";
+      const APP_VERSION = "1.6.211";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -6547,14 +6550,27 @@
         toast(cfg.bgOn ? "Bakgrunn på" : "Bakgrunn av – berre spor og snødjupne");
       }
       const SURF_H = [3, 5, 10, 15, 24, 48, 72];
-      const surfHours = () => (SURF_H.includes(+cfg.surfH) ? +cfg.surfH : 24);
+      // v1.6.211 (eigaren: «Siste trakking» – det kan gå lenger tid enn vala): cfg.surfH = "sist" brukar flata frå den
+      // siste trakkinga før denne økta, same kor lenge sidan (tenesta finn ho, høgst 60 døgn). Timane blir rekna på nytt.
+      const surfSist = () => cfg.surfH === "sist";
+      const surfHours = () => (surfSist() ? Math.min(1440, Math.max(1, Math.ceil(((PREV.sum && PREV.sum.sist && PREV.sum.sist.h) || 72) + 0.5))) : SURF_H.includes(+cfg.surfH) ? +cfg.surfH : 24);
+      const surfArea = (r) => (!r ? 0 : surfSist() ? (r.sist && r.sist.area) || 0 : r.areas[String(surfHours())] || 0);
+      function sistTxt() {
+        let si = PREV.sum && PREV.sum.sist;
+        if (!si) return "ingen trakking i minnet";
+        let d = (Date.now() / 1000 - si.slutt) / 3600;
+        return d < 1 ? "for under 1 t sidan" : d < 48 ? "for " + Math.round(d) + " t sidan" : "for " + Math.round(d / 24) + " døgn sidan";
+      }
+      const surfName = () => (surfSist() ? "siste trakking" : surfHours() + " t");
       function surfLabel() {
         let on = cfg.surfMem !== false,
           h = surfHours();
         $("surfBtn").classList.toggle("on", on);
-        $("surfBtnTxt").textContent = on ? "Flate " + h + " t" : "Flate AV";
-        $("surfSel").value = on ? String(h) : "0";
-        document.querySelectorAll("#surfMenu button").forEach((b) => b.classList.toggle("on", +b.dataset.h === (on ? h : 0)));
+        $("surfBtnTxt").textContent = on ? (surfSist() ? "Flate sist" : "Flate " + h + " t") : "Flate AV";
+        $("surfSel").value = on ? (surfSist() ? "sist" : String(h)) : "0";
+        document.querySelectorAll("#surfMenu button").forEach((b) =>
+          b.classList.toggle("on", on ? (surfSist() ? b.dataset.h === "sist" : +b.dataset.h === h && b.dataset.h !== "sist") : b.dataset.h === "0"),
+        );
       }
       function openSurfMenu(ev) {
         ev.stopPropagation();
@@ -6567,19 +6583,24 @@
           m.style.left = Math.max(8 + w / 2, Math.min(innerWidth - 8 - w / 2, b.left + b.width / 2)) + "px";
         }
       }
-      // h = 0: AV; elles bruk flate som er målt dei siste h timane (fungerer også medan ein preparerer)
+      // h = 0: AV; elles bruk flate som er målt dei siste h timane (fungerer også medan ein preparerer). h = "sist": frå
+      // den siste trakkinga (v1.6.211).
       function pickSurf(h) {
         $("surfMenu").classList.add("hide");
-        cfg.surfMem = h > 0;
-        if (h > 0) cfg.surfH = h;
+        let sist = h === "sist";
+        if (!sist) h = +h || 0;
+        cfg.surfMem = sist || h > 0;
+        if (sist || h > 0) cfg.surfH = sist ? "sist" : h;
         persistCfg();
         surfLabel();
-        logClient("action", "Estimat frå tidlegare overflate: " + (h > 0 ? "siste " + h + " t" : "AV"));
-        let a = PREV.sum && h > 0 ? PREV.sum.areas[String(h)] || 0 : null;
+        logClient("action", "Estimat frå tidlegare overflate: " + (sist ? "siste trakking" : h > 0 ? "siste " + h + " t" : "AV"));
+        let a = PREV.sum && cfg.surfMem ? surfArea(PREV.sum) : null;
         toast(
-          h > 0
-            ? "Tidlegare trakka spor: siste " + h + " timar" + (a == null ? "" : a ? " – " + Math.round(a).toLocaleString("nb-NO") + " m² i minnet" : " – INGEN spor i minnet for desse timane")
-            : "Tidlegare spor: AV – berre målingar frå denne økta",
+          sist
+            ? "Tidlegare trakka spor: siste trakking (" + sistTxt() + ")" + (a ? " – " + Math.round(a).toLocaleString("nb-NO") + " m² i minnet" : PREV.sum ? " – INGEN spor i minnet" : "")
+            : h > 0
+              ? "Tidlegare trakka spor: siste " + h + " timar" + (a == null ? "" : a ? " – " + Math.round(a).toLocaleString("nb-NO") + " m² i minnet" : " – INGEN spor i minnet for desse timane")
+              : "Tidlegare spor: AV – berre målingar frå denne økta",
         );
         SURFR = null;
         surfAt = 0;
@@ -6660,10 +6681,19 @@
       // Kor mykje tidlegare spor som finst for kvart val (m²), og kvar det sist vart køyrt
       async function prevSummary() {
         try {
-          let r = await fetch("api/surface/summary").then((x) => x.json());
+          let bf = preparing && currentSession && currentSession.start ? "?before=" + currentSession.start / 1000 : "";
+          let r = await fetch("api/surface/summary" + bf).then((x) => x.json());
           if (!r.ok) return;
+          let hadSist = PREV.sum && PREV.sum.sist ? PREV.sum.sist.h : null;
           PREV.sum = r;
           const fmt = (a) => (a >= 10000 ? (a / 1000).toFixed(a >= 100000 ? 0 : 1).replace(".", ",") + " daa" : Math.round(a).toLocaleString("nb-NO") + " m²");
+          let sb = document.querySelector('#surfMenu button[data-h="sist"] small');
+          if (sb) sb.textContent = r.sist ? sistTxt() + " · " + fmt(r.sist.area) : "ingen i minnet";
+          // timane for «siste trakking» endra seg (t.d. ny økt) – teikn tidlegare spor på nytt
+          if (surfSist() && cfg.surfMem !== false && (r.sist ? r.sist.h : null) !== hadSist && hadSist !== null) {
+            surfLabel();
+            prevSchedule(0);
+          }
           document.querySelectorAll("#surfMenu button").forEach((bt) => {
             let h = +bt.dataset.h,
               sm = bt.querySelector("small");
@@ -6672,10 +6702,10 @@
             let a = r.areas[String(h)] || 0;
             sm.textContent = sm.dataset.base + " · " + (a ? fmt(a) : "ingen spor");
           });
-          let a = cfg.surfMem === false ? null : r.areas[String(surfHours())] || 0;
+          let a = cfg.surfMem === false ? null : surfArea(r);
           $("surfBtn").title =
             "Tidlegare trakka spor (kart og 3D) og estimat framfor maskina – " +
-            (a == null ? "AV" : a ? fmt(a) + " dei siste " + surfHours() + " timane" : "ingen spor dei siste " + surfHours() + " timane");
+            (a == null ? "AV" : surfSist() ? "siste trakking (" + sistTxt() + "): " + (a ? fmt(a) : "ingen spor") : a ? fmt(a) + " dei siste " + surfHours() + " timane" : "ingen spor dei siste " + surfHours() + " timane");
           return a == null ? null : fmt(a) + (a ? "" : "");
         } catch (e) {}
       }
@@ -7791,7 +7821,7 @@
         toast("Tastatur på skjermen: " + { auto: "AUTO", alltid: "ALLTID", av: "AV" }[m]);
       }
       function toggleSurfMem() {
-        pickSurf(cfg.surfMem === false ? surfHours() : 0);
+        pickSurf(cfg.surfMem === false ? (surfSist() ? "sist" : surfHours()) : 0);
       }
       async function surfStatus() {
         if (!serverCfg) return;
@@ -8216,7 +8246,7 @@
             )
             .join("") +
           (src === "demo" ? "" : '<div class="leg legTxt"><i class=sw style="background:' + NEUTRAL + '"></i>Preparert (ikkje målt)</div>') +
-          (src === "demo" || cfg.surfMem === false ? "" : '<div class="leg legTxt"><i class=sw style="background:#fff;opacity:.5"></i>Blek = tidlegare spor (' + surfHours() + " t)</div>") +
+          (src === "demo" || cfg.surfMem === false ? "" : '<div class="leg legTxt"><i class=sw style="background:#fff;opacity:.5"></i>Blek = tidlegare spor (' + surfName() + ")</div>") +
           "</div>";
       }
       function updateMachine() {

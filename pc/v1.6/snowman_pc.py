@@ -12,7 +12,7 @@ No third-party packages required for the core service.
 Windows COM ports are supported through a tiny PowerShell serial bridge if pyserial
 is not installed; installing pyserial is recommended for reliable binary RTCM.
 """
-VERSION="1.6.210"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
+VERSION="1.6.211"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
 import sys
 import argparse, base64, shutil, collections, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
 from pathlib import Path
@@ -1449,7 +1449,7 @@ class API(http.server.BaseHTTPRequestHandler):
                 if u.path.endswith("area"):
                     r=SURF.area(f("s"),f("w"),f("n"),f("e"),test=test,max_age_h=min(f("maxh",24.0),24.0*SF.KEEP_DAYS))
                 else:
-                    r=SURF.summary([3,5,10,15,24,48,72],test=test); l=r.get("last")
+                    r=SURF.summary([3,5,10,15,24,48,72],test=test,before=f("before")); l=r.get("last")
                     if l and T.AVAILABLE:
                         try: l["terrain"]=TERR.height(l["lat"],l["lon"]) is not None
                         except Exception: l["terrain"]=False

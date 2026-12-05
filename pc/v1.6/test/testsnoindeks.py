@@ -17,7 +17,7 @@ for y in (0, 40, 200):
             S.add(la, lo, 800.9 + 0.001 * x, ter, t=now - (2 if y else 30) * 3600)
 assert S._n == -1 or S._n == len(S.cells)
 for k in list(S.cells)[:50]:
-    S.cells[k] = [S.cells[k][0], now - 8 * 86400, False, S.cells[k][3], None, None]   # utløpt
+    S.cells[k] = [S.cells[k][0], now - (SF.KEEP_DAYS + 1) * 86400, False, S.cells[k][3], None, None]   # utløpt
 
 
 def brute_near(lat, lon, half, maxh):

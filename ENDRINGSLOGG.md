@@ -9,6 +9,19 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-05
 
+### SNOWMAN Snowdeep v1.6.211 – «Siste trakking» i Flate-valet
+- **Bakgrunn (eigaren):** «Kan du også legge til ein funksjon som heiter "Siste trakking". For det kan vere at det går
+  lengre tid enn dei opsjonane som er i Snowman» (3–72 t).
+- **Nytt:** «⟲ Siste trakking» i Flate-menyen (og i Innst.): flata frå den siste trakkinga før økta som går no blir
+  brukt, same kor lenge sidan. Trakkinga er siste samanhengande periode med målingar utan opphald over 3 t (ei natt i
+  fleire delar blir éi trakking). Knappen viser kor lenge sidan og arealet. På knappen nede: «Flate sist»; i
+  fargeskalaen: «Blek = tidlegare spor (siste trakking)».
+- **Endra:** snøflateminnet held på ruter i **60 døgn** (før 7), så valet verkar også etter lange opphald. Minnet har
+  éi rute per m² (den nyaste målinga), så det veks berre med nytt areal, ikkje med tida. Ruter som alt er sletta (eldre
+  enn 7 døgn før denne versjonen) kjem ikkje att.
+- **Teneste:** `/api/surface/summary?before=<start på økta>` gir `sist` (h, start, slutt, area). Eksisterande felt uendra.
+- **Ny test:** `test/testsisttrakking.py`. `testsnoindeks.py` brukar no KEEP_DAYS. Alle 17 testane OK.
+
 ### Greina `stabil` flytt til v1.6.210 – eigaren sa ja (framskriving 0,65 s som standard)
 
 ### SNOWMAN Snowdeep v1.6.210 – framskriving 0,65 s som standard

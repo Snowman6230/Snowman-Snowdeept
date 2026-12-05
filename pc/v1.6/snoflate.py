@@ -26,7 +26,7 @@ from pathlib import Path
 
 from terrain import utm_forward, utm_inverse
 
-KEEP_DAYS = 7          # ruter eldre enn dette blir sletta
+KEEP_DAYS = 60         # ruter eldre enn dette blir sletta (v1.6.211: 60, før 7 – «Siste trakking» etter lange opphald)
 BLK = 32               # v1.6.193: blokkstorleik (m) i den romlege indeksen
 R = 8.0                # søkjeradius for interpolasjonen (m)
 NEAR = 6.0             # næraste måling må vere innanfor dette (m)
@@ -363,7 +363,9 @@ class SnowSurface:
             out.append([round(la, 7), round(lo, 7), round(a[0] / a[1], 2), round(a[2] / 3600, 1)])
         return {"cell": size, "cells": out}
 
-    def summary(self, hours, test=False):
+    SIST_GAP_H = 3.0   # v1.6.211: opphald (timar) som skil to trakkingar
+
+    def summary(self, hours, test=False, before=None):
         """v1.6.192: kor mykje tidlegare spor som finst (m², éi 1 m-rute = 1 m²) for kvart val av timar, og den nyaste
         ruta (der det sist vart køyrt) – til Flate-knappen og til å opne 3D der utan GNSS."""
         now = time.time()
@@ -376,7 +378,21 @@ class SnowSurface:
             k, t = max(v, key=lambda x: x[1])
             la, lo = utm_inverse(k[1] + 0.5, k[2] + 0.5, k[0])
             last = {"lat": round(la, 7), "lon": round(lo, 7), "age_h": round((now - t) / 3600, 2)}
-        return {"areas": areas, "last": last}
+        # v1.6.211 (eigaren: «Siste trakking»): den siste trakkinga før økta som går no (before = start på økta, sekund).
+        # Trakkinga er siste samanhengande periode med målingar utan opphald over SIST_GAP_H. Flata blir brukt frå
+        # starten av den – også om det er fleire døgn sidan. h = timar tilbake frå no, area = m² frå då til no.
+        sist = None
+        b = now if before is None else float(before)
+        ts = sorted((t for _, t in v if t < b), reverse=True)
+        if ts:
+            start = ts[0]
+            for t in ts[1:]:
+                if start - t > self.SIST_GAP_H * 3600:
+                    break
+                start = t
+            sist = {"h": round((now - start) / 3600 + 0.05, 2), "start": round(start), "slutt": round(ts[0]),
+                    "area": sum(1 for _, t in v if t >= start)}
+        return {"areas": areas, "last": last, "sist": sist}
 
     def at(self, lat, lon, terrain_height, test=False, max_age_h=72):
         """Estimert snødjupne akkurat her frå lagra overflate (til «sist målt her» når målinga manglar)."""
