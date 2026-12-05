@@ -9,6 +9,8 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-05
 
+### Greina `stabil` flytt til v1.6.207 – eigaren sa ja (klar for UM981 på 10 Hz)
+
 ### SNOWMAN Snowdeep v1.6.207 – klar for UM981 på 10 Hz
 - **Bakgrunn (eigaren):** «UM981 må sende oftare … for maskinførar må køyringa verke samanhengande og ikkje hakkete.»
 - **Avgjerd:** UM981 skal sende posisjon 10 gonger i sekundet, rekna i kortet (RTK-modus «I UM981»). SNOWMAN sender
