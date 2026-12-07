@@ -16,6 +16,14 @@ import threading
 import time
 from pathlib import Path
 
+
+def distance_m(lat1, lon1, lat2, lon2):
+    """Luftlinje (horisontal) i meter mellom to punkt, haversine på kula med middelradius 6371 km.
+    Avviket mot ellipsoiden er under 0,5 % – godt nok for å vise avstanden frå basen til maskina."""
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    a = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lon2 - lon1) / 2) ** 2
+    return 2 * 6371008.8 * math.asin(min(1.0, math.sqrt(a)))
+
 import kjelder
 from rtcm import EPHEMERIS, Stats, geo_to_ecef
 
@@ -325,6 +333,13 @@ class Mountpoint:
                   "kjelder": [x.status() for x in self.sources], "tillegg": [x.status() for x in self.extras],
                   "basekontroll": self.base_check(), "vurdering": self.verdict(),
                   "klientar": [c.status() for c in list(self.clients.values())]})
+        b = s.get("base") or self.cfg.get("innmalt")
+        for c in s["klientar"]:
+            g = c.get("gga")
+            if b and g and b.get("lat") is not None:
+                c["avstand_m"] = round(distance_m(b["lat"], b["lon"], g["lat"], g["lon"]), 1)
+                if g.get("h") is not None and b.get("h") is not None:
+                    c["hogdeskilnad_m"] = round(g["h"] - float(b["h"]), 1)  # maskina over (+) / under (−) baseantenna
         return s
 
     def str_line(self):

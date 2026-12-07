@@ -9,6 +9,19 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-07
 
+### SNOWMAN Base v1.5.3: luftlinje frå basen til kvar tilkopla maskin
+
+- **Nytt:** «Tilkopla maskiner» på statussida har kolonnen «Avstand til base»: luftlinje (horisontal) frå
+  baseantenna til maskina, og høgdeskilnaden (+ = maskina ligg høgare). Avstanden står òg i maskinlista og
+  i kartet på oppsettsida (Oversikt). Kvifor: eigaren ville sjå kor langt unna maskinene er.
+- Korleis: reknar frå GGA-en maskina sender til casteren (Snowdeep sender han kvart `gga_interval` s) og
+  baseposisjonen i 1005/1006 (eller innmålt posisjon når 1005/1006 manglar). Haversine på kula (< 0,5 % avvik),
+  høgd = GGA-høgd + geoideseparasjon mot ellipsoidisk basehøgd. Maskiner som ikkje sender GGA får «–».
+- Over 20 km blir avstanden merkt gul: med éin base blir FIX tregare og mindre sikker med lang avstand
+  (om lag 1 mm + 1 mm/km i tillegg). Posisjon eldre enn 60 s blir merkt «posisjon … gammal».
+- Ingen ny lagring: posisjonen blir berre halden i minnet medan maskina er tilkopla, som før.
+- Test: `test_gga_frå_maskina_blir_lagra` sjekkar avstand og høgdeskilnad.
+
 ### SNOWMAN Base v1.5.2: NN2000-høgd for basen, og panela på statussida held seg opne
 
 - **Nytt:** Statussida viser no NN2000-høgda til baseposisjonen (H = ellipsoidisk h − geoidehøgd N) under

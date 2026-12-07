@@ -43,6 +43,16 @@ def parse_gga(line):
         return None
 
 
+def gga_height(line):
+    """Ellipsoidisk høgd frå GGA (høgd + geoideseparasjon), eller None. Rett anten mottakaren sender
+    ellipsoidisk høgd med separasjon 0 eller ortometrisk høgd med separasjon."""
+    try:
+        f = line.strip().split("*")[0].split(",")
+        return float(f[9]) + float(f[11] or 0) if f[9] else None
+    except (ValueError, IndexError):
+        return None
+
+
 class Client:
     def __init__(self, mount, user, peer, proto, agent):
         self.id = next(_ids)
@@ -53,13 +63,13 @@ class Client:
         self.agent = agent
         self.since = time.time()
         self.sent = 0
-        self.gga = None              # (lat, lon, kvalitet, sat, tid)
+        self.gga = None              # (lat, lon, kvalitet, sat, ellipsoidisk høgd|None, tid)
         self.fixlog = []             # kvalitet frå GGA siste døgn (til forbetringsforslag)
 
     def on_gga(self, line):
         g = parse_gga(line)
         if g:
-            self.gga = (*g, time.time())
+            self.gga = (*g, gga_height(line), time.time())
             self.fixlog.append((time.time(), g[2]))
             if len(self.fixlog) > 20000:
                 del self.fixlog[:5000]
@@ -68,8 +78,10 @@ class Client:
         s = {"id": self.id, "brukar": self.user, "ip": self.peer, "protokoll": self.proto, "program": self.agent,
              "sidan": self.since, "sendt": self.sent}
         if self.gga:
-            lat, lon, q, n, t = self.gga
+            lat, lon, q, n, h, t = self.gga
             s["gga"] = {"lat": round(lat, 7), "lon": round(lon, 7), "kvalitet": q, "sat": n, "age": round(time.time() - t)}
+            if h is not None:
+                s["gga"]["h"] = round(h, 2)
         return s
 
 

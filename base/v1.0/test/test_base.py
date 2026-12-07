@@ -205,6 +205,12 @@ class TestKompatibilitet(BaseCase):
         st.close()
         self.assertEqual(c["gga"]["kvalitet"], 4)
         self.assertAlmostEqual(c["gga"]["lat"], 62.38, places=3)
+        # v1.5.3: luftlinje og høgdeskilnad frå baseantenna (LAT, LON, H) til maskina (GGA: 700 m + 40 m separasjon)
+        import straum
+        self.assertAlmostEqual(c["avstand_m"], straum.distance_m(LAT, LON, 62.38, 6.78), delta=0.2)
+        self.assertGreater(c["avstand_m"], 40)
+        self.assertLess(c["avstand_m"], 80)
+        self.assertAlmostEqual(c["hogdeskilnad_m"], 740.0 - H, delta=0.2)
 
     def test_basekontroll_og_vurdering(self):
         time.sleep(0.6)

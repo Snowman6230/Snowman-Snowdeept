@@ -52,6 +52,12 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const dur=s=>{s=Math.round(s);if(s<60)return s+" s";if(s<3600)return Math.round(s/60)+" min";if(s<86400)return (s/3600).toFixed(1)+" t";return (s/86400).toFixed(1)+" d"};
 const tid=t=>new Date(t*1000).toLocaleString("nn-NO",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"});
 const cls=v=>v.startsWith("OK")?"v-ok":(v.startsWith("FEIL")?"v-err":"v-warn");
+// Luftlinje frå baseantenna til maskina (frå GGA-en maskina sender). Over 20 km blir RTK med éin base svakare.
+const km=m=>m<1000?Math.round(m)+" m":(m/1000).toFixed(m<10000?2:1).replace(".",",")+" km";
+const avst=c=>{if(c.avstand_m==null)return '<span class="dim">–</span>';
+  const dh=c.hogdeskilnad_m!=null?`<div class="dim">${c.hogdeskilnad_m>=0?'+':'−'}${Math.abs(Math.round(c.hogdeskilnad_m))} m høgd</div>`:'';
+  const gl=c.gga&&c.gga.age>60?`<div class="dim">posisjon ${dur(c.gga.age)} gammal</div>`:'';
+  return (c.avstand_m>20000?`<span class="pill warn">${km(c.avstand_m)}</span>`:km(c.avstand_m))+dh+gl};
 const QN={0:"ingen",1:"enkel",2:"DGPS",4:"RTK FIX",5:"RTK FLOAT",6:"estimert"};
 const OPNE={};  // opne/lukka <details> per mountpoint – overlever oppfriskinga kvart 3. s
 document.addEventListener("toggle",e=>{const k=e.target.dataset&&e.target.dataset.k; if(k) OPNE[k]=e.target.open},true);
@@ -62,7 +68,7 @@ function mountCard(m){
   const ext=m.tillegg.length?`<div class="dim" style="margin-top:6px">Tillegg: ${m.tillegg.map(s=>esc(s.namn)+(s.tilkopla?' ✓':' ✗')).join(", ")}</div>`:"";
   const types=m.types.map(t=>`<tr><td>${t.type}</td><td>${esc(t.kva)}</td><td>${t.iv?t.iv+' s':'–'}</td><td>${t.n}</td><td>${t.aktiv?'':'<span class="dim">stoppa</span>'}</td></tr>`).join("");
   const b=m.base, bc=m.basekontroll;
-  const cl=m.klientar.map(c=>`<tr><td>${esc(c.brukar||'–')}</td><td>${esc(c.ip)}</td><td>${esc(c.protokoll)}</td><td>${dur(Date.now()/1000-c.sidan)}</td><td>${Math.round(c.sendt/1024)} kB</td><td>${c.gga?QN[c.gga.kvalitet]??c.gga.kvalitet:'–'}</td></tr>`).join("");
+  const cl=m.klientar.map(c=>`<tr><td>${esc(c.brukar||'–')}</td><td>${esc(c.ip)}</td><td>${esc(c.protokoll)}</td><td>${dur(Date.now()/1000-c.sidan)}</td><td>${Math.round(c.sendt/1024)} kB</td><td>${c.gga?QN[c.gga.kvalitet]??c.gga.kvalitet:'–'}</td><td>${avst(c)}</td></tr>`).join("");
   const id="t-"+m.namn;
   return `<section class="card"><h2>${esc(m.namn)} ${m.test?'<span class="pill warn">TEST</span>':''}<span class="dim" style="font-weight:400">${esc(m.skildring)}</span></h2>
   <div class="verdict ${cls(m.vurdering)}">${esc(m.vurdering)}</div>
@@ -75,7 +81,7 @@ function mountCard(m){
   </div>
   <div class="scroll"><table style="margin-top:10px"><tr><th>Kjelde</th><th>Type</th><th>Status</th><th>Data</th></tr>${src}</table></div>${ext}
   <details data-k="${esc(id)}" ${OPNE[id]?'open':''}><summary>Meldingstypar</summary><div class="scroll"><table><tr><th>Type</th><th>Kva</th><th>Kvar</th><th>Tal</th><th></th></tr>${types}</table></div></details>
-  ${cl?`<details data-k="${esc(id)}c" ${OPNE[id+'c']?'open':''}><summary>Tilkopla maskiner (${m.klientar.length})</summary><div class="scroll"><table><tr><th>Brukar</th><th>IP</th><th>NTRIP</th><th>Tid</th><th>Sendt</th><th>GGA</th></tr>${cl}</table></div></details>`:''}
+  ${cl?`<details data-k="${esc(id)}c" ${OPNE[id+'c']?'open':''}><summary>Tilkopla maskiner (${m.klientar.length})</summary><div class="scroll"><table><tr><th>Brukar</th><th>IP</th><th>NTRIP</th><th>Tid</th><th>Sendt</th><th>GGA</th><th>Avstand til base</th></tr>${cl}</table></div></details>`:''}
   </section>`;
 }
 async function load(){

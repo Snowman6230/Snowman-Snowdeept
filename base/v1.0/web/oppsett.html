@@ -212,14 +212,14 @@ async function refresh(){try{await ({oversikt,mount,tilgang,brukarar,system})[ta
 async function oversikt(){
   const s=await (await fetch("/api/status",{headers:{"Authorization":"Bearer "+KEY}})).json();
   $("#sub").textContent=`${s.namn} · v${s.versjon}`;
-  const live={};s.mountpoints.forEach(mp=>mp.klientar.forEach(c=>{if(c.gga)live[c.brukar+"@"+c.ip]={...c.gga,mp:mp.namn,brukar:c.brukar}}));
+  const live={};s.mountpoints.forEach(mp=>mp.klientar.forEach(c=>{if(c.gga)live[c.brukar+"@"+c.ip]={...c.gga,mp:mp.namn,brukar:c.brukar,avst:c.avstand_m}}));
   const L2=Object.values(live);
-  $("#machines").innerHTML=L2.length?`<table><tr><th>Brukar</th><th>Mountpoint</th><th>GGA-kvalitet</th></tr>${L2.map(g=>`<tr><td>${esc(g.brukar)}</td><td>${esc(g.mp)}</td><td>${esc(g.kvalitet??"–")}</td></tr>`).join("")}</table>`
+  $("#machines").innerHTML=L2.length?`<table><tr><th>Brukar</th><th>Mountpoint</th><th>GGA-kvalitet</th><th>Luftlinje til base</th></tr>${L2.map(g=>`<tr><td>${esc(g.brukar)}</td><td>${esc(g.mp)}</td><td>${esc(g.kvalitet??"–")}</td><td>${g.avst==null?"–":g.avst<1000?Math.round(g.avst)+" m":(g.avst/1000).toFixed(2).replace(".",",")+" km"}</td></tr>`).join("")}</table>`
     :`<p class="dim">Ingen maskiner hentar korreksjonar akkurat no (eller dei sender ikkje posisjon).</p>`;
   if(!map&&window.L){map=L.map("map");L.tileLayer("https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png",{maxZoom:18,attribution:"© Kartverket"}).addTo(map);layer=L.layerGroup().addTo(map);map.setView([62.3,6.8],10)}
   if(!map)return; layer.clearLayers(); const pts=[];
   s.mountpoints.forEach(mp=>{if(mp.base){pts.push([mp.base.lat,mp.base.lon]);L.circleMarker([mp.base.lat,mp.base.lon],{radius:9,color:"#ff5a4f"}).bindTooltip("Base "+mp.namn).addTo(layer)}});
-  Object.values(live).forEach(g=>{pts.push([g.lat,g.lon]);L.circleMarker([g.lat,g.lon],{radius:6,color:"#27d84d"}).bindTooltip(`${g.brukar} (${g.mp})`).addTo(layer)});
+  Object.values(live).forEach(g=>{pts.push([g.lat,g.lon]);L.circleMarker([g.lat,g.lon],{radius:6,color:"#27d84d"}).bindTooltip(`${g.brukar} (${g.mp})${g.avst==null?"":" · "+(g.avst<1000?Math.round(g.avst)+" m":(g.avst/1000).toFixed(2).replace(".",",")+" km")+" frå basen"}`).addTo(layer)});
   if(pts.length&&!map._fitted){map.fitBounds(pts,{maxZoom:15,padding:[30,30]});map._fitted=true}
 }
 // ---------- mountpoints ----------
