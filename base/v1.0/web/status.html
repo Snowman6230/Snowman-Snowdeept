@@ -53,7 +53,8 @@ const dur=s=>{s=Math.round(s);if(s<60)return s+" s";if(s<3600)return Math.round(
 const tid=t=>new Date(t*1000).toLocaleString("nn-NO",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"});
 const cls=v=>v.startsWith("OK")?"v-ok":(v.startsWith("FEIL")?"v-err":"v-warn");
 const QN={0:"ingen",1:"enkel",2:"DGPS",4:"RTK FIX",5:"RTK FLOAT",6:"estimert"};
-let open={};
+const OPNE={};  // opne/lukka <details> per mountpoint – overlever oppfriskinga kvart 3. s
+document.addEventListener("toggle",e=>{const k=e.target.dataset&&e.target.dataset.k; if(k) OPNE[k]=e.target.open},true);
 function mountCard(m){
   const src=m.kjelder.map(s=>`<tr><td>${esc(s.namn)}${m.aktiv===s.namn?' <span class="pill ok">aktiv</span>':''}</td><td>${esc(s.type)}<div class="dim">${esc(s.kjelde)}</div></td>
     <td>${s.tilkopla?'<span class="pill ok">tilkopla</span>':'<span class="pill err">fråkopla</span>'}${s.feil?`<div class="dim">${esc(s.feil)}</div>`:''}</td>
@@ -68,13 +69,13 @@ function mountCard(m){
   <div class="kv">
     <div>Satellittsystem</div><div>${m.systems.join(", ")||'–'} ${m.satsTotal?`· ${m.satsTotal} satellittar`:''}</div>
     <div>Baner i straumen</div><div>${m.eph.length?m.eph.join(", "):'ingen'}</div>
-    <div>Baseposisjon</div><div>${b?`stasjon ${b.station} · ${b.lat.toFixed(6)}, ${b.lon.toFixed(6)} · h ${b.h.toFixed(2)} m`:'–'}${bc?`<div class="${bc.vurdering==='OK'?'':'dim'}">Innmålt: avvik ${bc.avvik_m<1?(bc.avvik_m*100).toFixed(1)+' cm':bc.avvik_m.toFixed(2)+' m'}</div>`:''}</div>
+    <div>Baseposisjon</div><div>${b?`stasjon ${b.station} · ${b.lat.toFixed(6)}, ${b.lon.toFixed(6)} · h ${b.h.toFixed(2)} m (ellipsoidisk)${b.H!=null?`<div>NN2000-høgd <b>${b.H.toFixed(2)} m</b> <span class="dim">(geoidehøgd N ${b.N.toFixed(2)} m, Kartverket HREF2018B)</span></div>`:''}`:'–'}${bc?`<div class="${bc.vurdering==='OK'?'':'dim'}">Innmålt: avvik ${bc.avvik_m<1?(bc.avvik_m*100).toFixed(1)+' cm':bc.avvik_m.toFixed(2)+' m'}</div>`:''}</div>
     <div>Datamengd</div><div>${m.bitrate?(m.bitrate/1000).toFixed(1)+' kbit/s':'–'}</div>
     <div>Maskiner no</div><div>${m.klientar.length}</div>
   </div>
   <div class="scroll"><table style="margin-top:10px"><tr><th>Kjelde</th><th>Type</th><th>Status</th><th>Data</th></tr>${src}</table></div>${ext}
-  <details ${open[id]?'open':''} ontoggle="open['${id}']=this.open"><summary>Meldingstypar</summary><div class="scroll"><table><tr><th>Type</th><th>Kva</th><th>Kvar</th><th>Tal</th><th></th></tr>${types}</table></div></details>
-  ${cl?`<details ${open[id+'c']?'open':''} ontoggle="open['${id}c']=this.open"><summary>Tilkopla maskiner (${m.klientar.length})</summary><div class="scroll"><table><tr><th>Brukar</th><th>IP</th><th>NTRIP</th><th>Tid</th><th>Sendt</th><th>GGA</th></tr>${cl}</table></div></details>`:''}
+  <details data-k="${esc(id)}" ${OPNE[id]?'open':''}><summary>Meldingstypar</summary><div class="scroll"><table><tr><th>Type</th><th>Kva</th><th>Kvar</th><th>Tal</th><th></th></tr>${types}</table></div></details>
+  ${cl?`<details data-k="${esc(id)}c" ${OPNE[id+'c']?'open':''}><summary>Tilkopla maskiner (${m.klientar.length})</summary><div class="scroll"><table><tr><th>Brukar</th><th>IP</th><th>NTRIP</th><th>Tid</th><th>Sendt</th><th>GGA</th></tr>${cl}</table></div></details>`:''}
   </section>`;
 }
 async function load(){

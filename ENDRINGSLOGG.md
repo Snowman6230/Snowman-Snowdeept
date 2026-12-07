@@ -7,6 +7,23 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ---
 
+## 2026-12-07
+
+### SNOWMAN Base v1.5.2: NN2000-høgd for basen, og panela på statussida held seg opne
+
+- **Nytt:** Statussida viser no NN2000-høgda til baseposisjonen (H = ellipsoidisk h − geoidehøgd N) under
+  den ellipsoidiske høgda, med N i parentes. Kvifor: eigaren såg berre ellipsoidisk høgd og ville sjå
+  geoidehøgda òg. Dette er vising av basedata, innanfor avgjerda «berre satellittar og NTRIP».
+- **Nytt:** `base/v1.0/geoide.py` og `geoide/href2018b.bin` (Kartverket HREF2018B, CC BY 4.0, same rutenett
+  som `pc/v1.6/geoide`, lagra som millimeter og zlib-pakka, 200 kB). Kvifor: Base skal ikkje trenge
+  numpy/tifffile/imagecodecs på Pi-en – fila blir lesen med standardbiblioteket. Avvik mot GeoTIFF-lesinga i
+  Snowdeep < 0,01 mm.
+- **Retta:** «Meldingstypar» og «Tilkopla maskiner» lukka seg att ved kvar oppfrisking (kvart 3. sekund).
+  Årsak: variabelen heitte `open`, og i `ontoggle="open[…]"` peika han på `open`-eigenskapen til sjølve
+  `<details>`, så tilstanden vart aldri lagra. No lagrar ein felles toggle-lyttar tilstanden i `OPNE`.
+- Test: `TestGeoide` i `base/v1.0/test/test_base.py`; statussida testa i Chrome (panela opne gjennom fleire
+  oppfriskingar, lukking blir hugsa).
+
 ## 2026-12-05
 
 ### Greina `stabil` flytt til v1.6.212 – eigaren sa ja (Profil-knappen bort, tydeleg STOR, profilane i Meir)

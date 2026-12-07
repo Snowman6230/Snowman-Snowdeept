@@ -7,6 +7,8 @@ også kan liggje tekst eller u-blox-data), og sender berre desse vidare til mask
 import math
 import time
 
+import geoide
+
 CRC24Q_POLY = 0x1864CFB
 
 
@@ -277,6 +279,9 @@ class Stats:
             b = self.base
             r["base"] = {"station": b["station"], "lat": round(b["lat"], 8), "lon": round(b["lon"], 8),
                          "h": round(b["h"], 3), "hgt": b["hgt"], "age": round(now - b["t"], 1)}
+            gn = geoide.n(b["lat"], b["lon"])
+            if gn is not None:  # NN2000 = ellipsoidisk − N (Kartverket HREF2018B)
+                r["base"].update({"N": round(gn, 3), "H": round(b["h"] - gn, 3)})
         return r
 
     def bitrate(self, now=None):

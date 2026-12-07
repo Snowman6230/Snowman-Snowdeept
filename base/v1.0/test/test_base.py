@@ -142,6 +142,24 @@ class TestRtcm(unittest.TestCase):
         self.assertFalse(r["msm3"])
 
 
+class TestGeoide(unittest.TestCase):
+    """NN2000-høgd for baseposisjonen (v1.5.2): geoide.py les href2018b.bin utan ekstra pakkar."""
+
+    def test_fjellsaetra_og_utanfor(self):
+        import geoide
+        n = geoide.n(62.3712, 6.6801)
+        self.assertIsNotNone(n)
+        self.assertAlmostEqual(n, 44.96, delta=0.05)   # same som pc/v1.6 terrain.GEOID (GeoTIFF-fila)
+        self.assertIsNone(geoide.n(40.0, 6.0))           # utanfor Noreg
+
+    def test_status_har_nn2000(self):
+        import geoide
+        a = rtcm.Stats()
+        a.base = {"station": 1, "x": 0, "y": 0, "z": 0, "lat": 62.3712, "lon": 6.6801, "h": 1023.456, "hgt": 0, "t": time.time()}
+        b = a.summary()["base"]
+        self.assertAlmostEqual(b["H"], 1023.456 - geoide.n(62.3712, 6.6801), places=2)
+
+
 class TestKompatibilitet(BaseCase):
     """Base mot NTRIP-klienten i SNOWMAN Snowdeep (pc/v1.6)."""
 
