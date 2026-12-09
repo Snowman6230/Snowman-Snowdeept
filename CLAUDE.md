@@ -2,6 +2,11 @@
 
 - Skriv på nynorsk – i grensesnitt, kommentarar, commit-meldingar og dokumentasjon.
 - **Oppdater ENDRINGSLOGG.md ved kvar endring** (nyaste øvst, med dato, kva og kvifor). Ta med avgjerder.
+- **Brukarmanualane (2026-12-09):** ved kvar endring i SNOWMAN Snowdeep, Base, Office eller i UPrecise-innstillingane
+  skal manualen oppdaterast (`docs/brukarmanual/*.md`, bilete med `verktoy/manual-bilete.py`, Word med
+  `verktoy/lag-manualar.py`) og lastast opp til Google Disk › «Snowman komplett pakke» i rett mappe (BASE, OFFICE,
+  SNOWDEEP, GPS-kort innstillingar). Sjå `docs/brukarmanual/LES-MEG.md`. Same mappe har installasjonspakkane (zip) –
+  legg inn ny zip når ein versjon blir flytt til `stabil`.
 - Gjeldande PC-versjon: `pc/v1.6/`. Ny versjon = ny mappe (`pc/v1.7/`), eldre versjonar blir ikkje endra.
 - Behald førargrensesnittet frå Driver v24. Ikkje lag nytt grensesnitt utan at eigaren ber om det.
 - Simulert snødjupne skal aldri sjå ut som ekte måling. Demo skal vere tydeleg merka.

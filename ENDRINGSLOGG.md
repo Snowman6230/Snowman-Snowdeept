@@ -9,6 +9,17 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-09
 
+### Brukarmanualar for alle tre programma og GPS-korta – på Google Disk
+- **Nytt:** `docs/brukarmanual/` – SNOWMAN Snowdeep, SNOWMAN Base, SNOWMAN Office og GPS-kort (UM981/UM980 i UPrecise),
+  med skjermbilete (simulert mottakar, merka TEST) og forklarande diagram. `verktoy/manual-bilete.py` tek bileta på nytt,
+  `verktoy/lag-manualar.py` lagar Word-filene (pandoc, stil i `referanse.docx`).
+- **Nytt:** Google Disk › «Snowman komplett pakke» med mappene BASE, OFFICE, SNOWDEEP og GPS-kort innstillingar:
+  installasjonspakkane (zip frå `stabil`, v1.6.213 / Base 1.5.3 / Office 1.5.3) og manualane som Google-dokument.
+- **Avgjerd (eigaren):** manualane skal oppdaterast ved kvar endring i Base, Office, Snowdeep og i UPrecise-innstillingane.
+  Lagt inn i CLAUDE.md. Kvifor: pakka skal vere komplett for installasjon seinare.
+- Merknad: teksten under Innst. › System › Skjermbilete seier framleis «fem store knappar (Profil, …)» – sidan v1.6.212
+  er det fire. Blir retta i neste versjon av Snowdeep.
+
 ### Greina `stabil` flytt til v1.6.213 – eigaren sa ja (svart kart med nord låst, før testen fredag)
 
 ### SNOWMAN Snowdeep v1.6.213 – kartet blir ikkje lenger svart med nord låst (ny vising)

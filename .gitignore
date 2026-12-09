@@ -19,3 +19,4 @@ pc/v1.6/test/rtk/*.ubx
 
 # Nedlastingar laga av verktoy/lag-pakkar.py
 dist/
+dist-manualar/
