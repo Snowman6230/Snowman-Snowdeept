@@ -4070,7 +4070,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.212";
+      const APP_VERSION = "1.6.213";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -6125,7 +6125,8 @@
       function mapInset(ins) {
         let m = $("map");
         m.style.inset = ins; // set alle fire kantane (også høgre) – klassisk vising
-        if (ins && document.body.classList.contains("nyvising")) m.style.right = "calc(" + ins + " + var(--nyPanelW))";
+        // v1.6.213: «0» må ha eining i calc() – «calc(0 + …)» er ugyldig og gav kartet breidda 0 (svart kart med nord låst)
+        if (ins && document.body.classList.contains("nyvising")) m.style.right = "calc(" + (ins === "0" ? "0px" : ins) + " + var(--nyPanelW))";
       }
       function applyView() {
         let mode = viewMode();

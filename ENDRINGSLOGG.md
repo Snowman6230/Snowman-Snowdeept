@@ -7,6 +7,16 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ---
 
+## 2026-12-09
+
+### SNOWMAN Snowdeep v1.6.213 – kartet blir ikkje lenger svart med nord låst (ny vising)
+- **Bakgrunn (eigaren, ny maskin-PC):** «Når eg trykker på "Roterer" så blir kartet svart i modus "Låst".»
+- **Årsak (feil frå v1.6.200):** med nord låst fekk kartet høgrekanten `calc(0 + var(--nyPanelW))`. «0» utan eining
+  er ugyldig i `calc()` med lengder, så kartet fekk breidda 0 og vart svart. Testen i v1.6.200 målte midten av kartet,
+  ikkje breidda, og fanga det ikkje.
+- **Retta:** `0px` i staden for `0`. Målt: kartet 980 px breitt (før 0), maskina midt på kartet i alle visingar.
+  Klassisk vising var ikkje råka. Alle 17 testane OK.
+
 ## 2026-12-07
 
 ### SNOWMAN Base v1.5.3: luftlinje frå basen til kvar tilkopla maskin
