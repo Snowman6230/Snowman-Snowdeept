@@ -9,6 +9,8 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-09
 
+### Greina `stabil` flytt til v1.6.213 – eigaren sa ja (svart kart med nord låst, før testen fredag)
+
 ### SNOWMAN Snowdeep v1.6.213 – kartet blir ikkje lenger svart med nord låst (ny vising)
 - **Bakgrunn (eigaren, ny maskin-PC):** «Når eg trykker på "Roterer" så blir kartet svart i modus "Låst".»
 - **Årsak (feil frå v1.6.200):** med nord låst fekk kartet høgrekanten `calc(0 + var(--nyPanelW))`. «0» utan eining
