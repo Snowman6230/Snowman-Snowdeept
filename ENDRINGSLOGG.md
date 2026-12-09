@@ -7,6 +7,29 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ---
 
+## 2026-12-10
+
+### Nytt: SNOWMAN Base – GEO-kalibrering 1.0.0 (innmåling av baseantenna)
+- **Bakgrunn (eigaren):** «Legg også til programmet vi laga for å kalibrere BASE for å sette posisjonen til BASE.»
+  Det fanst ikkje noko program: innmålinga 29.11 vart rekna for hand i chatten med RTKLIB (convbin + rnx2rtkp). Eigaren
+  sa ja til å lage eit program, så han kan gjere innmålinga sjølv (t.d. når basen blir flytt).
+- **Nytt:** `geokalibrering/v1.0/` – lokal nettside på http://127.0.0.1:8785 (`START-GEO-KALIBRERING.bat`) og
+  kommandolinje (`geo_kalibrering.py rekn <zip>`). Les rådata-ZIP-en frå Base (System › Rådata), gjer kjeldene om til
+  RINEX (RTKLIB convrnx), reknar statisk baseline mot referansen (postpos: L1+L2, GPS, 15°, fix-and-hold, same som
+  29.11), og gir koordinaten (ARP, ellipsoidisk), NN2000 (HREF2018B), UTM 32, UM980-kommandoane og verdiane til
+  «Innmålt basepunkt» i Base, med rapport.
+- **Kontrollar:** FIX ≥ 95 %, nok timar for baselinja (2/3/4 t), kvar time rekna for seg (≤ 1,5 cm plan / 3 cm høgd),
+  GPS + GLONASS mot berre GPS (≤ 1 / 2 cm). Vurdering GODKJEND / BRUK MED VARSEMD / IKKJE BRUK.
+- **Avgjerd:** eige verktøy, ikkje ein del av Base – Base skal berre gjere satellittar og NTRIP (2026-11-22).
+  Programmet les berre filer og sender aldri noko til mottakar eller Base.
+- **Avgjerd:** motoren er RTKLIB-EX via pyrtklib5 (MIT, installert med pip første gong) – same RTKLIB-variant som
+  rnx2rtkp-utrekninga 29.11. Snowdeep brukar framleis pyrtklib (2.4.3); dei to påverkar ikkje kvarandre.
+- **Testar:** 8 testar. RTKLIB sine testdata (0759 mot 3040, 3,3 km) koda som RTCM 3 slik Base lagrar dei, gir same
+  koordinat som rnx2rtkp på dei originale RINEX-filene (under 3 mm). Nettsida testa i Chrome, og den ferdige pakka i
+  eit reint Python-miljø. Ikkje prøvd på dataa frå 29.11 enno (ZIP-fila manglar her) – skal gjerast.
+- **Nytt:** `SNOWMAN-Base-GEO.zip` i `verktoy/lag-pakkar.py` og på utgivinga «siste»; Google Disk › BASE ›
+  «GEO kalibrering av BASE». Brukarmanualen for Base har nytt kap. 6.
+
 ## 2026-12-09
 
 ### Brukarmanualar for alle tre programma og GPS-korta – på Google Disk

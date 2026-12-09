@@ -1,6 +1,6 @@
 ![](bilete/cover_base.png){width=100%}
 
-**Gjeld:** SNOWMAN Base 1.5.3 (mappa `v1.0`) · **Oppdatert:** 09.12.2026 · **Utgjevar:** Alpindata
+**Gjeld:** SNOWMAN Base 1.5.3 (mappa `v1.0`) og GEO-kalibrering 1.0.0 · **Oppdatert:** 10.12.2026 · **Utgjevar:** Alpindata
 
 Manualen blir oppdatert kvar gong SNOWMAN Base blir endra. Bileta er tekne med ein simulert basemottakar.
 
@@ -155,7 +155,70 @@ visse mountpoints. Nytt passord gjeld med éin gong.
 
 ![System](bilete/ba08_system.jpg){width=100%}
 
-# 6 Gløymt passord og kommandoar
+# 6 GEO-kalibrering – innmåling av baseantenna
+
+RTK måler alt relativt til basen. Står basekoordinaten 1 m feil, blir alle snødjupnene feil med like mykje.
+Sjølvinnmålinga i UM980 (`MODE BASE … TIME 600`) gir berre 1–2 m. **SNOWMAN Base – GEO-kalibrering** finn
+posisjonen til antenna på om lag 1 cm, med same metode som innmålinga 29.11.2026: ein statisk baseline mot ein kjend
+base (TH eller CPOS), rekna med RTKLIB.
+
+Verktøyet ligg i mappa **BASE › GEO kalibrering av BASE** på Google Disk (`SNOWMAN-Base-GEO.zip`) og køyrer på ein
+Windows-PC. Det les berre filer og sender ingenting til mottakaren eller til Base.
+
+**1. Logg rådata frå begge basane samtidig**
+
+- Oppsettsida › Mountpoints › Endre: legg til referansen (relé frå TH eller CPOS) **som kjelde 2**, etter eigen
+  mottakar. Eigen base står framleis øvst og er i bruk.
+- La begge sende samtidig: minst **2 timar** under 5 km til referansen, **3 timar** opp til 15 km, **4 timar** over det.
+  Antenna må stå heilt i ro med fri sikt.
+
+**2. Last ned rådata-ZIP**
+
+Oppsettsida › **System** › **Rådata**: vel mountpointet, tidsrommet og **begge kjeldene**, og trykk **Last ned ZIP**.
+
+**3. Rekn ut**
+
+1. Pakk ut `SNOWMAN-Base-GEO.zip` utanfor OneDrive, t.d. til `C:\SNOWMAN-Base-GEO`.
+2. Dobbeltklikk `v1.0\START-GEO-KALIBRERING.bat`. Første gong blir RTKLIB installert (krev nett).
+3. Sida opnar seg i nettlesaren. Dra ZIP-fila inn. Programmet føreslår sjølv kva som er eigen base og kva som er
+   referanse. Koordinaten til referansen blir henta frå straumen hans (1005/1006).
+4. Trykk **Rekn ut posisjonen**.
+
+![Vel kjeldene (bileta er tekne med testdata)](bilete/geo02_kjelder.jpg){width=90%}
+
+**4. Les vurderinga**
+
+| Vurdering | Tyding |
+|---|---|
+| **GODKJEND** | Alle kontrollane er innanfor grensene. Legg inn koordinaten. |
+| **BRUK MED VARSEMD** | Minst éin kontroll er utanfor grensa, t.d. for lite data. Logg lenger og rekn på nytt. |
+| **IKKJE BRUK** | For lite FIX. Sjekk antenna, sikta og at begge kjeldene sender MSM4. |
+
+| Kontroll | Grense |
+|---|---|
+| FIX-del | minst 95 % av epokane |
+| Lengd på data | 2 / 3 / 4 timar etter avstanden til referansen |
+| Kvar time rekna for seg | største avvik 1,5 cm i plan og 3 cm i høgd |
+| GPS + GLONASS mot berre GPS | same punkt innanfor 1 cm i plan og 2 cm i høgd |
+
+![Resultat med kontrollar, koordinat og kommandoar (testdata – derfor berre 1 time og «varsemd»)](bilete/geo03_resultat.jpg){width=90%}
+
+**5. Legg inn koordinaten**
+
+1. **UM980:** flytt USB-kabelen frå Pi-en til PC-en (Base byter til reserven så lenge). Opne UPrecise og skriv dei tre
+   kommandoane frå resultatet, éin om gongen, og vent på OK:
+   `CONFIG UNDULATION 0.0`, `MODE BASE <ID> <breidd> <lengd> <høgd>`, `SAVECONFIG`. Set kabelen tilbake i Pi-en.
+2. **SNOWMAN Base:** Mountpoints › Endre › **Innmålt basepunkt**: breidd, lengd og ellipsoidisk høgd frå resultatet.
+   Base åtvarar då om basen sender ein posisjon meir enn 5 cm frå dette.
+3. Sjekk statussida: baseposisjonen skal vere den nye, og NN2000-høgda skal stemme med rapporten.
+4. Ta bort referansen som kjelde 2 om han ikkje skal vere reserve.
+
+Rapporten (`rapport.html`) og alle filene blir lagra i mappa `resultat` ved sida av programmet. Ta vare på han.
+
+**Viktig:** koordinaten blir i same referanse som referansebasen, og han gjeld berre der antenna står. Blir antenna
+flytt, må ho målast inn på nytt.
+
+# 7 Gløymt passord og kommandoar
 
 På maskina Base køyrer på (fungerer også medan Base køyrer):
 
@@ -166,14 +229,14 @@ På maskina Base køyrer på (fungerer også medan Base køyrer):
 | `START-SNOWMAN-BASE.bat brukar legg-til NAMN --rolle ntrip` | `snowman-base brukar legg-til NAMN --rolle ntrip` |
 | `START-SNOWMAN-BASE.bat oppdater` | `snowman-base oppdater` |
 
-# 7 Tryggleik og drift
+# 8 Tryggleik og drift
 
 - Opne berre port **2101** mot internett, aldri 8780.
 - Etter 10 feil passord frå same IP-adresse blir adressa sperra i 10 minutt.
 - Ta kopi av mappa `data/` (innstillingar og brukarar). Rådataloggen kan utelatast.
 - SNOWMAN Office kan vise statusen frå Base (berre lesing): skriv adressa til statussida under Office › System.
 
-# 8 Feilsøking
+# 9 Feilsøking
 
 | Det står | Gjer dette |
 |---|---|

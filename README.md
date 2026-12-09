@@ -10,6 +10,7 @@ SNOWMAN består av tre program. Last ned det som passar der du skal installere:
 |---|---|---|
 | **Tråkkemaskina** (PC/nettbrett i førarhuset) | **SNOWMAN Snowdeep** – kart, RTK og snødjupne for føraren | [SNOWMAN-Snowdeep.zip](https://github.com/Snowman6230/snowman-snowdeept/releases/download/siste/SNOWMAN-Snowdeep.zip) |
 | **Raspberry Pi ved antenna** | **SNOWMAN Base** – eigen RTK-base og NTRIP-caster. Berre korreksjonane til maskinene | [SNOWMAN-Base.zip](https://github.com/Snowman6230/snowman-snowdeept/releases/download/siste/SNOWMAN-Base.zip) |
+| **PC (ved innmåling av basen)** | **SNOWMAN Base – GEO-kalibrering** – reknar den nøyaktige posisjonen til baseantenna frå rådata i Base (statisk baseline mot TH/CPOS) | [SNOWMAN-Base-GEO.zip](https://github.com/Snowman6230/snowman-snowdeept/releases/download/siste/SNOWMAN-Base-GEO.zip) |
 | **Kontor-PC på anlegget** (Windows) | **SNOWMAN Office** – same kart, 3D og terreng som i maskinene (Office-modus), anleggspakke med terreng, trasear, hindringar og kontrollpunkt ut til maskinene, maskinene i sanntid, forslag frå førarane, forbetringar og AI | [SNOWMAN-Office.zip](https://github.com/Snowman6230/snowman-snowdeept/releases/download/siste/SNOWMAN-Office.zip) |
 
 Pakk ut zip-fila og følg `LES-MEG-WINDOWS.txt` (snødjupne) eller `LES-MEG.txt` (Base og Office). Kvart program
@@ -34,6 +35,7 @@ Utviklarar: heile repoet (Code › Download ZIP eller `git clone`) inneheld alle
 | `pc/SNOWMAN.bat`, `pc/INSTALLER-WINDOWS.bat` | Windows: meny og installasjon – sjå `pc/LES-MEG-WINDOWS.txt` |
 | **`base/v1.0/`** | **SNOWMAN Base – RTK-base og NTRIP-caster (Raspberry Pi ved antenna). Sjå `base/v1.0/LES-MEG.md`.** |
 | **`kontor/v1.0/`** | **SNOWMAN Office – kontorsida og anleggsserveren (Windows-PC på anlegget). Sjå `kontor/v1.0/LES-MEG.md`.** |
+| **`geokalibrering/v1.0/`** | **SNOWMAN Base – GEO-kalibrering: innmåling av baseantenna (PC). Sjå `geokalibrering/v1.0/LES-MEG.md`.** |
 | `ntrip-service/v1.1/` | SNOWMAN NTRIP Service v1.1 – Python-bru mellom COM/Leica og CPOS |
 | `verktoy/lag-pakkar.py`, `.github/workflows/pakkar.yml` | Lagar dei tre nedlastingane (snødjupne, Base og Office) |
 | `worker.js` | Cloudflare Worker – terrengproxy mot Kartverket (eldre test) |

@@ -25,6 +25,12 @@
   (`/api/kontor…`, `/api/v1/…`), innstillingsnøklane (`kontor_*`) eller `--kontor` – oppdateringa og maskinene er avhengige
   av dei. «kontoret» og «snødjupne» som vanlege ord er framleis nynorsk. `TENESTE-SNOWMAN-KONTOR.bat` skal ikkje endrast
   (oppgåva i Windows peikar på ho, og ho køyrer medan oppdateringa skriv filer).
+- **GEO-kalibrering (2026-12-10):** `geokalibrering/v1.0/` – eige verktøy (PC, port 8785) som reknar innmålinga av
+  baseantenna frå rådata-ZIP-en i Base (statisk baseline mot TH/CPOS, RTKLIB via pyrtklib5). Ligg utanfor Base fordi
+  Base berre skal gjere satellittar og NTRIP. Les berre filer – sender aldri noko til mottakar eller Base. Eiga zip
+  `SNOWMAN-Base-GEO.zip`, Google Disk › BASE › «GEO kalibrering av BASE». Test:
+  `cd geokalibrering/v1.0 && python -m unittest discover -s test`. Endrar du rådata-ZIP-formatet i Base
+  (`radatazip.py`), må GEO-kalibreringa testast på nytt.
 - SNOWMAN Office: `kontor/v1.0/` (eiga versjonsmappe, same reglar). Kontorsida, anleggspakke, forslag, maskinoversikt,
   deling og AI. Køyrer på ein Windows-PC på anlegget (port 8790, berre lokalt nett; port 8791 berre maskin-API for
   sanntid ute). Kart og anlegg er SNOWMAN Snowdeep i Office-modus (`snowman_pc.py --kontor`, port 8770 – 8765 og 8766 (HUD) er Snowdeep), starta av

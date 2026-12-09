@@ -5,13 +5,14 @@ Fire brukarmanualar med bilete, éin per mappe i **Google Disk › Snowman kompl
 | Kjelde | Google-dokument | Mappe på Google Disk | Gjeld |
 |---|---|---|---|
 | `SNOWDEEP.md` | SNOWMAN Snowdeep – brukarmanual | SNOWDEEP | `pc/` |
-| `BASE.md` | SNOWMAN Base – brukarmanual | BASE | `base/` |
+| `BASE.md` | SNOWMAN Base – brukarmanual (kap. 6: GEO-kalibrering) | BASE | `base/` og `geokalibrering/` |
 | `OFFICE.md` | SNOWMAN Office – brukarmanual | OFFICE | `kontor/` (og kartet i Office-modus frå `pc/`) |
 | `GPS-KORT.md` | GPS-kort UM981 og UM980 – brukarmanual | GPS-kort innstillingar | kommandoane i UPrecise |
 
 Mappe-ID-ar på Google Disk (ikkje hemmelege): Snowman komplett pakke `1H-HP-DfKN17cXyBf586Xo9Q0ctkGI860`,
 BASE `1Xz58AJGDD4iex2dcvMCrNMAGMuO75XBJ`, OFFICE `1bcXcn1s1ceVVGzXx2o7sFlm_-yMWPta9`,
-SNOWDEEP `1jpIyq5pVVq3pyyqnR239wfqi4YemD4MH`, GPS-kort innstillingar `1rqF0yBRtfuM8Nx3c12JXe3xQTV0raRiO`.
+SNOWDEEP `1jpIyq5pVVq3pyyqnR239wfqi4YemD4MH`, GPS-kort innstillingar `1rqF0yBRtfuM8Nx3c12JXe3xQTV0raRiO`,
+BASE › GEO kalibrering av BASE `1eaKMJMUGRgrcC6LPBvW0aWsY_EhLIJ9B` (`SNOWMAN-Base-GEO.zip`).
 
 ## Regel (eigaren 09.12.2026)
 

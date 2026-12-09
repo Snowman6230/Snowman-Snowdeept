@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="nn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SNOWMAN Base – GEO-kalibrering</title>
+<!-- SNOWMAN by Alpindata – Copyright © 2026 Hans Petter Brunstad Sørensen (Alpindata). Alle rettar reserverte. -->
+<style>
+  :root { --bg:#02141d; --panel:#0b2433; --line:#1e3a4f; --txt:#e6f0f7; --dim:#8fa9bd; --blue:#1e6fe0;
+          --green:#16a34a; --amber:#d97706; --red:#dc2626; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font-family:"Segoe UI", Inter, Arial, sans-serif; }
+  header { display:flex; align-items:center; gap:18px; padding:12px 24px; border-bottom:1px solid var(--line); }
+  .brand { display:flex; flex-direction:column; align-items:center; line-height:1; }
+  .brand h1 { margin:0; font-size:26px; font-weight:800; letter-spacing:1px; }
+  .brand small { color:#7dd3fc; font-size:12px; margin-top:3px; }
+  header .tit { color:var(--dim); font-size:14px; }
+  main { max-width:980px; margin:0 auto; padding:20px 24px 60px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-bottom:16px; }
+  h2 { margin:0 0 10px; font-size:18px; } h2 b { color:#7dd3fc; margin-right:8px; }
+  p { color:var(--dim); margin:6px 0; line-height:1.45; }
+  .drop { border:2px dashed var(--line); border-radius:12px; padding:28px; text-align:center; cursor:pointer; }
+  .drop.over { border-color:var(--blue); background:#0e2e44; }
+  button { background:var(--blue); color:#fff; border:0; border-radius:8px; padding:12px 18px; font-size:15px;
+           font-weight:600; cursor:pointer; } button:disabled { opacity:.45; cursor:default; }
+  button.lys { background:#1a3a52; }
+  table { width:100%; border-collapse:collapse; font-size:14px; } th, td { text-align:left; padding:7px 8px;
+          border-bottom:1px solid var(--line); vertical-align:top; } th { color:var(--dim); font-weight:600; }
+  select, input { background:#06202d; color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:8px;
+          font-size:14px; } input { width:150px; }
+  .rad { display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+  .rad label { color:var(--dim); font-size:13px; display:flex; flex-direction:column; gap:4px; }
+  .bar { height:12px; background:#06202d; border-radius:6px; overflow:hidden; margin:10px 0; }
+  .bar i { display:block; height:100%; background:var(--blue); width:0; transition:width .4s; }
+  .verdikt { padding:14px 16px; border-radius:10px; font-weight:700; font-size:17px; margin-bottom:14px; }
+  .ok { background:var(--green); } .atvaring { background:var(--amber); } .feil { background:var(--red); }
+  .koord { font-family:Consolas, monospace; font-size:20px; line-height:1.6; }
+  .koord span { color:var(--dim); font-size:14px; display:inline-block; width:150px; font-family:inherit; }
+  pre { background:#06202d; border:1px solid var(--line); border-radius:8px; padding:12px; font-size:15px; margin:6px 0; }
+  ul.pk { list-style:none; padding:0; margin:0; } ul.pk li { padding:5px 0; }
+  ul.pk li::before { content:"✓ "; color:var(--green); font-weight:700; }
+  ul.pk li.n-atvaring::before { content:"! "; color:var(--amber); } ul.pk li.n-feil::before { content:"✗ "; color:var(--red); }
+  .skjult { display:none; } .feilmld { color:#fca5a5; font-weight:600; }
+  a { color:#7dd3fc; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand" title="SNOWMAN by Alpindata">
+    <svg viewBox="0 0 120 30" width="96" height="24" aria-hidden="true"><path d="M14 30 L46 2 L66 20 L74 13 L104 30 Z" fill="#ffffff"/><path d="M33 14 L39 17 L46 11 L52 17 L57 14 M68 18 L74 16 L80 19" fill="none" stroke="#02141d" stroke-width="2.2" stroke-linejoin="round"/></svg>
+    <h1>SNOWMAN</h1><small>by Alpindata · Base</small>
+  </div>
+  <div class="tit">GEO-kalibrering – nøyaktig posisjon for baseantenna <span id="ver"></span></div>
+</header>
+<main>
+  <section>
+    <h2><b>1</b>Rådata frå SNOWMAN Base</h2>
+    <p>La eigen base og referansen (t.d. TH eller CPOS) sende samtidig i minst 2–3 timar (3–4 timar over 5 km).
+       Last ned i SNOWMAN Base: oppsettsida › <b>System</b> › <b>Rådata</b> › vel mountpoint, tidsrom og <b>begge
+       kjeldene</b> › <b>Last ned ZIP</b>.</p>
+    <div class="drop" id="drop">Dra ZIP-fila hit, eller <u>trykk for å velje fil</u><input type="file" id="fil" accept=".zip" class="skjult"></div>
+    <div class="bar skjult" id="opbar"><i></i></div>
+    <p id="opmld"></p>
+  </section>
+
+  <section id="s2" class="skjult">
+    <h2><b>2</b>Vel kjeldene</h2>
+    <table><thead><tr><th>Kjelde</th><th>Type</th><th>Timar</th><th>Baseposisjon i straumen</th></tr></thead>
+      <tbody id="kj"></tbody></table>
+    <div class="rad">
+      <label>Eigen base (skal målast inn)<select id="eigen"></select></label>
+      <label>Referanse (kjend base)<select id="ref"></select></label>
+    </div>
+    <p><label><input type="checkbox" id="hand" style="width:auto"> Skriv inn koordinaten til referansebasen sjølv</label>
+       – berre når han ikkje sender rett posisjon (1005/1006). Vanlegvis skal dette stå av.</p>
+    <div class="rad skjult" id="handrad">
+      <label>Breidd (EUREF89)<input id="rlat" placeholder="62.399828"></label>
+      <label>Lengd<input id="rlon" placeholder="6.593232"></label>
+      <label>Ellipsoidisk høgd (m)<input id="rh" placeholder="83.0"></label>
+    </div>
+    <button id="rekn">Rekn ut posisjonen</button>
+    <div class="bar skjult" id="rbar"><i></i></div>
+    <p id="rmld"></p>
+  </section>
+
+  <section id="s3" class="skjult">
+    <h2><b>3</b>Resultat</h2>
+    <div class="verdikt" id="verdikt"></div>
+    <ul class="pk" id="pk"></ul>
+    <h3>Koordinat for baseantenna (ARP)</h3>
+    <div class="koord" id="koord"></div>
+    <h3>Kommandoar til UM980 i UPrecise <button class="lys" id="kopier" style="padding:6px 10px;font-size:13px">Kopier</button></h3>
+    <p>Flytt USB-kabelen til UM980 frå Pi-en til PC-en (Base byter til reserven så lenge), opne UPrecise og skriv éin
+       linje om gongen. Vent på <i>response: OK</i> før neste. Set så kabelen tilbake i Pi-en.</p>
+    <pre id="kmd"></pre>
+    <h3>SNOWMAN Base › Mountpoints › Endre › Innmålt basepunkt</h3>
+    <pre id="innm"></pre>
+    <h3>Kontroll time for time</h3>
+    <table><thead><tr><th>Time (UTC)</th><th>FIX</th><th>Nord</th><th>Aust</th><th>Høgd</th></tr></thead>
+      <tbody id="timar"></tbody></table>
+    <p id="sjolv"></p>
+    <p>Full rapport: <a id="rapport" target="_blank">rapport.html</a> – lagra i mappa <code id="mappe"></code>.</p>
+    <p>Koordinaten gjeld berre der antenna står no, i same referanse som referansebasen. Blir antenna flytt, må ho
+       målast inn på nytt.</p>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let JOB = null, POLL = null;
+const f9 = (x) => Number(x).toFixed(9), f3 = (x) => Number(x).toFixed(3);
+const cm = (x) => (x == null ? "–" : (x * 100 >= 0 ? "+" : "") + (x * 100).toFixed(1) + " cm");
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const tid = (s) => new Date(s * 1000).toISOString().slice(0, 16).replace("T", " ");
+
+fetch("/api/info").then((r) => r.json()).then((d) => ($("ver").textContent = "· " + d.versjon)).catch(() => {});
+
+const drop = $("drop");
+drop.onclick = () => $("fil").click();
+$("fil").onchange = (e) => e.target.files[0] && lastOpp(e.target.files[0]);
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); e.dataTransfer.files[0] && lastOpp(e.dataTransfer.files[0]); };
+
+function lastOpp(fil) {
+  $("s2").classList.add("skjult"); $("s3").classList.add("skjult");
+  $("opmld").textContent = "Lastar opp " + fil.name + " …"; $("opmld").className = "";
+  $("opbar").classList.remove("skjult");
+  const x = new XMLHttpRequest();
+  x.open("POST", "/api/last-opp");
+  x.upload.onprogress = (e) => e.lengthComputable && ($("opbar").firstElementChild.style.width = (100 * e.loaded / e.total) + "%");
+  x.onload = () => {
+    let d = {}; try { d = JSON.parse(x.responseText); } catch (_) {}
+    if (x.status !== 200) { $("opmld").textContent = d.feil || "Feil ved opplasting"; $("opmld").className = "feilmld"; return; }
+    JOB = d.id; visKjelder(d, fil.name);
+  };
+  x.onerror = () => { $("opmld").textContent = "Fekk ikkje kontakt med programmet."; $("opmld").className = "feilmld"; };
+  x.send(fil);
+}
+
+function visKjelder(d, namn) {
+  $("opmld").textContent = `${namn}: mountpoint ${d.info.mountpoint || "?"}, ${d.kjelder.length} kjelder.`;
+  $("kj").innerHTML = d.kjelder.map((k) => {
+    const b = k.base, pos = b && b.lat != null ? `stasjon ${esc(b.station)} · ${Number(b.lat).toFixed(6)}, ${Number(b.lon).toFixed(6)}, h ${Number(b.h).toFixed(2)} m` : "–";
+    return `<tr><td><b>${esc(k.namn)}</b></td><td>${esc(k.type || "?")}</td><td>${k.timar} (${tid(k.fra)} – ${tid(k.til)})</td><td>${pos}</td></tr>`;
+  }).join("");
+  const opt = d.kjelder.map((k) => `<option>${esc(k.namn)}</option>`).join("");
+  $("eigen").innerHTML = opt; $("ref").innerHTML = opt;
+  if (d.forslag.eigen) $("eigen").value = d.forslag.eigen;
+  if (d.forslag.ref) $("ref").value = d.forslag.ref;
+  $("s2").classList.remove("skjult");
+  if (d.kjelder.length < 2) { $("rmld").textContent = "ZIP-fila må ha rådata frå to kjelder samtidig. Kryss av for begge i Base."; $("rmld").className = "feilmld"; $("rekn").disabled = true; }
+  else { $("rmld").textContent = ""; $("rekn").disabled = false; }
+}
+
+$("hand").onchange = () => $("handrad").classList.toggle("skjult", !$("hand").checked);
+
+$("rekn").onclick = async () => {
+  if ($("eigen").value === $("ref").value) { $("rmld").textContent = "Vel to ulike kjelder."; $("rmld").className = "feilmld"; return; }
+  const body = { id: JOB, eigen: $("eigen").value, ref: $("ref").value };
+  if ($("hand").checked) body.refpos = [$("rlat").value, $("rlon").value, $("rh").value];
+  $("rekn").disabled = true; $("s3").classList.add("skjult"); $("rbar").classList.remove("skjult"); $("rmld").className = "";
+  const r = await fetch("/api/rekn", { method: "POST", body: JSON.stringify(body) });
+  if (!r.ok) { const d = await r.json().catch(() => ({})); $("rmld").textContent = d.feil || "Feil"; $("rmld").className = "feilmld"; $("rekn").disabled = false; return; }
+  clearInterval(POLL); POLL = setInterval(poll, 700);
+};
+
+async function poll() {
+  const d = await fetch("/api/status?id=" + JOB).then((r) => r.json()).catch(() => null);
+  if (!d) return;
+  $("rbar").firstElementChild.style.width = (d.prosent || 0) + "%";
+  $("rmld").textContent = d.tekst || "";
+  if (d.status === "ferdig") { clearInterval(POLL); $("rekn").disabled = false; visResultat(d.resultat); }
+  if (d.status === "feil") { clearInterval(POLL); $("rekn").disabled = false; $("rmld").textContent = d.feil; $("rmld").className = "feilmld"; }
+}
+
+const VURD = { ok: "GODKJEND – koordinaten kan leggjast inn", atvaring: "BRUK MED VARSEMD – sjå åtvaringane", feil: "IKKJE BRUK – mål på nytt" };
+function visResultat(r) {
+  const p = r.punkt;
+  $("verdikt").textContent = VURD[r.vurdering]; $("verdikt").className = "verdikt " + r.vurdering;
+  $("pk").innerHTML = r.kontrollpunkt.map((x) => `<li class="n-${x.niva}">${esc(x.tekst)}</li>`).join("");
+  $("koord").innerHTML = `<span>Breidd</span>${f9(p.lat)}<br><span>Lengd</span>${f9(p.lon)}<br><span>Høgd (ellipsoidisk)</span>${f3(p.h)} m` +
+    (p.nn2000 != null ? `<br><span>NN2000</span>${f3(p.nn2000)} m <small style="color:var(--dim);font-size:13px">(N ${f3(p.N)} m)</small>` : "") +
+    `<br><span>UTM 32</span>N ${p.utm32_nord.toFixed(3)} · Aust ${p.utm32_aust.toFixed(3)}` +
+    `<br><span>Baseline</span>${(r.baseline_km * 1000).toFixed(1)} m · FIX ${r.fix.toFixed(1)} % · ${r.timar_data.toFixed(1)} t`;
+  $("kmd").textContent = r.kommandoar.join("\n");
+  $("innm").textContent = `Breiddegrad (EUREF89)  ${f9(p.lat)}\nLengdegrad             ${f9(p.lon)}\nEllipsoidisk høgd (m)  ${f3(p.h)}`;
+  $("timar").innerHTML = r.timar.map((t) => `<tr><td>${tid(t.fra)}</td><td>${t.fix.toFixed(0)} %</td><td>${cm(t.dn)}</td><td>${cm(t.de)}</td><td>${cm(t.du)}</td></tr>`).join("");
+  const s = r.sjolvinnmaling;
+  $("sjolv").textContent = s ? `Posisjonen basen sende før (1005/1006) avvik frå den nye med ${cm(s.dn)} nord, ${cm(s.de)} aust og ${cm(s.du)} i høgd.` : "";
+  $("rapport").href = r.rapport; $("mappe").textContent = r.mappe;
+  $("s3").classList.remove("skjult"); $("s3").scrollIntoView({ behavior: "smooth" });
+}
+$("kopier").onclick = () => navigator.clipboard.writeText($("kmd").textContent).then(() => ($("kopier").textContent = "Kopiert ✓"));
+</script>
+</body>
+</html>

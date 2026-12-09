@@ -4,6 +4,7 @@
     dist/SNOWMAN-Snowdeep.zip   til tråkkemaskinene (innhaldet i pc/, berre versjonsmapper som kan køyrast)
     dist/SNOWMAN-Base.zip        til Raspberry Pi-en ved antenna: berre korreksjonane (innhaldet i base/)
     dist/SNOWMAN-Office.zip      til kontor-PC-en på anlegget: kontorsida og anleggsdata (innhaldet i kontor/)
+    dist/SNOWMAN-Base-GEO.zip    verktøy til PC: GEO-kalibrering (innmåling) av baseantenna (geokalibrering/)
 
 Alle programma ligg i same repo (felles testing av samspelet). Oppdateringa i kvart program hentar berre si
 eiga mappe (pc/, base/ eller kontor/), så pakkane blir haldne oppdaterte kvar for seg.
@@ -17,7 +18,7 @@ import zipfile
 from pathlib import Path
 
 ROT = Path(__file__).resolve().parent.parent
-HOPP_OVER = {"data", ".venv", "__pycache__", ".pytest_cache", "test"}
+HOPP_OVER = {"data", ".venv", "__pycache__", ".pytest_cache", ".ruff_cache", "test", "resultat"}
 HOPP_OVER_FILER = {".DS_Store"}
 HOPP_OVER_ENDINGAR = {".pyc", ".local.json"}
 
@@ -118,10 +119,30 @@ def lag_kontor(ut: Path) -> Path:
     return zp
 
 
+def lag_geo(ut: Path) -> Path:
+    geo = ROT / "geokalibrering"
+    versjon = _versjon(geo / "v1.0" / "geokjerne.py", r'VERSION\s*=\s*"([^"]+)"')
+    namn = "SNOWMAN-Base-GEO"
+    zp = ut / f"{namn}.zip"
+    with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED) as z:
+        n = _skriv(z, geo, namn)
+        z.write(ROT / "LICENSE", f"{namn}/LICENSE")
+        z.writestr(f"{namn}/LES-MEG.txt", (
+            "SNOWMAN Base – GEO-kalibrering: nøyaktig posisjon (innmåling) for baseantenna\n\n"
+            "Windows:  pakk ut utanfor OneDrive (t.d. C:\\SNOWMAN-Base-GEO), opne v1.0 og dobbeltklikk\n"
+            "          START-GEO-KALIBRERING.bat (første gong: installerer RTKLIB, krev nett).\n"
+            "Sida opnar seg i nettlesaren: http://127.0.0.1:8785 (berre denne PC-en).\n\n"
+            "Treng rådata-ZIP frå SNOWMAN Base (System › Rådata) med eigen base og ein referanse (TH/CPOS) samtidig.\n"
+            "Full rettleiing: v1.0/LES-MEG.md og brukarmanualen for SNOWMAN Base.\n"
+        ))
+    print(f"{zp.name}: v{versjon}, {n + 2} filer")
+    return zp
+
+
 def sjekk_bat() -> None:
     """Windows-filene må ha CRLF. Med berre LF les cmd.exe dei feil («'d' is not recognized …»)."""
     feil = []
-    for f in list((ROT / "pc").rglob("*.bat")) + list((ROT / "base").rglob("*.bat")) + list((ROT / "kontor").rglob("*.bat")):
+    for f in list((ROT / "pc").rglob("*.bat")) + list((ROT / "base").rglob("*.bat")) + list((ROT / "kontor").rglob("*.bat")) + list((ROT / "geokalibrering").rglob("*.bat")):
         data = f.read_bytes()
         if data.count(b"\n") != data.count(b"\r\n"):
             feil.append(str(f.relative_to(ROT)))
@@ -136,6 +157,7 @@ def main() -> None:
     lag_snodjupne(ut)
     lag_base(ut)
     lag_kontor(ut)
+    lag_geo(ut)
 
 
 if __name__ == "__main__":

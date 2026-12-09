@@ -11,10 +11,11 @@ Førebuing (Linux, testkopi av repoet, t.d. git worktree i /tmp/man):
   base/v1.0:   python snowman_base.py --data /tmp/basedata mountpoint ny FJELL --tcp-tenar 5016
                python snowman_base.py --data /tmp/basedata start &   + ein RTCM-simulator inn på port 5016
   kontor/v1.0: python snowman_kontor.py --data /tmp/offdata start &
+  geokalibrering/v1.0: python geo_kalibrering.py --ikkje-opne &   (testfila blir laga av test/test_geo.py:lag_zip)
   Lag demobrukarar (aldri ekte passord):  admin / demo-admin-1 (administrator), maskin / demo-maskin-1 (maskin)
   i Base og Office, og kople Snowdeep (8798) til Office (127.0.0.1:8790, maskin).
 
-Bruk:  python verktoy/manual-bilete.py [snowdeep] [base] [office]     (standard: alle)
+Bruk:  python verktoy/manual-bilete.py [snowdeep] [base] [office] [geo]     (standard: alle)
 Etterpå: python verktoy/lag-manualar.py, og last opp til Google Disk (sjå docs/brukarmanual/LES-MEG.md).
 """
 import asyncio
@@ -133,15 +134,40 @@ async def office(b):
     await pg.close()
 
 
+async def geo(b):
+    import sys
+    import tempfile
+    sys.path.insert(0, str(UT.parent.parent.parent / "geokalibrering" / "v1.0" / "test"))
+    import test_geo
+    zp = test_geo.lag_zip(tempfile.mkdtemp())
+    pg = await b.new_page(viewport={"width": 1280, "height": 900})
+    await pg.goto("http://127.0.0.1:8785/"); await pg.wait_for_timeout(1000)
+    await pg.set_input_files("#fil", str(zp)); await pg.wait_for_timeout(2000)
+    await lagre(pg, "geo02_kjelder")
+    await pg.click("#rekn")
+    for _ in range(120):
+        if await pg.is_visible("#s3"):
+            break
+        await pg.wait_for_timeout(500)
+    await pg.wait_for_timeout(1500)
+    sti = UT / "geo03_resultat.png"
+    await pg.screenshot(path=str(sti), full_page=True)
+    from PIL import Image
+    Image.open(sti).convert("RGB").save(UT / "geo03_resultat.jpg", quality=86, optimize=True)
+    sti.unlink()
+    await pg.close()
+
+
 async def main(kva):
     async with async_playwright() as p:
         b = await p.chromium.launch(args=["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"])
         if "snowdeep" in kva: await snowdeep(b)
         if "base" in kva: await base(b)
         if "office" in kva: await office(b)
+        if "geo" in kva: await geo(b)
         await b.close()
     print("Bileta er lagra i", UT, "– sjå over dei før du lagar manualane.")
 
 
 if __name__ == "__main__":
-    asyncio.run(main(sys.argv[1:] or ["snowdeep", "base", "office"]))
+    asyncio.run(main(sys.argv[1:] or ["snowdeep", "base", "office", "geo"]))
