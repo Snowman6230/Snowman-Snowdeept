@@ -1,9 +1,9 @@
 {
-  "versjon": "1.6.216",
+  "versjon": "1.6.217",
   "dato": "2026-12-10",
   "nytt": [
+    "Retta: kartet hakka under drift etter ei stund (samanslåinga av eldre spor er teken bort)",
     "Yting: Lett, Normal eller Kraftig – vel Lett på eldre PC-ar (Innst. › System, trykk «i» for tilråding)",
-    "Eldre spor blir slått saman til bilete, så kartet ikkje blir tyngre jo lenger økta varer",
     "Varsel om ny versjon i maskina, og mindre nedlasting ved oppdatering"
   ],
   "viktig": true

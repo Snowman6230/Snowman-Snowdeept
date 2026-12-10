@@ -9,6 +9,20 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-10
 
+### SNOWMAN Snowdeep v1.6.217 – samanslåinga av eldre spor er teken bort
+- **Bakgrunn (eigaren):** Surface Pro 4, som gjekk jamt med v1.6.210 (5.12), hakka under drift med v1.6.216 – på alle
+  innstillingar.
+- **Analyse (simulator, 10 Hz, 1368 × 912 @ 2×, CPU 2× nedsett, kart som roterer, 6 min):** 1.6.210 og 1.6.216 var like
+  fram til første sporbilete (3 min). Etter det fall 1.6.216 frå ca. 7,5 til 6,3–7,1 bilete/s, sjølv med halvparten så
+  mange flater som 1.6.210 (500 mot 1000). 1.6.216 utan samanslåing var like jamn som 1.6.210. Kvar 200 m-rute vart eit
+  stort lag som måtte skalerast og blandast inn for kvart bilete – verre di meir som er trakka. Ein variant der bileta
+  vart teikna inn i kanvasen til flatene, var endå tregare (5,6). Yting-nivåa og oppdateringsvarselet hadde ingen skuld.
+- **Avgjerd (eigaren):** «Ta samanslåinga heilt bort.» SPB-modulen, valet 0,25 / 0,5 m og raden i Yting-tabellen er
+  fjerna (attende til teikninga i v1.6.214). Yting Lett / Normal / Kraftig og varselet blir verande. `sporRes` i gamle
+  innstillingar blir ignorert.
+- **Testa:** alle 18 pc-testar, JS-syntaks, simulator 4 min (7,1–8,1 bilete/s, som 1.6.210), ingen JS-feil. Manualen
+  (14.1) oppdatert.
+
 ### «stabil» flytt til v1.6.216 (c86ae6b)
 - **Avgjerd (eigaren):** v1.6.216 er prøvd i maskin og verkar – flytt «stabil», merkt som **viktig**.
 - Arbeidsflyten «Oppdatering stabil» laga `snowdeep-oppdatering.zip` (4,2 MB, v1.6.216) i utgåva «stabil».
