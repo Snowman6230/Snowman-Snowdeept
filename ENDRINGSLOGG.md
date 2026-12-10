@@ -9,6 +9,11 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-10
 
+### «stabil» flytt til v1.6.216 (c86ae6b)
+- **Avgjerd (eigaren):** v1.6.216 er prøvd i maskin og verkar – flytt «stabil», merkt som **viktig**.
+- Arbeidsflyten «Oppdatering stabil» laga `snowdeep-oppdatering.zip` (4,2 MB, v1.6.216) i utgåva «stabil».
+- Nye `SNOWMAN-Snowdeep.zip` (v1.6.216) og `SNOWMAN-Office.zip` (1.5.4) på Google Disk; dei gamle er i papirkorga.
+
 ### SNOWMAN Snowdeep v1.6.216 og Office 1.5.4 – varsel om ny versjon i maskinene, og mindre nedlasting
 - **Bakgrunn (eigaren):** bad om ein analyse av korleis maskinene kan få varsel om oppdatering, og godkjende punkt 1–5:
   varsel i maskina, varsel via Office, versjon per maskin i Office, kartet i Office på same versjon som maskinene, og
