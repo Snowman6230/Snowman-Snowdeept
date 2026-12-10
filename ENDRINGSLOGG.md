@@ -9,6 +9,27 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-10
 
+### SNOWMAN Snowdeep v1.6.218 – tidlegare spor (Flate) stoppar ikkje lenger posisjonane
+- **Bakgrunn:** feltloggar 10.12 frå PC-en med Intel HD 620. Med Flate «Siste trakking» var det 19–26 hol per minutt på
+  1–5 s i posisjonane under køyring («tenesta heng etter mottakaren … 4000 byte ventar på porten»), både i v1.6.216 og
+  v1.6.212. Med **Flate AV** (eigaren prøvde 22:02) var det null hol. Når maskina stod, var alt jamt.
+- **Årsak:** (1) kartet henta tidlegare spor på nytt kvar gong det stoppa i 0,4 s – hol i posisjonane gav ny henting,
+  som gav nye hol. (2) `area()` gjekk gjennom opptil 80 000 ruter (ca. 2 s) og heldt låsen på snøflateminnet under
+  gjennomgangen; `ahead()` (FRAMFOR, kvart sekund) heldt låsen medan terrenget vart rekna for 190 punkt. Tråden som les
+  mottakaren lagrar kvar posisjon i minnet og måtte vente. (3) Minnet vart 60 døgn i v1.6.211, og «Siste trakking» tok
+  med alt sidan starten av den siste trakkinga.
+- **Retta (avgjerd frå eigaren: «ja» til punkt 1–4):**
+  1. Kartet hentar eit dobbelt så stort område éin gong, og på nytt berre når utsnittet går ut over det, ved ny zoom
+     eller nye val – i køyring høgst kvart 15. s. Biletet blir laga med `toBlob` (stoppar ikkje skjermen).
+  2. `area()` er mellomlagra i 60 s og går gjennom rutene i bolkar på 5000 med kort lås; `ahead()` les minnet éi rad om
+     gongen under lås og reknar terrenget utan lås. Tunge løkker slepper andre trådar til (`time.sleep(0)`).
+  3. «Siste trakking» sender tidsrommet (fra/til): berre den siste trakkinga blir vist. Ruter som er køyrde på nytt i
+     økta, er med med den førre målinga si, og tel med i starten på trakkinga (`summary()`).
+  4. Trådbyte kvart 2. ms (før 5) og 256 KB mottaksbuffer på porten (før 4 KB – feil sjekksum når bufferen var full).
+- **Målt (80 000 ruter, kartet spør heile tida, «mottakar» 10 Hz):** forseinking i lesetråden maks 427 → 38 ms,
+  p99 364 → 38 ms. Ny test `testflatelast.py`. Alle 19 pc-testar OK. Simulator 20 km/t: ingen JS-feil.
+- Med samanslåinga teken bort (1.6.217). `stabil.json` klar for 1.6.218 (viktig).
+
 ### SNOWMAN Snowdeep v1.6.217 – samanslåinga av eldre spor er teken bort
 - **Bakgrunn (eigaren):** Surface Pro 4, som gjekk jamt med v1.6.210 (5.12), hakka under drift med v1.6.216 – på alle
   innstillingar.

@@ -12,7 +12,7 @@ No third-party packages required for the core service.
 Windows COM ports are supported through a tiny PowerShell serial bridge if pyserial
 is not installed; installing pyserial is recommended for reliable binary RTCM.
 """
-VERSION="1.6.217"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
+VERSION="1.6.218"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
 import sys
 import argparse, base64, shutil, collections, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
 from pathlib import Path
@@ -1006,6 +1006,10 @@ def serial_loop():
                 try: setattr(sp,k,False)
                 except Exception: pass
             sp.open()
+            # v1.6.217: større mottaksbuffer i Windows (standard 4 KB – feltloggen 10.12 viste 4070 byte i kø og NMEA med
+            # feil sjekksum når tenesta låg etter). Påverkar berre lesinga; ingenting blir sendt til mottakaren.
+            try: sp.set_buffer_size(rx_size=262144)
+            except Exception: pass
             serial_obj=SendePort(sp) if send else LesePort(sp)
             update(serial_connected=True, port=CFG["serial_port"], baud=int(CFG["baud"]), last_error="", serial_readonly=not send)
             if send: STATE["rx_send"]=serial_obj.status()
@@ -1453,7 +1457,9 @@ class API(http.server.BaseHTTPRequestHandler):
             try:
                 f=lambda k,d=None: float(q[k][0]) if k in q and q[k][0] not in ("","null") else d
                 if u.path.endswith("area"):
-                    r=SURF.area(f("s"),f("w"),f("n"),f("e"),test=test,max_age_h=min(f("maxh",24.0),24.0*SF.KEEP_DAYS))
+                    # v1.6.217: fra/til = «Siste trakking» (berre den siste trakkinga, ikkje alt som er køyrt etterpå)
+                    r=SURF.area(f("s"),f("w"),f("n"),f("e"),test=test,max_age_h=min(f("maxh",24.0),24.0*SF.KEEP_DAYS),
+                                fra=f("fra"),til=f("til"))
                 else:
                     r=SURF.summary([3,5,10,15,24,48,72],test=test,before=f("before")); l=r.get("last")
                     if l and T.AVAILABLE:
@@ -2667,6 +2673,10 @@ def export_loop():
         STOP.wait(300)   # kvart 5. minutt (og når prep blir stoppa)
 
 def main():
+    # v1.6.217: kortare byte mellom trådar (standard 5 ms). Tråden som les mottakaren slepp då raskare til når
+    # nettlesar-førespurnader reknar (feltlogg 10.12.2026: hol på 1–5 s i posisjonane under køyring).
+    try: sys.setswitchinterval(0.002)
+    except Exception: pass
     ap=argparse.ArgumentParser()
     ap.add_argument("--http-port",type=int,default=8765)
     ap.add_argument("--lan",action="store_true",help="Slå på HUD for mobil/eiga eining i same nett (port 8766, berre HUD)")

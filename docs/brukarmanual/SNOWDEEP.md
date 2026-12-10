@@ -1,6 +1,6 @@
 ![](bilete/cover_snowdeep.png){width=100%}
 
-**Gjeld:** SNOWMAN Snowdeep v1.6.217 · **Oppdatert:** 10.12.2026 · **Utgjevar:** Alpindata
+**Gjeld:** SNOWMAN Snowdeep v1.6.218 · **Oppdatert:** 10.12.2026 · **Utgjevar:** Alpindata
 
 Manualen blir oppdatert kvar gong SNOWMAN Snowdeep blir endra. Versjonsnummeret i programmet står øvst til venstre
 under logoen. Er det nyare enn versjonen over, kan noko i programmet sjå annleis ut enn på bileta.
@@ -287,9 +287,12 @@ siste køyring er ikkje med.
 |---|---|
 | AV | Berre målingane i denne økta. |
 | 3 / 5 / 10 / 15 / 24 / 48 / 72 timar | Flata frå så mange timar tilbake. |
-| **Siste trakking** | Flata frå den siste trakkinga før denne økta, same kor lenge sidan. |
+| **Siste trakking** | Flata frå den siste trakkinga før denne økta, same kor lenge sidan. Berre den trakkinga blir vist blek – det du køyrer no, viser sporet i økta. |
 
 Etter mykje nysnø: **Innst. › Kart og GNSS › GLØYM TIDLEGARE OVERFLATE**.
+
+Dei tidlegare spora blir henta for eit område dobbelt så stort som kartet, og på nytt når maskina nærmar seg kanten
+(høgst kvart 15. sekund under køyring). Det kan difor ta nokre sekund før dei kjem fram i nye område.
 
 ## 8.3 Profilane
 
@@ -467,6 +470,7 @@ Berre visinga blir påverka. Målingane, økta, rapportane og det som går til O
 | **INGA GNSS-HØGD** / GNSS AV | Ingen posisjon frå mottakaren: COM-port, kabel, eller porten er open i UPrecise. |
 | **FEIL – SJEKK HØGDESYSTEM/KALIBRERING** | Snødjupna er urimeleg (t.d. mange meter). Sjekk antennehøgd, høgdesystem på terrenglaget og kontrollmål. |
 | Maskina heng etter / er føre på kartet | Juster framskrivinga (8.4). Hakkar det òg, vel lågare yting (14.1). |
+| Maskina hoppar på kartet under køyring | Sjå etter «Posisjonen kjem … seinare enn vanleg» i loggen (Innst. › System). Prøv **Flate AV** og send loggen til Alpindata. |
 | Snødjupna hoppar ved bru, bekk, fylling | Terrengmodellen har bekk eller fylling under – ikkje GPS-feil. |
 | Konsollvindauget står med «Velg» | Trykk Esc. |
 | Ny versjon verkar ikkje | Innst. › System › **↶ GÅ TILBAKE TIL FØRRE VERSJON**. |

@@ -4141,7 +4141,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.217";
+      const APP_VERSION = "1.6.218";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -6720,26 +6720,58 @@
       prevPane.style.zIndex = 385;
       prevPane.style.opacity = 0.38;
       prevPane.style.pointerEvents = "none";
-      const PREV = { ov: null, req: 0, t: null, sum: null };
+      /* v1.6.217 (feltlogg 10.12.2026: hol på 1–5 s i posisjonane under køyring med Flate «Siste trakking»): før vart
+         tidlegare spor henta på nytt kvar gong kartet stoppa opp i 0,4 s – i køyring fleire gonger i minuttet, og kvar
+         gong måtte tenesta rekne gjennom opptil 80 000 ruter. No blir eit dobbelt så stort område henta éin gong, og
+         på nytt berre når utsnittet går ut over det, ved ny zoom eller nye val – og i køyring høgst kvart PREV_MIN_MS. */
+      const PREV = { ov: null, req: 0, t: null, sum: null, box: null, key: "", at: 0, zoom: null, url: null };
+      const PREV_MIN_MS = 15000;
       function prevClear() {
         if (PREV.ov) map.removeLayer(PREV.ov);
         PREV.ov = null;
+        if (PREV.url) URL.revokeObjectURL(PREV.url);
+        PREV.url = null;
       }
+      // «Siste trakking»: berre tidsrommet for den siste trakkinga (ikkje alt som er køyrt etterpå – det viser sporet i økta)
+      function prevWin() {
+        let si = surfSist() && PREV.sum && PREV.sum.sist;
+        return si ? "&fra=" + si.start + "&til=" + si.slutt : "";
+      }
+      const prevKey = () => [cfg.surfMem !== false, src, surfHours(), prevWin(), targetColorsOn()].join("|");
       function prevSchedule(ms) {
-        clearTimeout(PREV.t);
-        PREV.t = setTimeout(prevLoad, ms == null ? 400 : ms);
+        if (ms != null) {
+          // val endra, ny økt o.l.: hent med ein gong
+          clearTimeout(PREV.t);
+          PREV.t = setTimeout(prevLoad, ms);
+          return;
+        }
+        // kartet har flytt seg (moveend): treng berre ny henting når utsnittet går ut over det som er henta
+        if (PREV.box && PREV.key === prevKey() && PREV.zoom === map.getZoom() && PREV.box.contains(map.getBounds())) return;
+        if (PREV.t) return; // alt planlagt – ikkje skyv det ut (før: ny venting ved kvar rørsle)
+        let vent = PREV.zoom !== map.getZoom() ? 400 : Math.max(400, PREV_MIN_MS - (Date.now() - PREV.at));
+        PREV.t = setTimeout(prevLoad, vent);
       }
       async function prevLoad() {
+        PREV.t = null;
         let my = ++PREV.req;
-        if (cfg.surfMem === false || src === "demo") return prevClear();
-        let b = map.getBounds(),
+        if (cfg.surfMem === false || src === "demo") {
+          PREV.box = null;
+          return prevClear();
+        }
+        let b = map.getBounds().pad(0.5), // dobbelt så stort område som utsnittet
+          key = prevKey(),
+          zoom = map.getZoom(),
           r = null;
+        PREV.at = Date.now();
         try {
           r = await fetch(
-            "api/surface/area?s=" + b.getSouth() + "&w=" + b.getWest() + "&n=" + b.getNorth() + "&e=" + b.getEast() + "&maxh=" + surfHours(),
+            "api/surface/area?s=" + b.getSouth() + "&w=" + b.getWest() + "&n=" + b.getNorth() + "&e=" + b.getEast() + "&maxh=" + surfHours() + prevWin(),
           ).then((x) => x.json());
         } catch (e) {}
         if (my !== PREV.req || !r || !r.ok) return;
+        PREV.box = b;
+        PREV.key = key;
+        PREV.zoom = zoom;
         if (!r.cells.length || cfg.surfMem === false) return prevClear();
         let la0 = 90,
           la1 = -90,
@@ -6775,9 +6807,21 @@
           cx.arc(((c[1] - w0) * mLng) / px, ((n0 - c[0]) * mLat) / px, sq / 2, 0, 2 * Math.PI);
           cx.fill();
         });
-        let ov = L.imageOverlay(cv.toDataURL(), [[s0, w0], [n0, e0]], { pane: "prevPane", interactive: false, className: "prevImg" });
-        if (my !== PREV.req) return;
+        // v1.6.217: toBlob i staden for toDataURL – PNG-en blir laga utan å stoppe skjermen (opptil 4096 × 4096 punkt)
+        let url = await new Promise((res) => {
+          try {
+            cv.toBlob((bl) => res(bl ? URL.createObjectURL(bl) : cv.toDataURL()));
+          } catch (e) {
+            res(cv.toDataURL());
+          }
+        });
+        if (my !== PREV.req) {
+          if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+          return;
+        }
+        let ov = L.imageOverlay(url, [[s0, w0], [n0, e0]], { pane: "prevPane", interactive: false, className: "prevImg" });
         prevClear();
+        PREV.url = url.startsWith("blob:") ? url : null;
         PREV.ov = ov.addTo(map);
       }
       // Kor mykje tidlegare spor som finst for kvart val (m²), og kvar det sist vart køyrt

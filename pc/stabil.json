@@ -1,8 +1,10 @@
 {
-  "versjon": "1.6.217",
+  "versjon": "1.6.218",
   "dato": "2026-12-10",
   "nytt": [
-    "Retta: kartet hakka under drift etter ei stund (samanslåinga av eldre spor er teken bort)",
+    "Retta: maskina hoppa på kartet under køyring med Flate på (posisjonane stoppa opp i 1–5 sekund)",
+    "Retta: kartet hakka etter ei stund (samanslåinga av eldre spor er teken bort)",
+    "«Siste trakking» viser berre den siste trakkinga",
     "Yting: Lett, Normal eller Kraftig – vel Lett på eldre PC-ar (Innst. › System, trykk «i» for tilråding)",
     "Varsel om ny versjon i maskina, og mindre nedlasting ved oppdatering"
   ],

@@ -46,6 +46,11 @@ def plausible(surface, tg):
     return surface is not None and tg is not None and R_MIN <= surface - tg <= R_MAX   # målingar med lengre mellomrom enn dette i same rute = nytt besøk (ny preparering)
 
 
+# v1.6.217 (feltlogg 10.12.2026: hol på 1–5 s i posisjonane under køyring med Flate «Siste trakking»): tunge løkker
+# her køyrer i nettlesar-førespurnader og heldt Python-låsen (GIL), så tråden som les mottakaren ikkje kom til.
+# Kvar YIELD_N-te rute gir dei andre trådane slepp.
+YIELD_N = 2000
+
 NEIGH_MAX = 0.5   # m – største skilnad mot snittet av naboane (same som 3D-visinga i v1.6.112)
 
 
@@ -56,7 +61,9 @@ def drop_small_clusters(items, min_size=None):
     surf = {k: c[0] for k, c in items}
     for _ in range(3):                      # nokre rundar: når ein feil fell bort, kan naboen hans også vise seg å vere feil
         drop = []
-        for (z, e, n), h in surf.items():
+        for i, ((z, e, n), h) in enumerate(surf.items()):
+            if i % YIELD_N == 0:
+                time.sleep(0)               # v1.6.217: slepp lesinga av mottakaren til (GIL) – sjå YIELD_N
             nb = [surf[q] for q in ((z, e + de, n + dn) for de in (-1, 0, 1) for dn in (-1, 0, 1) if de or dn) if q in surf]
             if len(nb) < 2 or abs(h - sum(nb) / len(nb)) > NEIGH_MAX:
                 drop.append((z, e, n))
@@ -66,7 +73,9 @@ def drop_small_clusters(items, min_size=None):
             del surf[k]
     keys = set(surf)
     keep, seen = set(), set()
-    for k in keys:
+    for i, k in enumerate(keys):
+        if i % YIELD_N == 0:
+            time.sleep(0)
         if k in seen:
             continue
         comp, stack = [], [k]
@@ -321,7 +330,31 @@ class SnowSurface:
                         None if c[4] is None else round(c[4], 3)])
         return out
 
-    def area(self, s, w, n, e, test=False, max_age_h=72, max_cells=40000):
+    AREA_TTL = 60.0   # v1.6.217: sekund eit svar frå area() blir hugsa (tidlegare spor endrar seg ikkje medan ein køyrer)
+
+    def area(self, s, w, n, e, test=False, max_age_h=72, max_cells=40000, fra=None, til=None):
+        """v1.6.217: mellomlagra – same utsnitt (avrunda til 25 m), same tidsvindauge og same minutt gir same svar utan
+        ny utrekning. fra/til (sekund): berre ruter målte i dette tidsrommet («Siste trakking»). Ei rute som er køyrd
+        på nytt etter til, blir teken med med den førre målinga si om ho er frå tidsrommet."""
+        if None in (s, w, n, e):
+            return {"cell": 1, "cells": []}
+        rd = lambda x: round(x * 4000) / 4000   # ca. 25 m
+        key = (rd(s), rd(w), rd(n), rd(e), bool(test), round(max_age_h, 2), max_cells,
+               None if fra is None else int(fra), None if til is None else int(til))
+        now = time.time()
+        c = getattr(self, "_area_c", None)
+        if c is None:
+            c = self._area_c = {}
+        hit = c.get(key)
+        if hit and now - hit[0] < self.AREA_TTL:
+            return hit[1]
+        r = self._area(s, w, n, e, test, max_age_h, max_cells, fra, til)
+        if len(c) > 8:
+            c.clear()
+        c[key] = (now, r)
+        return r
+
+    def _area(self, s, w, n, e, test=False, max_age_h=72, max_cells=40000, fra=None, til=None):
         """v1.6.192: tidlegare spor i eit kartutsnitt (lat/lon-boks) til kartet. Ruter yngre enn max_age_h, utan
         feilmålingar (same filter som 3D). Blir slått saman til større ruter (2, 4, 8 … m) når det er mange, så svaret
         aldri blir over max_cells. Returnerer {cell, cells: [[lat, lon, snødjupne, alder_t], …]}; snødjupna er
@@ -335,10 +368,27 @@ class SnowSurface:
         lim = time.time() - max_age_h * 3600
         if (E1 - E0) * (N1 - N0) > 400e6:   # meir enn 20 × 20 km: ikkje meiningsfullt å teikne ruter
             return {"cell": 1, "cells": [], "for_stort": True}
+        if fra is not None:
+            lim = max(lim, float(fra))
         with self.lock:
-            cs = self.cells
-            v = [(k, cs[k]) for k in self._in_box(z, E0, E1, N0, N1)
-                 if cs[k][2] == bool(test) and cs[k][1] >= lim and E0 <= k[1] <= E1 and N0 <= k[2] <= N1 and plausible(cs[k][0], cs[k][3])]
+            ks = self._in_box(z, E0, E1, N0, N1)
+        # v1.6.217: gjennomgangen skjer i bolkar med låsen kort – tråden som les mottakaren lagrar kvar posisjon i
+        # minnet og skal ikkje vente på at heile utsnittet (opptil 80 000 ruter) er gått gjennom
+        cs, tb, v = self.cells, bool(test), []
+        for i in range(0, len(ks), 5000):
+            with self.lock:
+                for k in ks[i:i + 5000]:
+                    c = cs.get(k)
+                    if c is None or c[2] != tb or not (E0 <= k[1] <= E1 and N0 <= k[2] <= N1):
+                        continue
+                    if til is not None and c[1] > til:
+                        # køyrd på nytt etter tidsrommet: bruk den førre målinga om ho er frå tidsrommet
+                        if c[5] is None or c[4] is None or not (lim <= c[5] <= til):
+                            continue
+                        c = [c[4], c[5], c[2], c[3]]
+                    if c[1] >= lim and plausible(c[0], c[3]):
+                        v.append((k, c))
+            time.sleep(0)
         size = 1
         while len(v) / (size * size) > max_cells and size < 64:
             size *= 2
@@ -383,7 +433,11 @@ class SnowSurface:
         # starten av den – også om det er fleire døgn sidan. h = timar tilbake frå no, area = m² frå då til no.
         sist = None
         b = now if before is None else float(before)
-        ts = sorted((t for _, t in v if t < b), reverse=True)
+        # v1.6.217: ei rute som er køyrd på nytt i økta (tid etter b), tel med den førre tida si – elles fell starten
+        # på den siste trakkinga ut der økta køyrer over ho
+        ts = sorted((c[1] if c[1] < b else c[5] for k, c in snap
+                     if c[2] == bool(test) and plausible(c[0], c[3]) and (c[1] < b or (c[5] is not None and c[5] < b))),
+                    reverse=True)
         if ts:
             start = ts[0]
             for t in ts[1:]:
@@ -473,27 +527,34 @@ class SnowSurface:
         sum_d = cnt = 0
         mn = None
         ages = []
-        with self.lock:
-            s = 4.0
-            while s <= 40.0 + 1e-6:
+        # v1.6.217: berre lesinga av minnet skjer under lås. Før heldt ahead() låsen medan terrenget vart rekna for
+        # 190 punkt, og tråden som les mottakaren (lagrar kvar posisjon i minnet) måtte vente – hol på opptil 5 s.
+        pts = []
+        s = 4.0
+        while s <= 40.0 + 1e-6:
+            with self.lock:   # éi rad om gongen – tråden som les mottakaren slepp til mellom radene
                 t = -W
                 while t <= W + 1e-6:
                     E = E0 + fx * s + fy * t
                     N = N0 + fy * s - fx * t
-                    r = self._resid_at(z, E, N, test, lim)
-                    if r is not None:
-                        clat, clon = utm_inverse(E, N, z)
-                        ter = terrain_height(clat, clon)
-                        tg = smooth_terrain_fast(z, E, N, terrain_height) if ter is not None else None
-                        if tg is not None:
-                            d = max(0.0, r[0] + tg - ter["h"])
-                            out.append({"lat": round(clat, 7), "lon": round(clon, 7), "d": round(d, 3), "age": round(r[1] / 3600, 1)})
-                            if abs(t) <= width / 2 + 1e-6 and 6 <= s <= 30:
-                                sum_d += d
-                                cnt += 1
-                                mn = d if mn is None else min(mn, d)
-                                ages.append(r[1])
+                    pts.append((s, t, E, N, self._resid_at(z, E, N, test, lim)))
                     t += cell
-                s += cell
+            time.sleep(0)
+            s += cell
+        for i, (s, t, E, N, r) in enumerate(pts):
+            if i % 20 == 0:
+                time.sleep(0)   # slepp lesinga av mottakaren til
+            if r is not None:
+                clat, clon = utm_inverse(E, N, z)
+                ter = terrain_height(clat, clon)
+                tg = smooth_terrain_fast(z, E, N, terrain_height) if ter is not None else None
+                if tg is not None:
+                    d = max(0.0, r[0] + tg - ter["h"])
+                    out.append({"lat": round(clat, 7), "lon": round(clon, 7), "d": round(d, 3), "age": round(r[1] / 3600, 1)})
+                    if abs(t) <= width / 2 + 1e-6 and 6 <= s <= 30:
+                        sum_d += d
+                        cnt += 1
+                        mn = d if mn is None else min(mn, d)
+                        ages.append(r[1])
         summary = {"mean": round(sum_d / cnt, 3), "min": round(mn, 3), "ageH": round(sum(ages) / len(ages) / 3600, 1)} if cnt else None
         return {"cells": out, "summary": summary, "cell": cell, "hdg": hdg}
