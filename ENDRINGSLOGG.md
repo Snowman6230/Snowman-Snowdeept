@@ -9,6 +9,30 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-10
 
+### SNOWMAN Snowdeep v1.6.214 – YTING: Lett / Normal / Kraftig, med tilråding for PC-en
+- **Bakgrunn (eigaren):** Surface Pro 3 (4 GB) «hang veldig i trakkemodus og var veldig sein og rykkvis», med
+  framskriving 0,65 s. Analysen: sporet på kartet får 10 flater per lagra punkt (5 striper + 5 sirklar, punkt kvart
+  0,45 s) og blir teikna om ved kvar kartflytting – 3 190 flater etter 6 min, ca. 60 000 etter 2 t; JavaScript brukar
+  under 5 % av tida, resten er teikning (kart 2× ved 150 % skalering, ×1,42 når kartet roterer, kanvas 50 % utanfor
+  skjermen). Overgangen til 10 Hz (v1.6.207) dobla talet på flater.
+- **Nytt:** Innst. › System › **YTING** med LETT / NORMAL / KRAFTIG og eit **i**-merke som opnar tilrådinga:
+  prosessortrådar, minne, grafikk (WebGL) og målt biletfrekvens (3 s), med «BRUK TILRÅDD».
+  - **Lett:** kart- og profilkanvas i 1× oppløysing, kanvas 15 % utanfor skjermen, sporet som éi flate kvart sekund
+    (ikkje striper/sirklar), ingen piler, posisjon på skjermen kvart 0,4 s, profilane kvart 0,5–0,6 s, 3D 20 b/s, 1×,
+    utan kantutjamning, 3D-detalj AV.
+  - **Normal:** som før (standard).
+  - **Kraftig:** posisjon kvart 0,1 s (kvar posisjon frå UM981 på 10 Hz), profilane 10 gonger i sekundet, 3D 60 b/s
+    med inntil 2× oppløysing og høg detalj.
+  - Tilråding: Lett ved ≤ 4 GB minne, ≤ 2 trådar, eldre Intel HD (2000–6000), Atom/Celeron eller under 30 b/s.
+    Kraftig berre når grafikk (Iris Xe, Arc, RTX/GTX, Radeon RX/Pro, Apple M, UHD 7xx), ≥ 8 GB, ≥ 8 trådar og ≥ 55 b/s
+    alle er oppfylte. Elles Normal.
+- **Avgjerd:** berre visinga blir påverka. Punkta i økta blir lagra like tett, og snødjupne, snøflateminne, rapportar og
+  det som går til Office er like i alle nivåa. Byte krev at skjermen startar på nytt, og er stengt medan preparering køyrer.
+- Retta tekst: System › Skjermbilete sa «fem store knappar (Profil, …)» – fire sidan v1.6.212.
+- **Testa:** simulert UM981 10 Hz, 1440×960 @ 1,5×: Lett gav 30 flater for 70 punkt (Normal/Kraftig ca. 10 per punkt),
+  rett oppsett etter omstart for alle tre, info-dialogen, ingen JS-feil, 17 testar OK.
+- **Neste (spurt eigaren først):** slå saman eldre spor til eitt bilete, så kartet ikkje blir tyngre gjennom økta.
+
 ### Nytt: SNOWMAN Base – GEO-kalibrering 1.0.0 (innmåling av baseantenna)
 - **Bakgrunn (eigaren):** «Legg også til programmet vi laga for å kalibrere BASE for å sette posisjonen til BASE.»
   Det fanst ikkje noko program: innmålinga 29.11 vart rekna for hand i chatten med RTKLIB (convbin + rnx2rtkp). Eigaren

@@ -1,6 +1,6 @@
 ![](bilete/cover_snowdeep.png){width=100%}
 
-**Gjeld:** SNOWMAN Snowdeep v1.6.213 · **Oppdatert:** 09.12.2026 · **Utgjevar:** Alpindata
+**Gjeld:** SNOWMAN Snowdeep v1.6.214 · **Oppdatert:** 10.12.2026 · **Utgjevar:** Alpindata
 
 Manualen blir oppdatert kvar gong SNOWMAN Snowdeep blir endra. Versjonsnummeret i programmet står øvst til venstre
 under logoen. Er det nyare enn versjonen over, kan noko i programmet sjå annleis ut enn på bileta.
@@ -399,6 +399,7 @@ Windows-brannmuren (privat nettverk).
 | Del | |
 |---|---|
 | Tastatur på skjermen | AUTO (kjem når du trykkjer med fingeren), ALLTID eller AV. |
+| **Yting** | LETT, NORMAL eller KRAFTIG – kor mykje skjermen teiknar (sjå 14.1). |
 | **Skjermbilete** | NY VISING eller KLASSISK. |
 | **Kioskmodus** | Start automatisk når PC-en startar, og start i kioskmodus. |
 | **PIN-kode** | 4–8 siffer for å gå ut av kiosk. **LÅS INNSTILLINGANE (FØRARMODUS)**: Innst. spør etter PIN, og rett kode opnar i 15 minutt. Gløymd kode: slett `kioskPinHash` i `data/ui-config.json`. |
@@ -409,6 +410,24 @@ Windows-brannmuren (privat nettverk).
 
 Maskinene hentar alltid den versjonen Alpindata har prøvd og godkjent (greina «stabil»).
 
+## 14.1 Yting – Lett, Normal eller Kraftig
+
+Hakkar kartet, eller heng maskina etter på ein eldre PC, vel du eit lågare nivå. Trykk **i** ved YTING, så måler
+SNOWMAN PC-en (prosessor, minne, grafikk og kor mange bilete i sekundet skjermen klarer) og viser kva som er tilrådd.
+**BRUK TILRÅDD** byter med ein gong. Skjermen startar då på nytt. Det går berre når prepareringa er stoppa.
+
+![Yting – tilråding for PC-en (testmaskin)](bilete/sd23_yting_info.jpg){width=90%}
+
+| | Lett | Normal | Kraftig |
+|---|---|---|---|
+| Passar for | Eldre/svake PC-ar: 4 GB minne, eldre Intel HD-grafikk (t.d. Surface Pro 3) | Vanlege PC-ar: 8 GB, Intel HD/UHD 520–630 (t.d. Surface Pro 4) | Nye PC-ar: Iris Xe, Arc eller eige grafikkort |
+| Kart og profil | 1× oppløysing | Skjermoppløysing | Skjermoppløysing |
+| Sporet på kartet | Éi flate kvart sekund (éin farge) | Striper med farge på tvers | Striper med farge på tvers |
+| Posisjon på skjermen | 2–3 gonger i sekundet | 5 gonger i sekundet | 10 gonger i sekundet |
+| 3D og frontrute | 20 bilete/s, låg detalj | 30 bilete/s | 60 bilete/s, høg detalj |
+
+Berre visinga blir påverka. Målingane, økta, rapportane og det som går til Office er like i alle tre.
+
 # 15 Feilsøking
 
 | Det står / skjer | Grunn og løysing |
@@ -418,7 +437,7 @@ Maskinene hentar alltid den versjonen Alpindata har prøvd og godkjent (greina �
 | **IKKJE MÅLT – KREV RTK FIX** / RTK FLOAT | Ventar på FIX. Sjekk korreksjonane (3.1) og fri sikt. |
 | **INGA GNSS-HØGD** / GNSS AV | Ingen posisjon frå mottakaren: COM-port, kabel, eller porten er open i UPrecise. |
 | **FEIL – SJEKK HØGDESYSTEM/KALIBRERING** | Snødjupna er urimeleg (t.d. mange meter). Sjekk antennehøgd, høgdesystem på terrenglaget og kontrollmål. |
-| Maskina heng etter / er føre på kartet | Juster framskrivinga (8.4). |
+| Maskina heng etter / er føre på kartet | Juster framskrivinga (8.4). Hakkar det òg, vel lågare yting (14.1). |
 | Snødjupna hoppar ved bru, bekk, fylling | Terrengmodellen har bekk eller fylling under – ikkje GPS-feil. |
 | Konsollvindauget står med «Velg» | Trykk Esc. |
 | Ny versjon verkar ikkje | Innst. › System › **↶ GÅ TILBAKE TIL FØRRE VERSJON**. |

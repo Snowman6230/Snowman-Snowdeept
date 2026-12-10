@@ -3169,6 +3169,22 @@
         display: block; position: absolute; z-index: 1101; width: 40px; height: 40px; cursor: nwse-resize; touch-action: none;
         background: linear-gradient(135deg, transparent 50%, #4db8ffaa 50%); border-bottom-right-radius: 12px;
       }
+      /* v1.6.214: Yting – info-merke og dialog med tilråding */
+      .ytInfo { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin-left: 8px;
+        border-radius: 50%; border: 2px solid #7dd3fc; background: transparent; color: #7dd3fc; font: 700 15px/1 Georgia, serif;
+        font-style: italic; cursor: pointer; vertical-align: middle; padding: 0; }
+      #ytDlg { position: fixed; inset: 0; z-index: 4000; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center;
+        justify-content: center; }
+      #ytDlg.hide { display: none; }
+      #ytDlg .box { background: #0b2433; color: #e6f0f7; border: 1px solid #1e3a4f; border-radius: 12px; width: min(760px, 94vw);
+        max-height: 92vh; overflow: auto; padding: 18px 20px; font-size: 14px; }
+      #ytDlg h2 { margin: 0 0 8px; font-size: 19px; }
+      #ytDlg table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+      #ytDlg td, #ytDlg th { border-bottom: 1px solid #1e3a4f; padding: 6px; text-align: left; vertical-align: top; }
+      #ytDlg th { color: #8fa9bd; font-weight: 600; }
+      #ytDlg .tilr { background: #123a55; border: 2px solid #7dd3fc; border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+      #ytDlg .tilr b { font-size: 18px; }
+      #ytDlg td.no { color: #7dd3fc; font-weight: 700; }
     </style>
   </head>
   <body>
@@ -3613,12 +3629,22 @@
             AUTO: kjem opp når du trykkjer med fingeren, og blir borte når du brukar eit ekte tastatur. Talfelt får talpanel, tekstfelt
             norsk tastatur med æøå. Tastaturet legg seg på motsett side av feltet, viser det du skriv, og kan dragast i lista øvst.
           </div>
+          <h3>YTING <button class="ytInfo" onclick="YTI.open()" title="Kva bør eg velje?">i</button></h3>
+          <button id="sysYtLett" class="btn toggle" onclick="YTI.set('lett')">LETT</button>
+          <button id="sysYtNormal" class="btn toggle" onclick="YTI.set('normal')">NORMAL</button>
+          <button id="sysYtKraftig" class="btn toggle" onclick="YTI.set('kraftig')">KRAFTIG</button>
+          <div class="history">
+            Kor mykje skjermen teiknar. Lett: for eldre og svake PC-ar (t.d. Surface Pro 3) – kart og profil i lågare oppløysing og
+            enklare spor på kartet. Normal: som før. Kraftig: jamnare rørsle og skarpare 3D på nye PC-ar med god grafikk. Berre
+            visinga blir påverka – målingane, økta og rapportane er like. Skjermen startar på nytt når du byter. Trykk «i» for å
+            sjå kva som er tilrådd for denne PC-en.
+          </div>
           <h3>SKJERMBILETE</h3>
           <button id="sysLayoutNy" class="btn toggle" onclick="NYV.set('ny')">NY VISING (v1.6.194)</button>
           <button id="sysLayoutKl" class="btn toggle" onclick="NYV.set('klassisk')">KLASSISK (som v1.6.193)</button>
           <div class="history">
-            Ny vising: snødjupna, skjeret, framfor, tverrprofilen og tala i eit panel til høgre, og fem store knappar nede (Profil,
-            Flate, Start preparering, Fullskjerm og Meir). Klassisk: skjermbiletet slik det var før. Byte skjer med ein gong – data,
+            Ny vising: snødjupna, skjeret, framfor, profilane og tala i eit panel til høgre, og fire store knappar nede (Flate, Start
+            preparering, Fullskjerm og Meir). Klassisk: skjermbiletet slik det var før. Byte skjer med ein gong – data,
             innstillingar og økta blir verande.
           </div>
           <h3>KIOSKMODUS</h3>
@@ -4062,6 +4088,26 @@
         <button class="btn" onclick="TRA.closeDlg()">TILBAKE TIL TEIKNINGA</button>
       </div>
       <div id="attrib" class="attrib">© Kartverket</div>
+      <div id="ytDlg" class="hide" onclick="if (event.target === this) YTI.close()">
+        <div class="box">
+          <h2>YTING – kva bør eg velje?</h2>
+          <div id="ytPc">Måler denne PC-en …</div>
+          <div id="ytTilr" class="tilr">Måler …</div>
+          <table>
+            <tr><th></th><th>Lett</th><th>Normal</th><th>Kraftig</th></tr>
+            <tr><td>Passar for</td><td>Eldre/svake PC-ar: 4 GB minne, eldre Intel HD-grafikk (t.d. Surface Pro 3)</td>
+              <td>Vanlege PC-ar: 8 GB, Intel HD/UHD 520–630 (t.d. Surface Pro 4)</td><td>Nye PC-ar: 8–16 GB, Iris Xe, Arc eller eige grafikkort</td></tr>
+            <tr><td>Kart og profil</td><td>1× oppløysing</td><td>Skjermoppløysing</td><td>Skjermoppløysing</td></tr>
+            <tr><td>Sporet på kartet</td><td>Éi flate kvart sekund</td><td>Striper med farge på tvers</td><td>Striper med farge på tvers</td></tr>
+            <tr><td>Posisjon på skjermen</td><td>2–3 gonger i sekundet</td><td>5 gonger i sekundet</td><td>10 gonger i sekundet</td></tr>
+            <tr><td>3D og frontrute</td><td>20 bilete/s, låg detalj</td><td>30 bilete/s</td><td>60 bilete/s, høg detalj</td></tr>
+          </table>
+          <div class="history">Berre visinga blir påverka – målingane, økta, rapportane og det som går til Office er like. Byter du,
+            startar skjermen på nytt (berre når prepareringa er stoppa). Merkar du hakking eller at maskina heng etter, vel eitt nivå lågare.</div>
+          <button id="ytBruk" class="btn" onclick="YTI.brukTilradd()">BRUK TILRÅDD</button>
+          <button class="btn" onclick="YTI.close()">LUKK</button>
+        </div>
+      </div>
       <div id="toast" class="toast"></div>
     </div>
     <script src="vendor/leaflet.js"></script>
@@ -4070,7 +4116,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.213";
+      const APP_VERSION = "1.6.214";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -4169,6 +4215,20 @@
           else setTimeout(() => persistCfg(), 0); // første gong: send innstillingane frå nettlesaren til tenesta
         }
       } catch (e) {}
+      // v1.6.214 (eigaren: Surface Pro 3 «hang veldig i trakkemodus … sein og rykkvis»): YTING – kor mykje skjermen teiknar.
+      // Berre visinga: målingar, punkt i økta, rapportar, snøflateminnet og det som går til Office er like i alle tre.
+      // Lett: kart/profil i 1× oppløysing, sporet teikna som éi flate kvart sekund (ikkje 10 per punkt), sjeldnare oppdatering,
+      // 3D utan kantutjamning. Kraftig: posisjonen på skjermen 10 gonger i sekundet og 3D/profil med full oppløysing og 60 b/s.
+      const YT = (() => {
+        const NIV = {
+          lett: { retina: false, pad: 0.15, gnss: 400, profAnim: 500, profPoll: 600, cvDpr: 1, gl: 1, aa: false, frame: 50, stripes: false, covMs: 1000, arrows: false },
+          normal: { retina: null, pad: 0.5, gnss: 200, profAnim: 0, profPoll: 300, cvDpr: 0, gl: 1.5, aa: true, frame: 33, stripes: true, covMs: 0, arrows: true },
+          kraftig: { retina: null, pad: 0.5, gnss: 100, profAnim: 100, profPoll: 150, cvDpr: 0, gl: 2, aa: true, frame: 16, stripes: true, covMs: 0, arrows: true },
+        };
+        let v = NIV[cfg.yting] ? cfg.yting : "normal";
+        if (NIV[v].retina === false && window.L) L.Browser.retina = false; // Leaflet teiknar elles kanvasen dobbelt så stor
+        return { v, p: NIV[v], NIV };
+      })();
       const map = L.map("map", { zoomControl: false, attributionControl: false }).setView([62.39, 6.58], 19);
       // v1.6.108: hovudflata skal aldri rulle. Kartet (#map) er større enn skjermen i 3D-visingane; når det fekk fokus
       // ved trykk, rulla nettlesaren #app slik at knapperada kom midt på skjermen. Set rullinga tilbake straks.
@@ -4209,13 +4269,13 @@
         // Preparert flate: eige kartlag der alle flater blir teikna heildekkande og laget som heilskap er
         // halvgjennomsiktig. Då blir overlapp mellom spor ikkje mørkare, og opne felt synest tydeleg.
         coverPane = (map.createPane("coverPane"), map.getPane("coverPane")),
-        coverRenderer = L.canvas({ pane: "coverPane", padding: 0.5 }),
+        coverRenderer = L.canvas({ pane: "coverPane", padding: YT.p.pad }),
         coverGroup = L.layerGroup().addTo(map);
       coverPane.style.zIndex = 390;
       coverPane.style.opacity = 0.5;
       // Estimat framfor maskina: eige, blekare lag
       const estPane = (map.createPane("estPane"), map.getPane("estPane")),
-        estRenderer = L.canvas({ pane: "estPane", padding: 0.5 }),
+        estRenderer = L.canvas({ pane: "estPane", padding: YT.p.pad }),
         estGroup = L.layerGroup().addTo(map);
       estPane.style.zIndex = 395;
       estPane.style.opacity = 0.3;
@@ -4226,7 +4286,7 @@
       const replayPane = map.createPane("replayPane");
       replayPane.style.zIndex = 396;
       replayPane.style.opacity = 0.6;
-      const replayRenderer = L.canvas({ pane: "replayPane", padding: 0.5 });
+      const replayRenderer = L.canvas({ pane: "replayPane", padding: YT.p.pad });
 
       /* ---------- GNSS-status ---------- */
       function fixText() {
@@ -4326,7 +4386,7 @@
           backendOK = false;
         }
         if (src !== "gnss" && src !== "demo") setFixBox();
-        setTimeout(pollGNSS, src === "gnss" ? 200 : 500); // v1.6.206/207: oftare med mottakar – ny posisjon blir sett før
+        setTimeout(pollGNSS, src === "gnss" ? YT.p.gnss : 500); // v1.6.206/207: oftare med mottakar – ny posisjon blir sett før
       }
       function onGNSS(x) {
         if (demo) return; // demo held fram til ho blir stoppa
@@ -4594,13 +4654,13 @@
           if (renderer || failed) return !!renderer;
           if (!window.THREE) return !(failed = true);
           try {
-            renderer = new THREE.WebGLRenderer({ canvas: $("t3d"), antialias: true });
+            renderer = new THREE.WebGLRenderer({ canvas: $("t3d"), antialias: YT.p.aa });
           } catch (e) {
             failed = true;
             toast("3D-terreng er ikkje støtta på denne maskina (WebGL manglar)");
             return false;
           }
-          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, YT.p.gl));
           scene = new THREE.Scene();
           scene.background = new THREE.Color(0x1d3a52);
           scene.fog = new THREE.Fog(0x1d3a52, 110, 240);
@@ -5853,7 +5913,7 @@
         }
         function frame(t) {
           raf = requestAnimationFrame(frame);
-          if (t - lastFrame < 33) return; // ca. 30 bilete i sekundet
+          if (t - lastFrame < YT.p.frame) return; // Normal ca. 30 bilete i sekundet (Lett 20, Kraftig 60)
           lastFrame = t;
           guardFrame(t);
           let cv = $("t3d"),
@@ -6885,7 +6945,7 @@
           clearTimeout(timer);
           if (open || panel || boxL || boxT) {
             poll();
-            anim = setInterval(draw, open || boxL || boxT ? 100 : 250);
+            anim = setInterval(draw, YT.p.profAnim || (open || boxL || boxT ? 100 : 250));
           }
         }
         // v1.6.204 (eigaren): estimert snødjupne i profilane – same estimat som «FRAMFOR · ESTIMERT» (målingar i denne
@@ -6933,12 +6993,12 @@
           }
           $("pbInfoL").textContent = $("pbInfoT").textContent = $("profInfo").textContent;
           draw();
-          timer = setTimeout(poll, 300);
+          timer = setTimeout(poll, YT.p.profPoll);
         }
         function canv(id) {
           let c = $(id),
             r = c.getBoundingClientRect(),
-            dpr = window.devicePixelRatio || 1;
+            dpr = YT.p.cvDpr || window.devicePixelRatio || 1;
           if (c.width !== Math.round(r.width * dpr) || c.height !== Math.round(r.height * dpr)) {
             c.width = Math.round(r.width * dpr);
             c.height = Math.round(r.height * dpr);
@@ -7538,6 +7598,84 @@
          Innst. › System › Skjermbilete: NY (standard) eller KLASSISK (som v1.6.193). Ny vising flyttar dei same elementa
          (snødjupna, skjeret, estimatet framfor, tverrprofilen og tala) inn i panelet til høgre og viser fem store knappar
          nede. Klassisk flyttar dei tilbake dit dei var. Ingen tal blir rekna annleis – berre plasseringa skil. */
+      // v1.6.214: YTING – val og tilråding etter kor kraftig PC-en er (kjerner, minne, grafikk og målt biletfrekvens)
+      const YTI = (function () {
+        const NAMN = { lett: "LETT", normal: "NORMAL", kraftig: "KRAFTIG" },
+          D3 = { lett: "av", normal: "normal", kraftig: "hog" };
+        let tilr = null;
+        function gpu() {
+          try {
+            let g = document.createElement("canvas").getContext("webgl");
+            if (!g) return "ingen WebGL";
+            let e = g.getExtension("WEBGL_debug_renderer_info");
+            return String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER));
+          } catch (e) {
+            return "ukjend";
+          }
+        }
+        function fps(ms) {
+          return new Promise((res) => {
+            let n = 0,
+              t0 = performance.now();
+            (function f(t) {
+              n++;
+              if (t - t0 < ms) requestAnimationFrame(f);
+              else res((n * 1000) / (t - t0));
+            })(t0);
+          });
+        }
+        const SVAK = /HD Graphics (2[05]00|3000|4\d00|5\d00|6000)\b|HD Graphics(?! \d)|Atom|Celeron|Mali|PowerVR|Adreno|SwiftShader|llvmpipe|Basic Render/i,
+          STERK = /Iris\(R\) Xe|Iris Xe|\bArc\b|RTX|GTX|Radeon\(TM\) (RX|Pro)|Radeon (RX|Pro)|Apple M\d|UHD Graphics 7\d\d/i;
+        function vurder(x) {
+          let svak = [],
+            sterk = 0;
+          if (x.mem && x.mem <= 4) svak.push("berre " + x.mem + " GB minne");
+          if (x.cores && x.cores <= 2) svak.push("berre " + x.cores + " prosessortrådar");
+          if (SVAK.test(x.gpu)) svak.push("eldre eller enkel grafikk");
+          if (x.fps < 30) svak.push("skjermen klarer berre " + Math.round(x.fps) + " bilete i sekundet");
+          if (svak.length) return { v: "lett", grunn: svak };
+          if (STERK.test(x.gpu)) sterk++;
+          if (x.mem >= 8) sterk++;
+          if (x.cores >= 8) sterk++;
+          if (x.fps >= 55) sterk++;
+          if (sterk === 4) return { v: "kraftig", grunn: ["moderne grafikk", "8 GB minne eller meir", x.cores + " prosessortrådar", "jamne " + Math.round(x.fps) + " bilete i sekundet"] };
+          return { v: "normal", grunn: ["PC-en er verken svak eller særleg kraftig – Normal er trygt"] };
+        }
+        async function open() {
+          $("ytDlg").classList.remove("hide");
+          $("ytTilr").textContent = "Måler biletfrekvensen i 3 sekund …";
+          let x = { cores: navigator.hardwareConcurrency || 0, mem: navigator.deviceMemory || 0, gpu: gpu(),
+            skjerm: screen.width + "×" + screen.height + " @ " + (window.devicePixelRatio || 1) + "×" };
+          $("ytPc").innerHTML =
+            "<b>Denne PC-en:</b> " + (x.cores || "?") + " prosessortrådar · " + (x.mem ? (x.mem >= 8 ? "8 GB minne eller meir" : x.mem + " GB minne") : "minne ukjent") +
+            " · skjerm " + x.skjerm + "<br>Grafikk: " + escH(x.gpu.replace(/^ANGLE \((.*)\)$/, "$1")) + "<br>Valt no: <b>" + NAMN[YT.v] + "</b>";
+          x.fps = await fps(3000);
+          tilr = vurder(x);
+          $("ytTilr").innerHTML =
+            "Tilrådd for denne PC-en: <b>" + NAMN[tilr.v] + "</b> <span style='color:#8fa9bd'>(målt " + Math.round(x.fps) + " bilete/s)</span><br>" + tilr.grunn.map(escH).join(" · ");
+          $("ytBruk").textContent = tilr.v === YT.v ? "DU BRUKAR ALT DET TILRÅDDE" : "BRUK TILRÅDD (" + NAMN[tilr.v] + ")";
+          $("ytBruk").disabled = tilr.v === YT.v;
+        }
+        function escH(t) {
+          return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+        }
+        function close() {
+          $("ytDlg").classList.add("hide");
+        }
+        function set(v) {
+          if (v === YT.v) return toast("Yting: " + NAMN[v] + " er alt i bruk");
+          if (preparing) return toast("Stopp prepareringa før du byter yting – skjermen må starte på nytt");
+          cfg.yting = v;
+          cfg.detail3d = D3[v];
+          toast("Yting: " + NAMN[v] + " – skjermen startar på nytt …");
+          persistCfg(true).then(() => setTimeout(() => location.reload(), 600));
+        }
+        function sync() {
+          ["lett", "normal", "kraftig"].forEach((k) => $("sysYt" + k[0].toUpperCase() + k.slice(1)).classList.toggle("on", YT.v === k));
+        }
+        setTimeout(sync, 0);
+        return { open, close, set, sync, brukTilradd: () => tilr && set(tilr.v) };
+      })();
       const NYV = (function () {
         const MOVE = ["depth", "skjerBox", "aheadBox", "nyTvers", "nyLangs", "tele"]; // rekkjefølgja i panelet
         let home = {}, // id -> [forelder, nabo] i klassisk vising
@@ -8904,7 +9042,7 @@
           if (!lastCoverage && previous) lastCoverage = previous;
           addCoverage(newPos);
           EST.add(newPos, kind === "demo" ? cfg.demoD : kind === "gnss" ? realDepth : null);
-          if (pts.length > 1 && pts.length % 5 === 0) addArrow(pts[pts.length - 2], newPos, heading, arrowGroup, "arrow-icon", "➤");
+          if (YT.p.arrows && pts.length > 1 && pts.length % 5 === 0) addArrow(pts[pts.length - 2], newPos, heading, arrowGroup, "arrow-icon", "➤");
           if (currentSession) {
             currentSession.points.push({
               lat: +newPos[0].toFixed(8),
@@ -9030,11 +9168,16 @@
           ? "minst " + r.min.toFixed(2).replace(".", ",") + " m · 6–30 m" + (age != null ? " · flate " + (age < 1 ? "< 1 t" : Math.round(age) + " t") + " gammal" : "")
           : "ingen målingar i nærleiken";
       }
+      let covT = 0;
       function addCoverage(p) {
         if (!snowOn || !lastCoverage) {
           lastCoverage = p;
+          covT = performance.now();
           return;
         }
+        // v1.6.214 Lett: éi flate kvart sekund (frå førre teikna punkt) – punkta i økta blir lagra like tett som før
+        if (YT.p.covMs && performance.now() - covT < YT.p.covMs && map.distance(lastCoverage, p) < 6) return;
+        covT = performance.now();
         let color = NEUTRAL;
         if (src === "demo") color = depthColor(cfg.demoD);
         else if (src === "gnss" && realDepth != null) color = snowColor(realDepth);
@@ -9044,14 +9187,14 @@
         // v1.6.183 (eigaren): sporet i STRIPER på tvers – kvar stripe får djupna der ho ligg, rekna i planet maskina står i
         // (same som SKJER V/H, men under beltet). Ein flat veg i ein bratt bakke blir då raud mot fjellsida og blå mot
         // dalsida, ikkje éin farge frå midten. Utan linja (demo, ingen kurs, eldre data): éin farge som før.
-        if (src === "gnss" && realDepth != null && lastTvers && Date.now() - lastTversAt < 3000 && stripeCoverage(lastCoverage, p, w)) {
+        if (YT.p.stripes && src === "gnss" && realDepth != null && lastTvers && Date.now() - lastTversAt < 3000 && stripeCoverage(lastCoverage, p, w)) {
           lastCoverage = p;
           return;
         }
         let strip = stripPolygon(lastCoverage, p, w);
         if (strip) L.polygon(strip, opt).addTo(coverGroup);
         T3D.addSeg(lastCoverage, p, w, color, src === "demo" ? cfg.demoD : src === "gnss" ? realDepth : null);
-        L.circle(p, Object.assign({ radius: w / 2 }, opt)).addTo(coverGroup); // fyller kilen i svingar
+        if (YT.p.stripes) L.circle(p, Object.assign({ radius: w / 2 }, opt)).addTo(coverGroup); // fyller kilen i svingar
         lastCoverage = p;
       }
       const STRIPES = 5; // striper på tvers av sporet
@@ -11670,11 +11813,11 @@
           if (R) return true;
           if (!window.THREE) return false;
           try {
-            R = new THREE.WebGLRenderer({ canvas: $("ovrCv"), antialias: true });
+            R = new THREE.WebGLRenderer({ canvas: $("ovrCv"), antialias: YT.p.aa });
           } catch (e) {
             return false;
           }
-          R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+          R.setPixelRatio(Math.min(window.devicePixelRatio || 1, YT.p.gl));
           scene = new THREE.Scene();
           scene.background = new THREE.Color(0x1d3a52);
           cam = new THREE.PerspectiveCamera(50, 1, 1, 30000);
