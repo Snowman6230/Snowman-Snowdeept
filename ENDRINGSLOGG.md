@@ -9,6 +9,22 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-10
 
+### SNOWMAN Snowdeep v1.6.215 – eldre spor blir slått saman til bilete (0,25 m eller 0,5 m)
+- **Bakgrunn (eigaren):** kartet blir tyngre jo lenger økta varer (sjå v1.6.214). Eigaren spurde først om samanslåinga
+  endrar korleis ein les trakka areal med snødjupne – svaret var nei (same fargar, same rekkjefølgje, fargane blir aldri
+  teikna om etterpå), og eigaren bad om val mellom 0,25 og 0,5 m «alt etter kva pc ein bruker».
+- **Nytt:** sporflater eldre enn 3 minutt blir kvart 20. sekund teikna inn i bilete-ruter på 200 × 200 m (same fargar,
+  same rekkjefølgje, nyaste øvst) og tekne bort som flater. Talet på flater held seg på det 3 minutt gir (ca. 3 300 i
+  Normal) same kor lenge økta varer.
+- **Nytt:** Innst. › System › YTING › «Eldre spor (over 3 min) som bilete»: **0,25 m** (skarpare kantar, ca. 2,5 MB per
+  rute) eller **0,5 m** (ca. 0,6 MB per rute). Standard etter yting: Lett 0,5 m, Normal og Kraftig 0,25 m. Tilrådinga
+  under «i» viser òg oppløysinga. Valet gjeld spor som blir slått saman frå no av.
+- **Avgjerd:** berre visinga. Punkta i økta, areal, prosent preparert, rapportar, 3D, estimatet framfor og Office er
+  uendra. Reset spor tømer òg bileta.
+- **Testa:** skjermbilete før og etter samanslåing (simulert UM981, 1440×960 @ 1,5×, maskina i ro): 0,001 % av
+  bildepunkta ulike ved 0,25 m og 0,00005 % ved 0,5 m. 4,5 min prep: flatene stoppa på ca. 3 300 etter 3 min. Reset
+  spor og valet testa, ingen JS-feil, 17 testar OK.
+
 ### SNOWMAN Snowdeep v1.6.214 – YTING: Lett / Normal / Kraftig, med tilråding for PC-en
 - **Bakgrunn (eigaren):** Surface Pro 3 (4 GB) «hang veldig i trakkemodus og var veldig sein og rykkvis», med
   framskriving 0,65 s. Analysen: sporet på kartet får 10 flater per lagra punkt (5 striper + 5 sirklar, punkt kvart

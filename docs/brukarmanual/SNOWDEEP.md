@@ -1,6 +1,6 @@
 ![](bilete/cover_snowdeep.png){width=100%}
 
-**Gjeld:** SNOWMAN Snowdeep v1.6.214 · **Oppdatert:** 10.12.2026 · **Utgjevar:** Alpindata
+**Gjeld:** SNOWMAN Snowdeep v1.6.215 · **Oppdatert:** 10.12.2026 · **Utgjevar:** Alpindata
 
 Manualen blir oppdatert kvar gong SNOWMAN Snowdeep blir endra. Versjonsnummeret i programmet står øvst til venstre
 under logoen. Er det nyare enn versjonen over, kan noko i programmet sjå annleis ut enn på bileta.
@@ -425,6 +425,12 @@ SNOWMAN PC-en (prosessor, minne, grafikk og kor mange bilete i sekundet skjermen
 | Sporet på kartet | Éi flate kvart sekund (éin farge) | Striper med farge på tvers | Striper med farge på tvers |
 | Posisjon på skjermen | 2–3 gonger i sekundet | 5 gonger i sekundet | 10 gonger i sekundet |
 | 3D og frontrute | 20 bilete/s, låg detalj | 30 bilete/s | 60 bilete/s, høg detalj |
+| Eldre spor som bilete | 0,5 m | 0,25 m | 0,25 m |
+
+**Eldre spor som bilete:** spor som er eldre enn 3 minutt blir slått saman til eitt bilete med dei same fargane, så
+kartet ikkje blir tyngre jo lenger økta varer. Fargane tyder det same som før: snødjupna der og då maskina køyrde.
+Under YTING vel du oppløysinga: **0,25 m** gir skarpare kantar når du zoomar heilt inn, **0,5 m** brukar ein fjerdedel
+av minnet og er tilrådd for PC-ar med 4 GB. Valet gjeld spor som blir slått saman frå no av.
 
 Berre visinga blir påverka. Målingane, økta, rapportane og det som går til Office er like i alle tre.
 

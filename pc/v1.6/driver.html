@@ -3633,11 +3633,15 @@
           <button id="sysYtLett" class="btn toggle" onclick="YTI.set('lett')">LETT</button>
           <button id="sysYtNormal" class="btn toggle" onclick="YTI.set('normal')">NORMAL</button>
           <button id="sysYtKraftig" class="btn toggle" onclick="YTI.set('kraftig')">KRAFTIG</button>
+          <div class="row"><span>Eldre spor (over 3 min) som bilete – oppløysing</span>
+            <span><button id="sysSpb25" class="btn toggle" style="width:auto;margin:0 4px" onclick="YTI.setRes(0.25)">0,25 m</button><button id="sysSpb50" class="btn toggle" style="width:auto;margin:0 4px" onclick="YTI.setRes(0.5)">0,5 m</button></span></div>
           <div class="history">
             Kor mykje skjermen teiknar. Lett: for eldre og svake PC-ar (t.d. Surface Pro 3) – kart og profil i lågare oppløysing og
             enklare spor på kartet. Normal: som før. Kraftig: jamnare rørsle og skarpare 3D på nye PC-ar med god grafikk. Berre
             visinga blir påverka – målingane, økta og rapportane er like. Skjermen startar på nytt når du byter. Trykk «i» for å
-            sjå kva som er tilrådd for denne PC-en.
+            sjå kva som er tilrådd for denne PC-en. Spor som er eldre enn 3 minutt blir slått saman til eitt bilete med same fargar,
+            så kartet ikkje blir tyngre gjennom økta: 0,25 m gir skarpare kantar når du zoomar inn, 0,5 m brukar ein fjerdedel av
+            minnet (tilrådd for 4 GB). Gjeld spor som blir slått saman frå no av.
           </div>
           <h3>SKJERMBILETE</h3>
           <button id="sysLayoutNy" class="btn toggle" onclick="NYV.set('ny')">NY VISING (v1.6.194)</button>
@@ -4101,6 +4105,7 @@
             <tr><td>Sporet på kartet</td><td>Éi flate kvart sekund</td><td>Striper med farge på tvers</td><td>Striper med farge på tvers</td></tr>
             <tr><td>Posisjon på skjermen</td><td>2–3 gonger i sekundet</td><td>5 gonger i sekundet</td><td>10 gonger i sekundet</td></tr>
             <tr><td>3D og frontrute</td><td>20 bilete/s, låg detalj</td><td>30 bilete/s</td><td>60 bilete/s, høg detalj</td></tr>
+            <tr><td>Eldre spor som bilete</td><td>0,5 m (lite minne)</td><td>0,25 m</td><td>0,25 m</td></tr>
           </table>
           <div class="history">Berre visinga blir påverka – målingane, økta, rapportane og det som går til Office er like. Byter du,
             startar skjermen på nytt (berre når prepareringa er stoppa). Merkar du hakking eller at maskina heng etter, vel eitt nivå lågare.</div>
@@ -4116,7 +4121,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.214";
+      const APP_VERSION = "1.6.215";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -4273,6 +4278,114 @@
         coverGroup = L.layerGroup().addTo(map);
       coverPane.style.zIndex = 390;
       coverPane.style.opacity = 0.5;
+      // v1.6.215 (eigaren: «Gjer det som eit valg om 0,25 eller 0,5»): ELDRE SPOR SOM BILETE. Sporflater som er eldre enn
+      // 3 minutt blir teikna inn i bilete-ruter (200 × 200 m) med same fargar og i same rekkjefølgje, og tekne bort som
+      // flater. Kartet blir då ikkje tyngre gjennom økta. Berre visinga: punkta i økta, areal, rapportar, 3D og Office er
+      // uendra. Oppløysing 0,25 m (skarpare kantar) eller 0,5 m (¼ av minnet) – standard etter YTING (Lett 0,5 m).
+      const SPB = (function () {
+        const TILE_M = 200,
+          ALDER_MS = 180000,
+          MAKS_PER_RUNDE = 6000;
+        const CanvasOverlay = L.ImageOverlay.extend({
+          _initImage: function () {
+            let c = (this._image = this._url);
+            L.DomUtil.addClass(c, "leaflet-image-layer");
+            if (this._zoomAnimated) L.DomUtil.addClass(c, "leaflet-zoom-animated");
+            c.style.zIndex = "-1"; // under flatene som enno ikkje er slått saman (nyare spor ligg øvst, som før)
+            c.onselectstart = L.Util.falseFn;
+            c.onmousemove = L.Util.falseFn;
+          },
+        });
+        let q = [],
+          ruter = {},
+          o = null; // origo for rutenettet {lat, lon, dLat, dLon}
+        const add0 = coverGroup.addLayer.bind(coverGroup),
+          remove0 = coverGroup.removeLayer.bind(coverGroup),
+          clear0 = coverGroup.clearLayers.bind(coverGroup);
+        coverGroup.addLayer = function (l) {
+          l._spT = Date.now();
+          q.push(l);
+          return add0(l);
+        };
+        coverGroup.clearLayers = function () {
+          q = [];
+          Object.values(ruter).forEach((r) => map.removeLayer(r.ov));
+          ruter = {};
+          o = null;
+          return clear0();
+        };
+        function res() {
+          return cfg.sporRes === 0.5 || cfg.sporRes === 0.25 ? cfg.sporRes : YT.v === "lett" ? 0.5 : 0.25;
+        }
+        function rute(i, j, r) {
+          let k = i + "," + j + "," + r;
+          if (ruter[k]) return ruter[k];
+          let px = Math.round(TILE_M / r),
+            c = document.createElement("canvas");
+          c.width = c.height = px;
+          let s = o.lat + i * o.dLat,
+            w = o.lon + j * o.dLon,
+            ov = new CanvasOverlay(c, [[s, w], [s + o.dLat, w + o.dLon]], { pane: "coverPane", interactive: false }).addTo(map);
+          return (ruter[k] = { c, g: c.getContext("2d"), s, w, px, ov });
+        }
+        function teikn(l, r) {
+          let ll,
+            rad = 0;
+          if (l instanceof L.Circle) {
+            ll = [l.getLatLng()];
+            rad = l.getRadius();
+          } else ll = l.getLatLngs()[0] || [];
+          if (!ll.length) return;
+          let la = ll.map((p) => p.lat),
+            lo = ll.map((p) => p.lng),
+            mLat = rad / 111320,
+            mLon = rad / (111320 * Math.cos((o.lat * Math.PI) / 180));
+          let i0 = Math.floor((Math.min(...la) - mLat - o.lat) / o.dLat),
+            i1 = Math.floor((Math.max(...la) + mLat - o.lat) / o.dLat),
+            j0 = Math.floor((Math.min(...lo) - mLon - o.lon) / o.dLon),
+            j1 = Math.floor((Math.max(...lo) + mLon - o.lon) / o.dLon);
+          for (let i = i0; i <= i1; i++)
+            for (let j = j0; j <= j1; j++) {
+              let t = rute(i, j, r),
+                g = t.g,
+                kx = t.px / o.dLon,
+                ky = t.px / o.dLat,
+                top = t.s + o.dLat;
+              g.fillStyle = l.options.fillColor;
+              g.beginPath();
+              if (rad) g.arc((ll[0].lng - t.w) * kx, (top - ll[0].lat) * ky, rad / r, 0, 2 * Math.PI);
+              else ll.forEach((p, n) => g[n ? "lineTo" : "moveTo"]((p.lng - t.w) * kx, (top - p.lat) * ky));
+              g.closePath();
+              g.fill();
+            }
+        }
+        function slaaSaman() {
+          let grense = Date.now() - ALDER_MS,
+            n = 0,
+            r = res();
+          while (q.length && q[0]._spT < grense && n < MAKS_PER_RUNDE) {
+            let l = q.shift();
+            if (!coverGroup.hasLayer(l)) continue;
+            if (!o) {
+              let p = l.getLatLng ? l.getLatLng() : l.getLatLngs()[0][0],
+                dLat = TILE_M / 111320,
+                dLon = TILE_M / (111320 * Math.cos((p.lat * Math.PI) / 180));
+              o = { lat: p.lat - dLat / 2, lon: p.lng - dLon / 2, dLat, dLon };
+            }
+            teikn(l, r);
+            remove0(l);
+            n++;
+          }
+          return n;
+        }
+        setInterval(slaaSaman, 20000);
+        return {
+          res,
+          slaaSaman,
+          stat: () => ({ ventar: q.length, ruter: Object.keys(ruter).length, mb: Math.round(Object.values(ruter).reduce((a, t) => a + (t.px * t.px * 4) / 1e6, 0)) }),
+          _alder: (ms) => q.forEach((l) => (l._spT -= ms)), // berre til testing
+        };
+      })();
       // Estimat framfor maskina: eige, blekare lag
       const estPane = (map.createPane("estPane"), map.getPane("estPane")),
         estRenderer = L.canvas({ pane: "estPane", padding: YT.p.pad }),
@@ -7652,9 +7765,10 @@
           x.fps = await fps(3000);
           tilr = vurder(x);
           $("ytTilr").innerHTML =
-            "Tilrådd for denne PC-en: <b>" + NAMN[tilr.v] + "</b> <span style='color:#8fa9bd'>(målt " + Math.round(x.fps) + " bilete/s)</span><br>" + tilr.grunn.map(escH).join(" · ");
-          $("ytBruk").textContent = tilr.v === YT.v ? "DU BRUKAR ALT DET TILRÅDDE" : "BRUK TILRÅDD (" + NAMN[tilr.v] + ")";
-          $("ytBruk").disabled = tilr.v === YT.v;
+            "Tilrådd for denne PC-en: <b>" + NAMN[tilr.v] + "</b> · eldre spor " + (tilr.v === "lett" ? "0,5" : "0,25") + " m <span style='color:#8fa9bd'>(målt " + Math.round(x.fps) + " bilete/s)</span><br>" + tilr.grunn.map(escH).join(" · ");
+          let same = tilr.v === YT.v && SPB.res() === (tilr.v === "lett" ? 0.5 : 0.25);
+          $("ytBruk").textContent = same ? "DU BRUKAR ALT DET TILRÅDDE" : "BRUK TILRÅDD (" + NAMN[tilr.v] + ")";
+          $("ytBruk").disabled = same;
         }
         function escH(t) {
           return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -7667,14 +7781,23 @@
           if (preparing) return toast("Stopp prepareringa før du byter yting – skjermen må starte på nytt");
           cfg.yting = v;
           cfg.detail3d = D3[v];
+          cfg.sporRes = v === "lett" ? 0.5 : 0.25;
           toast("Yting: " + NAMN[v] + " – skjermen startar på nytt …");
           persistCfg(true).then(() => setTimeout(() => location.reload(), 600));
         }
         function sync() {
           ["lett", "normal", "kraftig"].forEach((k) => $("sysYt" + k[0].toUpperCase() + k.slice(1)).classList.toggle("on", YT.v === k));
+          $("sysSpb25").classList.toggle("on", SPB.res() === 0.25);
+          $("sysSpb50").classList.toggle("on", SPB.res() === 0.5);
+        }
+        function setRes(r) {
+          cfg.sporRes = r;
+          persistCfg();
+          sync();
+          toast("Eldre spor: " + String(r).replace(".", ",") + " m – gjeld spor som blir slått saman frå no av");
         }
         setTimeout(sync, 0);
-        return { open, close, set, sync, brukTilradd: () => tilr && set(tilr.v) };
+        return { open, close, set, setRes, sync, brukTilradd: () => tilr && (tilr.v === YT.v ? setRes(tilr.v === "lett" ? 0.5 : 0.25) : set(tilr.v)) };
       })();
       const NYV = (function () {
         const MOVE = ["depth", "skjerBox", "aheadBox", "nyTvers", "nyLangs", "tele"]; // rekkjefølgja i panelet
