@@ -32,6 +32,8 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
   ikkje på spørsmålet – kan endrast). `SNOWMAN_MIN` er uendra (API-et er bakoverkompatibelt).
 - **Merk:** maskiner med v1.6.215 eller eldre hentar heile repo-zip-en éin gong til. Den vesle pakka finst først når
   «stabil» blir flytt neste gong.
+- **Avgjerd (eigaren):** v1.6.216 blir merkt som **viktig** i `pc/stabil.json` (raudt vindauge). Maskiner med
+  v1.6.215 eller eldre har ikkje varselet enno – det verkar frå neste godkjende versjon.
 - **Testa:** `testoppdvarsel` (16), `testoppdatering` (liten pakke + reserve), alle 18 pc-testar, Office (24 testar),
   varselet i nettlesar (vanleg og viktig, prep, SEINARE), oppdatering 1.6.200 → 1.6.216 med den vesle pakka. Manualane
   (Snowdeep 14.2, Office 6.1) oppdaterte.

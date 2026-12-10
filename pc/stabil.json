@@ -1,10 +1,10 @@
 {
-  "versjon": "1.6.213",
-  "dato": "2026-12-09",
+  "versjon": "1.6.216",
+  "dato": "2026-12-10",
   "nytt": [
-    "Retta: svart kart når nord var låst i ny vising",
-    "UM981 på 10 Hz: maskina følgjer jamnare på kartet",
-    "«Siste trakking» i Flate-valet"
+    "Yting: Lett, Normal eller Kraftig – vel Lett på eldre PC-ar (Innst. › System, trykk «i» for tilråding)",
+    "Eldre spor blir slått saman til bilete, så kartet ikkje blir tyngre jo lenger økta varer",
+    "Varsel om ny versjon i maskina, og mindre nedlasting ved oppdatering"
   ],
-  "viktig": false
+  "viktig": true
 }
