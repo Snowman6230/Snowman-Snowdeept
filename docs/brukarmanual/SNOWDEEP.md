@@ -1,6 +1,6 @@
 ![](bilete/cover_snowdeep.png){width=100%}
 
-**Gjeld:** SNOWMAN Snowdeep v1.6.215 · **Oppdatert:** 10.12.2026 · **Utgjevar:** Alpindata
+**Gjeld:** SNOWMAN Snowdeep v1.6.216 · **Oppdatert:** 10.12.2026 · **Utgjevar:** Alpindata
 
 Manualen blir oppdatert kvar gong SNOWMAN Snowdeep blir endra. Versjonsnummeret i programmet står øvst til venstre
 under logoen. Er det nyare enn versjonen over, kan noko i programmet sjå annleis ut enn på bileta.
@@ -410,6 +410,35 @@ Windows-brannmuren (privat nettverk).
 
 Maskinene hentar alltid den versjonen Alpindata har prøvd og godkjent (greina «stabil»).
 
+## 14.2 Varsel om ny versjon
+
+SNOWMAN ser sjølv etter ny godkjend versjon: eitt minutt etter oppstart og så kvar 6. time når maskina har nett, og
+med ein gong ho får kontakt med SNOWMAN Office (Office sender det vidare). Ingenting blir henta eller endra før du
+trykkjer **HENT NO**.
+
+Er det ein ny versjon, kjem det ein **prikk på Meir** og knappen **⬆ Ny versjon** under SYSTEM:
+
+![Prikk på Meir og knappen Ny versjon (eksempel)](bilete/sd24_oppd_meir.jpg){width=90%}
+
+**Ny versjon** opnar Innst. › System. Øvst står kva som er nytt:
+
+![Varselet i Innst. › System (eksempel)](bilete/sd25_oppd_system.jpg){width=60%}
+
+| Knapp | |
+|---|---|
+| **HENT NO** | Hentar den nye versjonen og startar SNOWMAN på nytt (om lag eitt minutt). Innstillingar, terreng, kalibrering og historikk blir verande. |
+| **SEINARE** | Gøymer prikken i 12 timar. Varselet står framleis i Innst. › System. |
+
+Er det ei **viktig retting**, kjem eit raudt vindauge med ein gong prepareringa er stoppa:
+
+![Viktig retting (eksempel)](bilete/sd26_oppd_viktig.jpg){width=90%}
+
+Under preparering blir det aldri vist noko vindauge, og det går ikkje an å oppdatere. Varselet kjem att når du stoppar.
+Verkar ikkje den nye versjonen: **↶ GÅ TILBAKE TIL FØRRE VERSJON** (14).
+
+Oppdateringa hentar berre programmet for maskina (om lag 4 MB), ikkje heile pakka. Maskiner med v1.6.215 eller eldre
+hentar heile pakka (om lag 12 MB) éin gong til.
+
 ## 14.1 Yting – Lett, Normal eller Kraftig
 
 Hakkar kartet, eller heng maskina etter på ein eldre PC, vel du eit lågare nivå. Trykk **i** ved YTING, så måler
@@ -447,6 +476,7 @@ Berre visinga blir påverka. Målingane, økta, rapportane og det som går til O
 | Snødjupna hoppar ved bru, bekk, fylling | Terrengmodellen har bekk eller fylling under – ikkje GPS-feil. |
 | Konsollvindauget står med «Velg» | Trykk Esc. |
 | Ny versjon verkar ikkje | Innst. › System › **↶ GÅ TILBAKE TIL FØRRE VERSJON**. |
+| Prikk på Meir | Ny versjon er klar (14.2). Hent han når maskina står. |
 
 Send gjerne skjermbilete, feltlogg og rapporten frå FEILSØK RTK til Alpindata.
 

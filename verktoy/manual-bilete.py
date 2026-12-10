@@ -92,6 +92,28 @@ async def snowdeep(b):
     await pg.goto(SD + "hud"); await pg.wait_for_timeout(3000); await lagre(pg, "sd31_hud")
     await pg.goto(SD + "feilsok"); await pg.wait_for_timeout(4000); await lagre(pg, "sd32_feilsok")
     await pg.close()
+    await oppdvarsel(b)
+
+
+async def oppdvarsel(b):
+    """Oppdateringsvarselet (1.6.216): eksempelversjon, ingenting blir henta."""
+    pg = await b.new_page(viewport={"width": 1280, "height": 800})
+    E, W = pg.evaluate, pg.wait_for_timeout
+    await pg.goto(SD); await W(6000); await E("NYV.set('ny')"); await E("toggleBigBtn(false)")
+    await E("PROF.box('L',false)"); await E("PROF.box('T',false)")
+    if "STOPP" in await E("document.getElementById('nyPrepTxt').textContent"):
+        await E("togglePreparing()")
+    await W(1500)
+    eks = """{ok:true,ny:true,versjon:'1.6.216',ny_versjon:'1.6.217',dato:'2026-12-12',kjelde:'github',
+        nytt:['Døme: retta noko i kartet','Døme: ny knapp i Flate-valet'],viktig:%s}"""
+    await E("OPPD._vis(" + eks % "false" + ")"); await W(1200)
+    await E("NYV.meir(new MouseEvent('click'))"); await W(1200); await lagre(pg, "sd24_oppd_meir")
+    await E("NYV.meir(new MouseEvent('click'))"); await W(600)
+    await E("toggleSettings()"); await W(1500); await E("showTab('sys')"); await W(1200); await stort_innst(pg, 700)
+    await lagre(pg, "sd25_oppd_system", "#settings")
+    await E("toggleSettings()"); await W(800)
+    await E("OPPD._vis(" + eks % "true" + ")"); await W(1500); await lagre(pg, "sd26_oppd_viktig")
+    await pg.close()
 
 
 async def logg_inn(pg, url):

@@ -320,7 +320,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                        "snowman_min": SNOWMAN_MIN, "pakke": pk["versjon"] if pk else None,
                                        "pakke_info": {"versjon": pk["versjon"], "sha256": pk["sha256"],
                                                       "merknad": pk.get("merknad")} if pk else None,
-                                       "slett": st.slett_i_maskinene()},
+                                       "slett": st.slett_i_maskinene(),
+                                       # 1.5.4: godkjend versjon av SNOWMAN Snowdeep – varselet i maskina (Snowdeep 1.6.216)
+                                       "snowdeep": k.updates.info.get("stabil")},
                                       200 if ok else 403)
             if p == "maalingar":
                 mid = _safe(d.get("maskin"))

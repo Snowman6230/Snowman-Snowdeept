@@ -9,6 +9,33 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-10
 
+### SNOWMAN Snowdeep v1.6.216 og Office 1.5.4 – varsel om ny versjon i maskinene, og mindre nedlasting
+- **Bakgrunn (eigaren):** bad om ein analyse av korleis maskinene kan få varsel om oppdatering, og godkjende punkt 1–5:
+  varsel i maskina, varsel via Office, versjon per maskin i Office, kartet i Office på same versjon som maskinene, og
+  mindre nedlasting. Analysen viste at maskinene sidan ca. 23.10 har lasta ned heile repoet som zip (ca. 12 MB frå
+  «stabil», 18 MB frå «main»), sjølv om programmet i `pc/v1.6` berre er ca. 4 MB.
+- **Nytt:** `pc/stabil.json` – den godkjende versjonen (versjon, dato, kva som er nytt, `viktig`). Fila ligg i greina
+  «stabil» og blir lesen derifrå.
+- **Nytt (Snowdeep):** `oppdvarsel.py` ser etter ny godkjend versjon 1 min etter oppstart og kvar 6. time, og tek òg
+  imot versjonen frå Office i hjarteslaget. `GET /api/oppdatering` og `POST /api/oppdatering/sjekk`. Ved ny versjon:
+  prikk på Meir, knappen «⬆ Ny versjon», varsel øvst i Innst. › System med HENT NO / SEINARE (12 t). `viktig: true` gir
+  raudt vindauge. Aldri under preparering – varselet kjem att når prepareringa blir stoppa. Ingenting blir henta før
+  føraren trykkjer HENT NO. Git-installasjonar (utviklar) får ikkje varsel.
+- **Nytt:** liten oppdateringspakke `snowdeep-oppdatering.zip` (berre `pc/`, ca. 4 MB). Arbeidsflyten
+  `oppdatering-stabil.yml` byggjer ho og legg ho i utgåva «stabil» kvar gong greina «stabil» blir flytt
+  (`lag-pakkar.py --oppdatering`). `start_snowman.py` prøver den vesle pakka først og hentar heile repoet om ho manglar.
+- **Nytt (Office 1.5.4):** svaret på hjarteslaget har `snowdeep` (den godkjende versjonen). Maskinoversikta merkjer
+  maskiner med eldre Snowdeep med «eldre».
+- **Endra (Office 1.5.4):** kartet (`pc/`) følgjer no greina «stabil» i staden for «main», og blir aldri sett tilbake
+  til ein eldre versjon. Zip-installasjonar hentar kartet frå den vesle pakka.
+- **Avgjerd:** berre kartet i Office følgjer «stabil». Office sjølv (`kontor/`) følgjer framleis «main» (eigaren svarte
+  ikkje på spørsmålet – kan endrast). `SNOWMAN_MIN` er uendra (API-et er bakoverkompatibelt).
+- **Merk:** maskiner med v1.6.215 eller eldre hentar heile repo-zip-en éin gong til. Den vesle pakka finst først når
+  «stabil» blir flytt neste gong.
+- **Testa:** `testoppdvarsel` (16), `testoppdatering` (liten pakke + reserve), alle 18 pc-testar, Office (24 testar),
+  varselet i nettlesar (vanleg og viktig, prep, SEINARE), oppdatering 1.6.200 → 1.6.216 med den vesle pakka. Manualane
+  (Snowdeep 14.2, Office 6.1) oppdaterte.
+
 ### SNOWMAN Snowdeep v1.6.215 – eldre spor blir slått saman til bilete (0,25 m eller 0,5 m)
 - **Bakgrunn (eigaren):** kartet blir tyngre jo lenger økta varer (sjå v1.6.214). Eigaren spurde først om samanslåinga
   endrar korleis ein les trakka areal med snødjupne – svaret var nei (same fargar, same rekkjefølgje, fargane blir aldri

@@ -7,6 +7,9 @@
   `verktoy/lag-manualar.py`) og lastast opp til Google Disk › «Snowman komplett pakke» i rett mappe (BASE, OFFICE,
   SNOWDEEP, GPS-kort innstillingar). Sjå `docs/brukarmanual/LES-MEG.md`. Same mappe har installasjonspakkane (zip) –
   legg inn ny zip når ein versjon blir flytt til `stabil`.
+- **Oppdateringsvarsel (2026-12-10):** når `stabil` blir flytt, skal `pc/stabil.json` (versjon, dato, nytt, viktig) vere
+  oppdatert i den commiten `stabil` peikar på – maskinene les varselet derifrå. `viktig: true` berre for rettingar
+  eigaren seier er viktige. Arbeidsflyten `oppdatering-stabil.yml` byggjer då den vesle `snowdeep-oppdatering.zip`.
 - Gjeldande PC-versjon: `pc/v1.6/`. Ny versjon = ny mappe (`pc/v1.7/`), eldre versjonar blir ikkje endra.
 - Behald førargrensesnittet frå Driver v24. Ikkje lag nytt grensesnitt utan at eigaren ber om det.
 - Simulert snødjupne skal aldri sjå ut som ekte måling. Demo skal vere tydeleg merka.

@@ -3185,6 +3185,19 @@
       #ytDlg .tilr { background: #123a55; border: 2px solid #7dd3fc; border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
       #ytDlg .tilr b { font-size: 18px; }
       #ytDlg td.no { color: #7dd3fc; font-weight: 700; }
+      /* v1.6.216: varsel om ny versjon – aldri under preparering */
+      #nyMeirBtn.harOppd, .tool.harOppd { position: relative; }
+      #nyMeirBtn.harOppd::after { content: ""; position: absolute; top: 10px; right: 18px; width: 16px; height: 16px; border-radius: 50%;
+        background: #3b9bff; border: 2px solid #fff; }
+      #nyMeirBtn.harOppd.viktig::after { background: #e5484d; }
+      #oppdTool { background: #1e6fe0; color: #fff; } #oppdTool.viktig { background: #c62828; }
+      #oppdBox { border: 2px solid #3b9bff; background: #0f2f4a; border-radius: 10px; padding: 10px 12px; margin: 6px 0 12px; }
+      #oppdBox.viktig { border-color: #e5484d; background: #3a1214; }
+      #oppdBox b.tit { font-size: 16px; } #oppdBox ul { margin: 6px 0 8px 18px; padding: 0; }
+      #oppdDlg { position: fixed; inset: 0; z-index: 4001; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; }
+      #oppdDlg.hide { display: none; }
+      #oppdDlg .box { background: #3a1214; color: #fff; border: 2px solid #e5484d; border-radius: 12px; width: min(640px, 94vw); padding: 18px 20px; font-size: 15px; }
+      #oppdDlg h2 { margin: 0 0 8px; font-size: 20px; }
     </style>
   </head>
   <body>
@@ -3618,6 +3631,7 @@
           </div>
         </section>
         <section id="panelSys" class="panel">
+          <div id="oppdBox" class="hide"></div>
           <h3>TASTATUR PÅ SKJERMEN</h3>
           <div class="row">
             <span>Tastatur på skjermen når du trykkjer i eit skrivefelt</span
@@ -3972,7 +3986,8 @@
         ><button id="wxBtn" class="tool" onclick="WX.toggle()" title="Vêr og snøproduksjon (varsel frå MET). Trykk igjen for å lukke – alt anna går vidare i bakgrunnen."><i>❄</i>Vêr</button
         ><button id="aiBtn" class="tool" onclick="AIP.toggle()" title="Lokal AI: preparéringsråd – tidspunkt, snøflytting, hol i spora, kvalitet og snøproduksjon. Trykk igjen for å lukke."><svg class="aiIcon" viewBox="0 0 24 24"><path d="M12 2l1.8 5.4L19 9l-5.2 1.6L12 16l-1.8-5.4L5 9l5.2-1.6z" fill="#c9b8ff"/><path d="M19 14l.9 2.4 2.1.6-2.1.7L19 20l-.9-2.3-2.1-.7 2.1-.6z" fill="#7fd0ff"/><path d="M5 15l.7 1.8 1.6.5-1.6.6L5 20l-.7-2.1-1.6-.6 1.6-.5z" fill="#fff"/></svg>AI</button></div
         ><button class="toolMore" onclick="toolMore()" title="Fleire knappar – trykk for å bla">›</button
-        ><div class="toolFixed"><b class="meirHd">System</b><button class="tool" onclick="toggleSettings()"><i>⚙</i>Innst.</button
+        ><div class="toolFixed"><b class="meirHd">System</b><button id="oppdTool" class="tool hide" onclick="OPPD.opne()" title="Ny versjon av SNOWMAN Snowdeep"><i>⬆</i>Ny versjon</button
+        ><button class="tool" onclick="toggleSettings()"><i>⚙</i>Innst.</button
         ><button id="prepBtn" class="tool" onclick="togglePreparing()"><i>▶</i>Start prep</button
         ><button class="tool" onclick="resetSporKnapp()"><i>↺</i>Reset spor</button
         ><button id="fsBtn" class="tool" onclick="toggleFullscreen()"><i>⛶</i>Fullskjerm</button></div>
@@ -4092,6 +4107,16 @@
         <button class="btn" onclick="TRA.closeDlg()">TILBAKE TIL TEIKNINGA</button>
       </div>
       <div id="attrib" class="attrib">© Kartverket</div>
+      <div id="oppdDlg" class="hide" onclick="if (event.target === this) OPPD.seinare()">
+        <div class="box">
+          <h2 id="oppdDlgTit">Viktig retting</h2>
+          <div id="oppdDlgTxt"></div>
+          <div class="history" style="color:#f3d0d0">Prepareringa må vere stoppa. SNOWMAN startar på nytt etterpå (om lag 1 min). Innstillingar,
+            terreng, kalibrering og historikk blir verande, og «Gå tilbake til førre versjon» verkar som før.</div>
+          <button class="btn" style="background:#c62828;color:#fff" onclick="OPPD.hentNo()">HENT NO</button>
+          <button class="btn" onclick="OPPD.seinare()">SEINARE</button>
+        </div>
+      </div>
       <div id="ytDlg" class="hide" onclick="if (event.target === this) YTI.close()">
         <div class="box">
           <h2>YTING – kva bør eg velje?</h2>
@@ -4121,7 +4146,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.215";
+      const APP_VERSION = "1.6.216";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -7712,6 +7737,115 @@
          (snødjupna, skjeret, estimatet framfor, tverrprofilen og tala) inn i panelet til høgre og viser fem store knappar
          nede. Klassisk flyttar dei tilbake dit dei var. Ingen tal blir rekna annleis – berre plasseringa skil. */
       // v1.6.214: YTING – val og tilråding etter kor kraftig PC-en er (kjerner, minne, grafikk og målt biletfrekvens)
+      // v1.6.216: VARSEL OM NY VERSJON. Tenesta les pc/stabil.json i greina «stabil» (eller får det frå Office) – maskina
+      // spør sjølv, ingenting blir installert før føraren trykkjer HENT NO. Aldri synleg under preparering. Viktig retting:
+      // raudt, og ein dialog ved oppstart og når prepareringa blir stoppa. SEINARE skjuler merket i 12 timar.
+      const OPPD = (function () {
+        let st = null,
+          vistViktig = false;
+        const UK = "snowman_oppd_utsett";
+        async function hent(sjekk) {
+          try {
+            st = sjekk ? await api("api/oppdatering/sjekk", {}) : await fetch("api/oppdatering").then((x) => x.json());
+          } catch (e) {}
+          vis();
+        }
+        function utsett() {
+          try {
+            let u = JSON.parse(localStorage.getItem(UK) || "{}");
+            return u.v === st.ny_versjon && Date.now() - u.t < 12 * 3600e3;
+          } catch (e) {
+            return false;
+          }
+        }
+        function esc(t) {
+          return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+        }
+        function tekst() {
+          let d = st.dato ? " (" + st.dato.split("-").reverse().join(".") + ")" : "";
+          return (
+            "<b class='tit'>⬆ " + (st.viktig ? "Viktig retting: " : "Ny versjon: ") + "SNOWMAN Snowdeep v" + esc(st.ny_versjon) + d + "</b>" +
+            "<div class='history' style='margin:2px 0'>Du har v" + esc(st.versjon) + (st.kjelde === "office" ? " · melding frå SNOWMAN Office" : "") + "</div>" +
+            (st.nytt && st.nytt.length ? "<ul>" + st.nytt.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "")
+          );
+        }
+        function vis() {
+          let ny = !!(st && st.ny),
+            syn = ny && !preparing && !utsett();
+          ["nyMeirBtn", "oppdTool"].forEach((id) => {
+            let el = $(id);
+            if (!el) return;
+            el.classList.toggle("harOppd", syn && id === "nyMeirBtn");
+            el.classList.toggle("viktig", syn && st.viktig);
+          });
+          $("oppdTool").classList.toggle("hide", !syn);
+          let box = $("oppdBox");
+          box.classList.toggle("hide", !ny);
+          box.classList.toggle("viktig", ny && st.viktig);
+          if (ny) {
+            let h = tekst() +
+              (preparing
+                ? "<div class='history'>Stopp prepareringa for å hente den nye versjonen.</div>"
+                : "<button class='btn' onclick='OPPD.hentNo()'>HENT NO</button><button class='btn' onclick='OPPD.seinare()'>SEINARE</button>");
+            if (box.dataset.h !== h) {
+              box.dataset.h = h;
+              box.innerHTML = h;
+            }
+          }
+          if (ny && st.viktig && !preparing && !vistViktig && !utsett()) {
+            vistViktig = true;
+            opne();
+          }
+          if (preparing) lukk();
+        }
+        function opne() {
+          if (!st || !st.ny) return;
+          if (!st.viktig) {
+            // vanleg versjon: rett til Innst. › System, der varselet står øvst
+            (async () => {
+              if ($("settings").classList.contains("hide")) await toggleSettings();
+              if (!$("settings").classList.contains("hide")) showTab("sys");
+            })();
+            return;
+          }
+          $("oppdDlgTit").textContent = "Viktig retting – SNOWMAN Snowdeep v" + st.ny_versjon;
+          $("oppdDlgTxt").innerHTML = tekst().replace(/^<b class='tit'>[\s\S]*?<\/b>/, "");
+          $("oppdDlg").classList.remove("hide");
+        }
+        function lukk() {
+          $("oppdDlg").classList.add("hide");
+        }
+        async function hentNo() {
+          if (preparing) return toast("Stopp prepareringa før du hentar ny versjon");
+          lukk();
+          if ($("settings").classList.contains("hide")) await toggleSettings();
+          if ($("settings").classList.contains("hide")) return; // PIN-koden (førarmodus) vart ikkje godteken
+          showTab("sys");
+          await updateSnowman();
+          if (!$("updRestart").classList.contains("hide")) restartSnowman();
+        }
+        function seinare() {
+          try {
+            localStorage.setItem(UK, JSON.stringify({ v: st && st.ny_versjon, t: Date.now() }));
+          } catch (e) {}
+          lukk();
+          vis();
+        }
+        function prepStoppa() {
+          vistViktig = false; // viktig retting blir vist att når prepareringa er stoppa
+          hent(true);
+        }
+        setTimeout(() => hent(true), 5000);
+        setInterval(() => hent(false), 5 * 60e3);
+        setInterval(vis, 3000);
+        // _vis: berre for skjermbileta i manualen (verktoy/manual-bilete.py) – hentar ingenting
+        function _vis(s) {
+          st = s;
+          vistViktig = false;
+          vis();
+        }
+        return { hent, opne, lukk, hentNo, seinare, prepStoppa, st: () => st, _vis };
+      })();
       const YTI = (function () {
         const NAMN = { lett: "LETT", normal: "NORMAL", kraftig: "KRAFTIG" },
           D3 = { lett: "av", normal: "normal", kraftig: "hog" };
@@ -8303,6 +8437,7 @@
           setFixBox();
           updateFreeUI();
           setTimeout(() => TRA.refresh(), 1500);
+          setTimeout(() => OPPD.prepStoppa(), 4000); // v1.6.216: sjå etter ny versjon når føraren har stoppa
           toast(n >= 2 ? "Preparering stoppa og lagra (" + n + " punkt) – du kan no snu og flytte visinga" : "Preparering stoppa – for få GPS-punkt til å lagre økt");
           return;
         }

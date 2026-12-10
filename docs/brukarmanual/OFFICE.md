@@ -1,7 +1,7 @@
 ![](bilete/cover_office.png){width=100%}
 
-**Gjeld:** SNOWMAN Office 1.5.3 (mappa `kontor/v1.0`), kart og anlegg = SNOWMAN Snowdeep v1.6.213 ·
-**Oppdatert:** 09.12.2026 · **Utgjevar:** Alpindata
+**Gjeld:** SNOWMAN Office 1.5.4 (mappa `kontor/v1.0`), kart og anlegg = godkjend SNOWMAN Snowdeep (no v1.6.213) ·
+**Oppdatert:** 10.12.2026 · **Utgjevar:** Alpindata
 
 Manualen blir oppdatert kvar gong SNOWMAN Office eller kartet blir endra. Bileta er tekne med testdata og ei simulert
 maskin.
@@ -149,6 +149,17 @@ eit **gult varsel** øvst med **Oppdater no**:
 
 - **Berre kartet er nytt** (vanlegast): berre kartet startar på nytt. Maskinene merkar ingenting.
 - **Office er nytt:** heile Office startar på nytt (nokre sekund).
+
+Kartet følgjer den versjonen av SNOWMAN Snowdeep som Alpindata har godkjent for maskinene (greina «stabil»), så kartet
+og maskinene er like. Office sjølv følgjer siste versjon. Kartet blir aldri sett tilbake til ein eldre versjon.
+
+## 6.1 Varsel til maskinene
+
+Office sender den godkjende versjonen av SNOWMAN Snowdeep vidare til maskinene kvar gong dei melder seg. Maskinene viser
+då sjølv eit varsel om ny versjon (sjå manualen for SNOWMAN Snowdeep, 14.2). Føraren vel når det skal hentast.
+
+I **Oversikt › Maskiner** viser kolonnen **Snowdeep** versjonen i kvar maskin. Står det **eldre** ved sida av, har
+maskina ikkje henta den godkjende versjonen enno.
 
 Data blir aldri rørte, og korreksjonane i Base blir ikkje påverka.
 

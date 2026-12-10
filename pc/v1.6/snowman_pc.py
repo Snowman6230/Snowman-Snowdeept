@@ -12,7 +12,7 @@ No third-party packages required for the core service.
 Windows COM ports are supported through a tiny PowerShell serial bridge if pyserial
 is not installed; installing pyserial is recommended for reliable binary RTCM.
 """
-VERSION="1.6.215"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
+VERSION="1.6.216"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
 import sys
 import argparse, base64, shutil, collections, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
 from pathlib import Path
@@ -102,6 +102,8 @@ except ImportError as e:
     TR=TRA=FUEL=OBJ=None; TRA_ERR=str(e)
 import kontorkopling as KK   # v1.6.136/137: anleggspakke frå kontoret (SNOWMAN Office)
 KONTOR=KK.KontorKopling(DATA,VERSION,LOG.event)
+import oppdvarsel   # v1.6.216: varsel om ny godkjend versjon (pc/stabil.json i greina «stabil», eller via Office)
+VARSEL=oppdvarsel.Varsel(VERSION,DATA)
 STYRT_TXT=("Styrt frå kontoret (SNOWMAN Office): trasear, forbodne område og kontrollpunkt blir endra på kontorsida. "
            "Send eit forslag, eller slå av koplinga til Office i Innst. › Trasear.")
 def kontor_styrt(): return KONTOR.styrt(CFG) and MODUS[0]!="kontor"
@@ -1360,6 +1362,10 @@ class API(http.server.BaseHTTPRequestHandler):
                 r=[{"port":p.device,"desc":p.description or "","hwid":p.hwid or ""} for p in sorted(list_ports.comports(),key=lambda p:p.device)]
             except Exception: r=[]
             self.headers_ok(); self.wfile.write(json.dumps({"ok":True,"ports":r}).encode()); return
+        if u.path=="/api/oppdatering":   # v1.6.216: er det ein ny godkjend versjon? (føraren vel sjølv HENT NO)
+            VARSEL.fra_office(getattr(KONTOR,"snowdeep_stabil",None))
+            r=VARSEL.status() if MODUS[0]!="kontor" else {"ok":True,"ny":False,"kanal":"office"}
+            self.headers_ok(); self.wfile.write(json.dumps(r).encode()); return
         if u.path=="/api/tilbake-info":   # v1.6.193: kva «Gå tilbake» går til, og kva oppdateringskanal maskina følgjer
             import start_snowman as SS
             git=(Path(__file__).resolve().parent.parent.parent/".git").exists()
@@ -2106,6 +2112,12 @@ class API(http.server.BaseHTTPRequestHandler):
             except Exception as e:
                 self.headers_ok(400); self.wfile.write(json.dumps({"ok":False,"error":str(e)}).encode())
             return
+        if self.path=="/api/oppdatering/sjekk":   # v1.6.216: sjekk no (t.d. når prepareringa blir stoppa) – høgst kvart 10. min
+            if MODUS[0]=="kontor":
+                self.headers_ok(); self.wfile.write(b'{"ok":true,"ny":false}'); return
+            VARSEL.fra_office(getattr(KONTOR,"snowdeep_stabil",None))
+            r=VARSEL.sjekk()
+            self.headers_ok(); self.wfile.write(json.dumps(r).encode()); return
         if self.path=="/api/update" and MODUS[0]=="kontor":   # v1.6.140: i kontormodus oppdaterer SNOWMAN Office begge
             try:
                 d=kontor_lokal("/api/v1/oppdater",{},timeout=600)
@@ -2677,6 +2689,7 @@ def main():
         threading.Thread(target=serial_loop,daemon=True).start()
         threading.Thread(target=ntrip_loop,daemon=True).start()
         motor_start()
+        VARSEL.start()
     threading.Thread(target=export_loop,daemon=True).start()
     threading.Thread(target=kontor_live_loop,daemon=True).start()
     print(f"SNOWMAN Snowdeep v{VERSION} køyrer: http://127.0.0.1:{a.http_port}"+(" (OFFICE-MODUS)" if MODUS[0]=="kontor" else ""))

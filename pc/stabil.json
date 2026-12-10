@@ -1,0 +1,10 @@
+{
+  "versjon": "1.6.213",
+  "dato": "2026-12-09",
+  "nytt": [
+    "Retta: svart kart når nord var låst i ny vising",
+    "UM981 på 10 Hz: maskina følgjer jamnare på kartet",
+    "«Siste trakking» i Flate-valet"
+  ],
+  "viktig": false
+}

@@ -168,6 +168,9 @@ def kanal():
 
 
 ZIP_URL = GH + "main.zip"   # (eldre namn – oppdater() brukar GH + kanal())
+# v1.6.216: lita oppdateringspakke for «stabil» (berre pc/, same mappeoppsett som GitHub-zipen), laga av GitHub
+# (.github/workflows/oppdatering-stabil.yml) kvar gong greina «stabil» blir flytt. Manglar ho: heile repoet som før.
+STABIL_ZIP = "https://github.com/Snowman6230/Snowman-Snowdeept/releases/download/stabil/snowdeep-oppdatering.zip"
 # v1.6.193: «Gå tilbake» går til versjonen maskina hadde FØR siste oppdatering – ein lokal kopi (verkar utan nett).
 FORRIGE_ZIP = HERE / "data" / "forrige-versjon.zip"
 # v1.6.157: «Gå tilbake til førre versjon». Greina på GitHub med den siste versjonen som er kjend god i bakken.
@@ -324,10 +327,20 @@ def oppdater():
     else:
         k = kanal()
         print(f"Lastar ned siste {'godkjende ' if k == 'stabil' else ''}versjon frå GitHub (greina «{k}») …")
-        try:
-            data = _last_ned(GH + k + ".zip")
-        except Exception as e:
-            return print(f"Fekk ikkje lasta ned ({e}). Sjekk at PC-en er på nett.")
+        data = None
+        if k == "stabil":   # v1.6.216: lita pakke med berre pc/ (ca. 4 MB) i staden for heile repoet (12–18 MB)
+            try:
+                d = _last_ned(STABIL_ZIP)
+                if _ny_versjon(d):
+                    data = d
+                    print(f"Henta den vesle oppdateringspakka ({len(d) / 1e6:.1f} MB).")
+            except Exception as e:
+                print(f"(Fann ikkje den vesle pakka – hentar heile repoet: {e})")
+        if data is None:
+            try:
+                data = _last_ned(GH + k + ".zip")
+            except Exception as e:
+                return print(f"Fekk ikkje lasta ned ({e}). Sjekk at PC-en er på nett.")
         try:   # v1.6.193: kopi av versjonen som køyrer no, så «Gå tilbake» kan leggje han tilbake (utan nett)
             if _ny_versjon(data) not in (None, old):
                 _lagre_kopi(_kopi_av_no())

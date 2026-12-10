@@ -150,10 +150,27 @@ def sjekk_bat() -> None:
         sys.exit("Stoppa: desse .bat-filene manglar Windows-linjeskift (CRLF): " + ", ".join(feil))
 
 
+def lag_oppdatering(ut: Path) -> Path:
+    """v1.6.216: lita oppdateringspakke for maskinene – berre pc/, med same mappeoppsett som GitHub-zipen av greina
+    («Snowman-Snowdeept-stabil/pc/...»), så start_snowman.py kan bruke same utpakking. Blir lagd på utgivinga «stabil»
+    kvar gong greina «stabil» blir flytt (.github/workflows/oppdatering-stabil.yml)."""
+    pc = ROT / "pc"
+    appar = sorted(d.name for d in pc.iterdir() if (d / "start_snowman.py").exists())
+    versjon = _versjon(pc / appar[-1] / "snowman_pc.py", r'VERSION\s*=\s*"([^"]+)"')
+    zp = ut / "snowdeep-oppdatering.zip"
+    with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED) as z:
+        n = _skriv(z, pc, "Snowman-Snowdeept-stabil/pc")
+    print(f"{zp.name}: v{versjon}, {n} filer, {zp.stat().st_size / 1e6:.1f} MB")
+    return zp
+
+
 def main() -> None:
     sjekk_bat()
-    ut = Path(sys.argv[1]) if len(sys.argv) > 1 else ROT / "dist"
+    ut = Path(sys.argv[1]) if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else ROT / "dist"
     ut.mkdir(parents=True, exist_ok=True)
+    if "--oppdatering" in sys.argv:
+        lag_oppdatering(ut)
+        return
     lag_snodjupne(ut)
     lag_base(ut)
     lag_kontor(ut)

@@ -149,6 +149,17 @@ class TestApi(KontorCase):
         self.assertNotIn("ai", d)
         self.assertNotIn("ai", self.call("/api/status", key=self.kkey)[1])
 
+    def test_snowdeep_varsel_i_hjarteslaget(self):
+        """1.5.4: svaret på hjarteslaget har godkjend Snowdeep-versjon (stabil.json) – varselet i maskina (1.6.216)."""
+        c, d = self.call("/api/v1/maskin", {"id": "PB1", "versjon": "1.6.213"}, self.mkey)
+        self.assertIn("snowdeep", d)
+        self.assertIsNone(d["snowdeep"])                       # ikkje sjekka enno
+        self.k.updates.info["stabil"] = {"versjon": "1.6.216", "dato": "2026-12-10", "nytt": ["A"], "viktig": False}
+        c, d = self.call("/api/v1/maskin", {"id": "PB1", "versjon": "1.6.213"}, self.mkey)
+        self.assertEqual(d["snowdeep"]["versjon"], "1.6.216")
+        st = self.call("/api/status", key=self.kkey)[1]
+        self.assertEqual(st["oppdatering"]["stabil"]["versjon"], "1.6.216")
+
     def test_maskinporten(self):
         """Port 8791 (ute i bakken): berre maskin-API-et, berre rolla maskin. Kontorsida blir aldri opna her."""
         port = self.k.maskin_srv.server_address[1]
@@ -457,6 +468,38 @@ class TestDiverse(unittest.TestCase):
         h = konfig.hash_pw("hemmeleg")
         self.assertTrue(konfig.check_pw("hemmeleg", h))
         self.assertNotIn("hemmeleg", h)
+
+
+class TestOppdateringStabil(unittest.TestCase):
+    """1.5.4: kartet følgjer «stabil» – aldri eldre kart enn det som er installert."""
+
+    def test_urlar_peikar_paa_stabil(self):
+        import oppdatering as O
+        self.assertIn("/stabil/pc/", O.PC_RAW_URL)
+        self.assertIn("ref=stabil", O.PC_LIST_URL)
+        self.assertIn("/stabil/pc/stabil.json", O.STABIL_JSON_URL)
+        self.assertIn("main.zip", O.ZIP_URL)                   # Office sjølv følgjer «main»
+
+    def test_zip_versjon_og_skriving(self):
+        import io as _io
+        import zipfile as _zf
+        import oppdatering as O
+        b = _io.BytesIO()
+        with _zf.ZipFile(b, "w") as z:
+            z.writestr("Snowman-Snowdeept-stabil/pc/v1.6/snowman_pc.py", 'VERSION="1.6.216"\n')
+            z.writestr("Snowman-Snowdeept-stabil/pc/v1.6/data/ui-config.json", "{}")
+        self.assertEqual(O._zip_pc_versjon(b.getvalue()), "1.6.216")
+        with tempfile.TemporaryDirectory() as d:
+            gammal = O.REPO
+            O.REPO = Path(d)
+            try:
+                n = O._skriv_zip(b.getvalue(), ("pc",))
+                self.assertEqual(n, 1)                         # data/ blir aldri skriven
+                self.assertTrue((Path(d) / "pc" / "v1.6" / "snowman_pc.py").exists())
+                self.assertFalse((Path(d) / "pc" / "v1.6" / "data").exists())
+                self.assertEqual(O._skriv_zip(b.getvalue(), ("kontor",)), 0)
+            finally:
+                O.REPO = gammal
 
 
 if __name__ == "__main__":

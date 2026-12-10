@@ -1,0 +1,30 @@
+# v1.6.216: lita oppdateringspakke til maskinene (berre pc/, ca. 4 MB) kvar gong greina «stabil» blir flytt.
+# SNOWMAN Snowdeep (Hent siste versjon) hentar releases/download/stabil/snowdeep-oppdatering.zip først, og heile
+# repoet som før om ho manglar. Sjå verktoy/lag-pakkar.py (lag_oppdatering) og pc/v1.6/start_snowman.py (oppdater).
+name: Oppdatering stabil
+on:
+  push:
+    branches: [stabil]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: oppdatering-stabil
+  cancel-in-progress: true
+jobs:
+  pakke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Lag oppdateringspakka
+        run: python verktoy/lag-pakkar.py dist --oppdatering
+      - name: Legg ho på utgivinga «stabil»
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view stabil >/dev/null 2>&1 || gh release create stabil --title "Godkjend versjon (stabil)" --latest=false \
+            --notes "Oppdateringspakka maskinene hentar (berre pc/). Blir laga på nytt kvar gong greina «stabil» blir flytt."
+          gh release upload stabil dist/snowdeep-oppdatering.zip --clobber

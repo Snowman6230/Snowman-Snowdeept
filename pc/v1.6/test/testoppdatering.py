@@ -1,4 +1,4 @@
-"""v1.6.193: oppdatering frå greina «stabil», lokal kopi av førre versjon, og «gå tilbake» (fram og tilbake) utan nett.
+"""v1.6.193 (1.6.216: liten oppdateringszip først, heile repoet som reserve): oppdatering frå greina «stabil», lokal kopi av førre versjon, og «gå tilbake» (fram og tilbake) utan nett.
 Køyrer i ein mellombels kopi av pc-mappa (zip-installasjon, utan git)."""
 import importlib, io, os, re, shutil, sys, tempfile, zipfile
 from pathlib import Path
@@ -31,7 +31,7 @@ urls = []
 SS._last_ned = lambda url: (urls.append(url), NY)[1]
 assert SS.kanal() == "stabil"
 SS.oppdater()
-assert urls and urls[-1].endswith("/stabil.zip"), urls
+assert urls and urls[0].endswith("/snowdeep-oppdatering.zip") and len(urls) == 1, urls   # 1.6.216: liten zip først
 assert SS.version() == new, SS.version()
 assert SS.forrige_versjon() == old, SS.forrige_versjon()
 SS.tilbake()                                   # utan nett: _last_ned skal ikkje bli kalla
@@ -39,6 +39,14 @@ assert SS.version() == old and len(urls) == 1, (SS.version(), urls)
 assert SS.forrige_versjon() == new
 SS.tilbake()                                   # fram att
 assert SS.version() == new and SS.forrige_versjon() == old
+# 1.6.216: manglar den vesle zip-en (t.d. før første flytting av «stabil»), blir heile repo-zip-en henta
+urls.clear()
+SS._last_ned = lambda url: (urls.append(url), NY if url.endswith("/stabil.zip") else (_ for _ in ()).throw(OSError("404")))[1]
+SS.tilbake()                                   # tilbake til old, så det finst noko nytt å hente
+assert SS.version() == old
+urls.clear()
+SS.oppdater()
+assert urls[-1].endswith("/stabil.zip") and SS.version() == new, (urls, SS.version())
 (app / "data").mkdir(exist_ok=True)
 (app / "data" / "oppdatering.json").write_text('{"kanal": "main"}')
 assert SS.kanal() == "main"

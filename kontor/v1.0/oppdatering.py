@@ -32,8 +32,13 @@ HERE = Path(__file__).resolve().parent            # kontor/v1.0
 REPO = HERE.parent.parent
 ZIP_URL = "https://github.com/Snowman6230/Snowman-Snowdeept/archive/refs/heads/main.zip"
 RAW_URL = "https://raw.githubusercontent.com/Snowman6230/Snowman-Snowdeept/main/kontor/{ver}/konfig.py"
-PC_RAW_URL = "https://raw.githubusercontent.com/Snowman6230/Snowman-Snowdeept/main/pc/{ver}/snowman_pc.py"
-PC_LIST_URL = "https://api.github.com/repos/Snowman6230/Snowman-Snowdeept/contents/pc?ref=main"
+# 1.5.4: kartet (SNOWMAN Snowdeep i pc/) følgjer greina «stabil» – same godkjende versjon som maskinene. Office sjølv
+# (kontor/) følgjer framleis «main».
+PC_RAW_URL = "https://raw.githubusercontent.com/Snowman6230/Snowman-Snowdeept/stabil/pc/{ver}/snowman_pc.py"
+PC_LIST_URL = "https://api.github.com/repos/Snowman6230/Snowman-Snowdeept/contents/pc?ref=stabil"
+STABIL_JSON_URL = "https://raw.githubusercontent.com/Snowman6230/Snowman-Snowdeept/stabil/pc/stabil.json"
+STABIL_ZIP_URL = "https://github.com/Snowman6230/Snowman-Snowdeept/releases/download/stabil/snowdeep-oppdatering.zip"
+STABIL_REPO_ZIP = "https://github.com/Snowman6230/Snowman-Snowdeept/archive/refs/heads/stabil.zip"
 PC = REPO / "pc"
 SKIP = {"data", ".venv", "__pycache__"}
 
@@ -95,6 +100,19 @@ def latest_kart(timeout=15):
     return mappe, _pc_ver_text(_get(PC_RAW_URL.format(ver=mappe), timeout))
 
 
+def latest_stabil(timeout=15):
+    """pc/stabil.json i greina «stabil»: godkjend versjon av SNOWMAN Snowdeep, dato, kva er nytt og om det er ei viktig
+    retting. Blir sendt vidare til maskinene i svaret på hjarteslaget (varselet i maskina, Snowdeep 1.6.216)."""
+    import json
+    d = json.loads(_get(STABIL_JSON_URL, timeout))
+    if not isinstance(d, dict) or not re.fullmatch(r"\d+(\.\d+){1,3}", str(d.get("versjon", ""))):
+        raise ValueError("ugyldig stabil.json")
+    nytt = d.get("nytt") or []
+    nytt = [nytt] if isinstance(nytt, str) else nytt
+    return {"versjon": str(d["versjon"]), "dato": str(d.get("dato") or "")[:10], "nytt": [str(x)[:300] for x in nytt][:8],
+            "viktig": bool(d.get("viktig"))}
+
+
 def _pc_apps(names):
     """Versjonsmapper i pc/ som kan køyrast (har snowman_pc.py) – ikkje dei gamle prototypane."""
     return {n.split("/")[2] for n in names if n.count("/") == 3 and n.endswith("/snowman_pc.py") and n.split("/")[1] == "pc"}
@@ -136,34 +154,28 @@ def apply(log=print):
             return False, "\n".join(out), False
     else:
         say("Lastar ned siste versjon frå GitHub …")
+        hent = lambda url, t=180: nett.urlopen(urllib.request.Request(url, headers={"User-Agent": "SNOWMAN Office"}),
+                                               timeout=t).read()
         try:
-            data = nett.urlopen(urllib.request.Request(ZIP_URL, headers={"User-Agent": "SNOWMAN Office"}),
-                                timeout=180).read()
+            data = hent(ZIP_URL)                       # Office (kontor/) frå «main»
         except Exception as e:
             say(f"Fekk ikkje lasta ned: {nett.forklar(e)}")
             return False, "\n".join(out), False
-        n = 0
-        with zipfile.ZipFile(io.BytesIO(data)) as z:
-            apps = _pc_apps(z.namelist())
-            for m in z.infolist():
-                parts = m.filename.split("/")
-                # kontor/ (Office) og pc/<versjon> (SNOWMAN Snowdeep – kart og anlegg i kontormodus)
-                if m.is_dir() or len(parts) < 3 or parts[1] not in ("kontor", "pc"):
-                    continue
-                rel = parts[2:]
-                if parts[1] == "pc" and (len(rel) < 2 or rel[0] not in apps):
-                    continue
-                if SKIP & set(rel):
-                    continue
-                dst = REPO.joinpath(parts[1], *rel)
-                new = z.read(m)
-                if dst.exists() and dst.read_bytes() == new:
-                    continue
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                tmp = dst.with_suffix(dst.suffix + ".ny")
-                tmp.write_bytes(new)
-                tmp.replace(dst)
-                n += 1
+        kart = None                                    # kartet (pc/) frå «stabil» – den vesle pakka først
+        for url in (STABIL_ZIP_URL, STABIL_REPO_ZIP):
+            try:
+                d = hent(url)
+                with zipfile.ZipFile(io.BytesIO(d)) as z:
+                    if _pc_apps(z.namelist()):
+                        kart = d
+                        break
+            except Exception:
+                continue
+        if kart is None:
+            say("Fann ikkje den godkjende versjonen av kartet (greina «stabil») – kartet blir ikkje oppdatert no.")
+        elif vtuple(_zip_pc_versjon(kart) or "0") <= vtuple(old_kart or "0"):
+            kart = None                                # aldri eldre kart enn det som er installert (t.d. frå «main» før 1.5.4)
+        n = _skriv_zip(data, ("kontor",)) + (_skriv_zip(kart, ("pc",)) if kart else 0)
         say(f"{n} filer oppdaterte.")
     req = HERE / "requirements.txt"
     if req.exists():
@@ -181,6 +193,45 @@ def apply(log=print):
     return changed, "\n".join(out), kart_changed
 
 
+def _zip_pc_versjon(data):
+    """VERSION i nyaste pc/v*/snowman_pc.py i ein GitHub-zip (eller None)."""
+    best = None
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        for n in z.namelist():
+            p = n.split("/")
+            if len(p) == 4 and p[1] == "pc" and p[3] == "snowman_pc.py":
+                v = _pc_ver_text(z.read(n).decode("utf-8", "ignore"))
+                if v and (best is None or vtuple(v) > vtuple(best)):
+                    best = v
+    return best
+
+
+def _skriv_zip(data, delar):
+    """Skriv berre endra filer frå ein GitHub-zip (<rot>/kontor/... og/eller <rot>/pc/...). data/ og .venv blir aldri rørte."""
+    n = 0
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        apps = _pc_apps(z.namelist())
+        for m in z.infolist():
+            parts = m.filename.split("/")
+            if m.is_dir() or len(parts) < 3 or parts[1] not in delar:
+                continue
+            rel = parts[2:]
+            if parts[1] == "pc" and (len(rel) < 2 or rel[0] not in apps):
+                continue
+            if SKIP & set(rel):
+                continue
+            dst = REPO.joinpath(parts[1], *rel)
+            new = z.read(m)
+            if dst.exists() and dst.read_bytes() == new:
+                continue
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            tmp = dst.with_suffix(dst.suffix + ".ny")
+            tmp.write_bytes(new)
+            tmp.replace(dst)
+            n += 1
+    return n
+
+
 def _read_version():
     m = re.search(r'^VERSION = "([^"]+)"', (HERE / "konfig.py").read_text("utf-8"), re.M)
     return m.group(1) if m else VERSION
@@ -196,7 +247,7 @@ class Updates:
         self.restart_kart = restart_kart
         # ny = ny Office-versjon (eller None), ny_kart = ny versjon av kartet (SNOWMAN Snowdeep), tilgjengeleg = ein av dei
         self.info = {"versjon": VERSION, "kart": kart_versjon(), "ny": None, "ny_kart": None, "tilgjengeleg": False,
-                     "sjekka": None, "feil": "", "koyrer": False}
+                     "sjekka": None, "feil": "", "koyrer": False, "stabil": None}
         self.lock = threading.Lock()
         self._varsla = None
 
@@ -205,6 +256,10 @@ class Updates:
         try:
             v = latest_version()
             _, kv = latest_kart()
+            try:
+                self.info["stabil"] = latest_stabil()     # godkjend Snowdeep-versjon – til maskinene og maskinoversikta
+            except Exception:
+                pass
             self.info.update(sjekka=time.time(), feil="",
                              ny=v if v and vtuple(v) > vtuple(VERSION) else None,
                              ny_kart=kv if kv and vtuple(kv) > vtuple(self.info["kart"] or "0") else None)

@@ -199,6 +199,7 @@ class KontorKopling:
         self.avvist = self._read("avvist.json") or None     # {"versjon", "sha256"} – angra eller sletta i maskina
         self.slett_ordre = bool((self._read("slett.json") or {}).get("slett"))   # kontoret har bede om sletting
         self.office_pakke = None                            # aktiv pakke på kontoret (frå hjarteslaget)
+        self.snowdeep_stabil = None                         # v1.6.216: godkjend Snowdeep-versjon frå Office
         self.varsel = None                                  # {"t", "tekst"} – melding til føraren (t.d. sletta frå kontoret)
         self.via = None                                     # «lokal» (wifi) eller «ute» – kvar Office sist svarte
         self._pref = (None, 0.0)                            # (vegen som sist verka, tid)
@@ -613,6 +614,8 @@ class KontorKopling:
             return
         pk = r.get("pakke_info") or ({"versjon": r.get("pakke")} if r.get("pakke") else None)
         self.office_pakke = pk
+        # v1.6.216: Office fortel kva versjon av SNOWMAN Snowdeep som er godkjend (stabil.json) – til varselet i maskina
+        self.snowdeep_stabil = r.get("snowdeep") if isinstance(r.get("snowdeep"), dict) else None
         if r.get("slett") and (self.aktiv or self.ventar) and not self.slett_ordre:
             self.slett_ordre = True
             self._write("slett.json", {"slett": True, "t": time.strftime("%Y-%m-%d %H:%M")})
