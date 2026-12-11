@@ -82,6 +82,14 @@ Rapporten kan òg få ei utskriftsvennleg side (PDF) i tillegg til CSV.
 
 **Status:** bestemt av eigaren 2026-10-06, kjem etter anleggspakka (v1.7).
 
+**Status 2026-12-11 – eigaren: «Vi venter.»** Halvvegs på plass, resten ventar:
+- **Ferdig:** kvar maskin sender posisjon, status og snødjupnemålingar (berre RTK FIX) til SNOWMAN Office kvart 10. s når
+  sanntid er på, med kø når dekninga er borte. Kartet i Office viser alle maskinene i sanntid og dei delte målingane
+  siste 12 t. Anleggspakka går ut til maskinene (Office 1.5.2, avgjerd 11).
+- **Ventar:** maskinene hentar ikkje noko frå dei andre. Føraren ser ikkje dei andre maskinene eller snødjupna dei har
+  målt, og prosent preparert gjeld berre eiga maskin. Når dette blir teke opp att: analyse først (kor ofte maskina hentar,
+  korleis det blir vist utan å rote til førarskjermen, og kva som skjer utan dekning), så endring. Reglane under gjeld.
+
 To eller fleire maskiner med SNOWMAN deler målingane sine. Kjem ei maskin over eit område ei anna maskin har preparert dei
 **siste 12 timane**, veit systemet snødjupna der, og prosent preparert / uprepart areal gjeld heile flåten.
 

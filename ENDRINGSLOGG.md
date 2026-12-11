@@ -9,6 +9,11 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ## 2026-12-11
 
+### Avgjerd: deling mellom maskinene ventar (VEGEN-VIDARE kap. 6)
+- **Spørsmål (eigaren):** «Om det er fleire maskiner i anlegget ser dei kvarandre i sanntid også?» Svar: nei – berre
+  Office ser alle maskinene og dei delte målingane. Maskinene hentar ikkje noko frå kvarandre.
+- **Avgjerd (eigaren):** «Vi venter.» Status og kva som står att er førte inn i kap. 6. Ingen kodeendring.
+
 ### «stabil» flytt til v1.6.218 (323dc36)
 - **Avgjerd (eigaren):** «ja lag som stabil, lite hakking no». Feltlogg 11.12 08:17–08:27 (PC med Intel HD 620, Flate på,
   72 t, 22–49 km/t): 1 hol over 0,5 s (0,55 s) på 8 min, mot 19–26 i minuttet med v1.6.212 kvelden før. Ingen
