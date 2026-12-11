@@ -7,6 +7,21 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ---
 
+## 2026-12-11
+
+### «stabil» flytt til v1.6.218 (323dc36)
+- **Avgjerd (eigaren):** «ja lag som stabil, lite hakking no». Feltlogg 11.12 08:17–08:27 (PC med Intel HD 620, Flate på,
+  72 t, 22–49 km/t): 1 hol over 0,5 s (0,55 s) på 8 min, mot 19–26 i minuttet med v1.6.212 kvelden før. Ingen
+  «tenesta heng etter mottakaren». Merkt som **viktig** i `pc/stabil.json`.
+- Arbeidsflyten laga `snowdeep-oppdatering.zip` (v1.6.218). Nye `SNOWMAN-Snowdeep.zip` (v1.6.218) og
+  `SNOWMAN-Office.zip` (1.5.4) på Google Disk; dei gamle er i papirkorga.
+- **Merk:** utgåva «stabil» har laga ein tagg med same namn som greina. `git push origin <commit>:stabil` blir då
+  avvist (tvetydig) – bruk `git push origin <commit>:refs/heads/stabil`. Lenkjene til maskinene (raw/stabil og
+  refs/heads/stabil.zip) gir greina (sjekka 11.12). Taggen peikar på c86ae6b og er ikkje flytt (krev tvungen push –
+  eigaren avgjer).
+- **Tilbakemelding (eigaren):** trakkesporet heng litt etter maskina, mest i høgare fart enn ein trakkemaskin. Venta:
+  maskina blir framskriven (0,65 s + alder), medan sporet berre blir teikna der det er målt. Ingen endring.
+
 ## 2026-12-10
 
 ### SNOWMAN Snowdeep v1.6.218 – tidlegare spor (Flate) stoppar ikkje lenger posisjonane

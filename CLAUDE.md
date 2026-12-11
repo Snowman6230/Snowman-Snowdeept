@@ -17,7 +17,7 @@
 - Aldri legg CPOS/NTRIP-innloggingar eller andre hemmelegheiter i repoet.
 - Proprietær kode – sjå LICENSE. Ikkje legg til tredjepartskode utan å sjekke lisensen.
 - **Oppdatering (2026-12-03):** maskinene hentar frå greina `stabil`. Flytt `stabil` berre når eigaren seier at ein versjon
-  er prøvd i maskin og verkar (`git push origin <commit>:stabil`). Vanleg utvikling går til `main`.
+  er prøvd i maskin og verkar (`git push origin <commit>:refs/heads/stabil` – det finst òg ein tagg «stabil» frå utgåva). Vanleg utvikling går til `main`.
 - Test med simulert GNSS før push: `simuler-leica.py` (og `--terreng` + `testterreng.py` for snødjupne mot fasit).
 - Spesifikasjon for terreng: `docs/TERRAIN-ENGINE.md`.
 - SNOWMAN Base: `base/v1.0/` (eiga versjonsmappe, same reglar). **Berre satellittar og NTRIP** (avgjerd 2026-11-22) –
