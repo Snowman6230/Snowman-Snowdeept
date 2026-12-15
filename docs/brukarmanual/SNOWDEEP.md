@@ -1,6 +1,6 @@
 ![](bilete/cover_snowdeep.png){width=100%}
 
-**Gjeld:** SNOWMAN Snowdeep v1.6.218 · **Oppdatert:** 10.12.2026 · **Utgjevar:** Alpindata
+**Gjeld:** SNOWMAN Snowdeep v1.6.219 · **Oppdatert:** 10.12.2026 · **Utgjevar:** Alpindata
 
 Manualen blir oppdatert kvar gong SNOWMAN Snowdeep blir endra. Versjonsnummeret i programmet står øvst til venstre
 under logoen. Er det nyare enn versjonen over, kan noko i programmet sjå annleis ut enn på bileta.
@@ -198,6 +198,53 @@ Utan terrengmodell under maskina står det UTANFOR TERRENGMODELL, og snødjupne 
 4. **IMPORTER TIL BIBLIOTEKET**. Fleire lag kan liggje saman; rekkjefølgja (▲▼) avgjer kva som gjeld der dei overlappar.
 
 Utan eiga skanning: last ned DTM 1 m frå hoydedata.no. Kjem terrenget frå SNOWMAN Office, skjer alt dette på kontoret.
+
+## 5.1 Terrengfargar (dronefoto / ortofoto)
+
+Originale fargar frå eit dronefoto (ortomosaikk) eller ortofoto kan leggjast oppå terrenget – i kartet og i 3D – så
+føraren kjenner att vegar, bygg, skog og stein. **Fargane er eit eige lag.** Høgdene kjem framleis frå terrengmodellen
+over, og fargane rører aldri snødjupna.
+
+![Dronefoto i kartet](bilete/sd33_fargar_2d.jpg){width=90%}
+
+![Dronefoto på terrenget i 3D](bilete/sd34_fargar_3d.jpg){width=90%}
+
+**Innst. › Terreng › TERRENGFARGAR:**
+
+![Terrengfargar i Innst. › Terreng](bilete/sd35_innst_fargar.jpg){width=60%}
+
+| Format | |
+|---|---|
+| ✅ **GeoTIFF (.tif)** – tilrådd | RGB eller RGBA (8 bit) rett frå droneprogrammet (ortomosaikk), EUREF89 UTM 32 eller 33 |
+| ✅ WGS 84 UTM 32/33 | Godteke – kontroller fotoet mot køyresporet (sjå under) |
+| ✅ Fil med høgder **og** fargar | Fargane blir henta ut som fargelag; høgdene blir importerte som terreng (over) |
+| ⛔ PDF, JPG/PNG utan koordinatar | Eksporter som GeoTIFF |
+
+1. Lim inn stien til fila (Shift + høgreklikk › «Kopier som bane») og trykk **ANALYSER FRÅ STI**. Mindre filer kan
+   lastast opp med **ANALYSER OPPLASTA FIL**.
+2. SNOWMAN viser oppløysing, storleik og kor mykje plass laget tek. Fargane blir lagra med om lag 7 cm oppløysing
+   (finare gir ikkje betre bilete i maskina) – ei fil på fleire GB blir typisk 20–100 MB.
+3. Gi laget namn og trykk **IMPORTER FARGELAGET**. Importen går i bakgrunnen med låg prioritet; køyringa går som vanleg.
+   Ei ortomosaikk på 4 GB tek om lag 5–15 minutt. **Ligg fila på Google Disk eller eit nettverk, kopier ho til lokal
+   disk først.**
+4. Kjeldefila blir aldri endra eller flytt.
+
+**Vising:**
+
+| Innstilling | |
+|---|---|
+| **ORIGINALE TERRENGFARGAR: PÅ/AV** | Viser eller skjuler fargelaga. Følgjer òg BAKGRUNN (kart/terreng) – bakgrunn av skjuler fargane. |
+| **Fargemetning** 0–200 % | 100 % = originalfargane. Lågare = blassare, høgare = sterkare fargar. |
+| **Lysstyrke, kontrast** 50–150 % | Gjer fotoet lysare/mørkare eller skarpare. |
+| **Gjennomsikt** 0–90 % | Let bakgrunnskartet skine gjennom fotoet. |
+| **HØGDEKURVER OPPÅ FOTOET I 3D** | Høgdekurvene i 3D oppå fotoet (standard: av). |
+| **FARGAR TILBAKE TIL ORIGINALEN** | Set metning, lysstyrke, kontrast og gjennomsikt tilbake til standard. |
+
+Spor, snødjupne og tidlegare spor ligg alltid oppå fotoet. Der det ikkje finst fargelag, blir vanleg bakgrunn brukt.
+
+**Ligg fotoet skeivt?** Køyr sakte langs ein skarp kant (vegkant, bygningshjørne) og sjå om sporet følgjer kanten i
+fotoet. Er det ein fast skilnad (t.d. når fila er merkt WGS 84), slett laget og importer på nytt med **Flytt fargelaget
+mot nord / aust** (meter).
 
 # 6 Skjermbiletet
 
@@ -470,6 +517,7 @@ Berre visinga blir påverka. Målingane, økta, rapportane og det som går til O
 | **INGA GNSS-HØGD** / GNSS AV | Ingen posisjon frå mottakaren: COM-port, kabel, eller porten er open i UPrecise. |
 | **FEIL – SJEKK HØGDESYSTEM/KALIBRERING** | Snødjupna er urimeleg (t.d. mange meter). Sjekk antennehøgd, høgdesystem på terrenglaget og kontrollmål. |
 | Maskina heng etter / er føre på kartet | Juster framskrivinga (8.4). Hakkar det òg, vel lågare yting (14.1). |
+| Dronefotoet ligg skeivt | Sjå 5.1 – importer på nytt med «Flytt fargelaget mot nord/aust». |
 | Maskina hoppar på kartet under køyring | Sjå etter «Posisjonen kjem … seinare enn vanleg» i loggen (Innst. › System). Prøv **Flate AV** og send loggen til Alpindata. |
 | Snødjupna hoppar ved bru, bekk, fylling | Terrengmodellen har bekk eller fylling under – ikkje GPS-feil. |
 | Konsollvindauget står med «Velg» | Trykk Esc. |

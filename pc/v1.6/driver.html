@@ -2708,6 +2708,18 @@
       .tlayer.off {
         opacity: 0.5;
       }
+      /* v1.6.219: terrengfargar – glidebrytarar */
+      .row input[type="range"] {
+        flex: 1;
+        width: auto;
+        padding: 0;
+        accent-color: #4fc3f7;
+      }
+      .row .rv {
+        min-width: 46px;
+        text-align: right;
+        font-weight: 800;
+      }
       .tlayer b {
         font-size: 14px;
       }
@@ -3629,6 +3641,41 @@
             <button class="btn" onclick="importTerrain()">IMPORTER TIL BIBLIOTEKET</button>
             <button class="btn" onclick="resetWizard()">AVBRYT</button>
           </div>
+          <h3>TERRENGFARGAR (DRONEFOTO / ORTOFOTO)</h3>
+          <div class="history" style="font-size: 12px">
+            Originale fargar frå dronefoto eller ortofoto, lagde oppå terrenget i kartet og i 3D. Høgdene kjem framleis frå
+            terrengmodellen over – fargane rører aldri snødjupna.
+          </div>
+          <div id="ortoList"></div>
+          <button id="ortoOnBtn" class="btn toggle on" onclick="ORTO.toggle()">ORIGINALE TERRENGFARGAR: PÅ</button>
+          <div class="row"><span>Fargemetning</span><input type="range" id="ortoMetn" min="0" max="200" step="5" oninput="ORTO.set('ortoMetn', this.value)" /><span class="rv" id="ortoMetnV"></span></div>
+          <div class="row"><span>Lysstyrke</span><input type="range" id="ortoLys" min="50" max="150" step="5" oninput="ORTO.set('ortoLys', this.value)" /><span class="rv" id="ortoLysV"></span></div>
+          <div class="row"><span>Kontrast</span><input type="range" id="ortoKontr" min="50" max="150" step="5" oninput="ORTO.set('ortoKontr', this.value)" /><span class="rv" id="ortoKontrV"></span></div>
+          <div class="row"><span>Gjennomsikt</span><input type="range" id="ortoGj" min="0" max="90" step="5" oninput="ORTO.set('ortoGj', this.value)" /><span class="rv" id="ortoGjV"></span></div>
+          <button id="ortoKurvBtn" class="btn toggle" onclick="ORTO.kurver()">HØGDEKURVER OPPÅ FOTOET I 3D: AV</button>
+          <button class="btn" onclick="ORTO.standard()">FARGAR TILBAKE TIL ORIGINALEN</button>
+          <h3>LEGG TIL TERRENGFARGAR</h3>
+          <table class="fmt">
+            <tr><td>✅ <b>Tilrådd</b></td><td><b>GeoTIFF (.tif)</b> – RGB eller RGBA (8 bit) frå droneprogrammet (ortomosaikk), EUREF89 UTM 32/33</td></tr>
+            <tr><td>✅ Godteke</td><td>WGS 84 UTM 32/33 (kontroller mot køyresporet) · fil med høgder <b>og</b> fargar (fargane blir henta ut)</td></tr>
+          </table>
+          <div class="history" style="font-size: 12px">
+            <b>Stor fil?</b> Lim inn stien (Shift + høgreklikk fila › «Kopier som bane»). Ligg fila på Google Disk eller eit
+            nettverk, kopier ho til lokal disk først – importen les heile fila.
+          </div>
+          <input id="ortoPath" type="text" placeholder="D:\Snowman Terreng\Fjellseter\ortomosaikk.tif" style="width: 100%; margin: 6px 0" />
+          <button class="btn" onclick="ORTO.analysePath()">ANALYSER FRÅ STI (FIL PÅ DENNE PC-EN)</button>
+          <input id="ortoFile" type="file" accept=".tif,.tiff" style="width: 100%; margin: 8px 0" />
+          <button class="btn" onclick="ORTO.analyseFile()">ANALYSER OPPLASTA FIL (MINDRE FILER)</button>
+          <div id="ortoResult"></div>
+          <div id="ortoImport" class="hide">
+            <div class="row"><span>Namn på laget</span><input id="ortoName" type="text" style="width: 190px" /></div>
+            <div class="row"><span>Flytt fargelaget mot nord (m)</span><input id="ortoDN" type="number" step="0.05" value="0" /></div>
+            <div class="row"><span>Flytt fargelaget mot aust (m)</span><input id="ortoDE" type="number" step="0.05" value="0" /></div>
+            <button class="btn" onclick="ORTO.importer()">IMPORTER FARGELAGET</button>
+            <button class="btn" onclick="ORTO.reset()">AVBRYT</button>
+          </div>
+          <div id="ortoJob" class="history hide"></div>
         </section>
         <section id="panelSys" class="panel">
           <div id="oppdBox" class="hide"></div>
@@ -4141,7 +4188,7 @@
     <script src="tastatur.js"></script>
     <script>
       // Versjonsnummeret som er i bruk – éin stad, vist under logoen, i tittelen og under Innst. › Maskin
-      const APP_VERSION = "1.6.218";
+      const APP_VERSION = "1.6.219";
       document.title = "SNOWMAN Snowdeep v" + APP_VERSION;
       document.getElementById("brandVer").textContent = "Snowdeep v" + APP_VERSION;
       document.querySelectorAll(".appVer").forEach((e, i) => (e.textContent = (i ? "" : "Snowdeep v") + APP_VERSION));
@@ -5488,6 +5535,8 @@
           texCx.fillStyle = bg ? "#eef4f9" : "#2a3b46"; // bakgrunn av: mørkt terreng utan kurver, berre spor og snødjupne
           texCx.fillRect(0, 0, texCv.width, texCv.height);
           if (!bg) return;
+          // v1.6.219: terrengfargar (dronefoto/ortofoto) på terrenget; høgdekurver oppå berre om føraren vil
+          if (ORTO && ORTO.paint3d(texCx, patch.lat0, patch.lon0, -HALF, HALF, PX, texCv.width, texCv.height) && !cfg.ortoKurver) return;
           for (let i = 0; i < n - 1; i++)
             for (let j = 0; j < n - 1; j++) {
               let a = H[i * n + j],
@@ -5554,7 +5603,9 @@
             bg = cfg.bgOn !== false;
           dCx.fillStyle = bg ? "#eef4f9" : "#2a3b46";
           dCx.fillRect(0, 0, dCv.width, dCv.height);
-          if (bg) {
+          // v1.6.219: terrengfargar i detaljflata (finare flisnivå), høgdekurver oppå berre om føraren vil
+          let ortoD = bg && ORTO && ORTO.paint3d(dCx, patch.lat0, patch.lon0, ox, oy, s, dCv.width, dCv.height);
+          if (bg && (!ortoD || cfg.ortoKurver)) {
             // same høgdekurver som i paintBase, men berre for rutene i detaljflata og i høg oppløysing
             let minor = new Path2D(),
               major = new Path2D(),
@@ -6643,6 +6694,7 @@
         $("bgMenuBtn").classList.toggle("on", on);
         $("bgMenuTxt").textContent = "kart/terreng: " + (on ? "på" : "av");
         $("bgSet").textContent = "BAKGRUNN (KART/TERRENG): " + (on ? "PÅ" : "AV");
+        if (ORTO) ORTO.apply(true); // v1.6.219: fargelaget følgjer bakgrunnen
         T3D.repaint();
       }
       function toggleBg() {
@@ -9986,6 +10038,311 @@
         $("showOutlines").textContent = "VIS TERRENGOMRISS PÅ KARTET: " + (outlinesOn ? "PÅ" : "AV");
         drawOutlines();
       }
+      /* ---------- v1.6.219: Terrengfargar (dronefoto / ortofoto) ----------
+         Eigaren: «Kan eg få dette i terrengmodellen som eit lag opp på?» – originale fargar frå ein ortomosaikk som eige
+         lag (aldri i høgderutenettet). Tenesta lagar fliser (data/ortofoto/<id>/{z}/{x}/{y}.webp) i ein eigen prosess.
+         2D: Leaflet-lag i orthoPane (under spor og tidlegare spor, over bakgrunnskartet); metning, lysstyrke og kontrast som
+         CSS-filter på laget (skjermkortet), gjennomsikt som opacity. 3D: flisene blir teikna inn i same tekstur som
+         høgdekurvene (paint3d) – berre når utsnittet blir måla, ikkje per bilete. Fargelaget følgjer «Bakgrunn». */
+      var ORTO = (() => {
+        const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+        const pane = (map.createPane("orthoPane"), map.getPane("orthoPane"));
+        pane.style.zIndex = 250;
+        pane.style.pointerEvents = "none";
+        let layers = [],
+          tl = {},
+          job = null,
+          pollT = null,
+          analysed = null,
+          rep = null,
+          pend = 0;
+        const cache = new Map();
+        const val = (k, d) => (cfg[k] == null || cfg[k] === "" ? d : +cfg[k]);
+        const on = () => cfg.ortoOn !== false && cfg.bgOn !== false;
+        const filt = () => "saturate(" + val("ortoMetn", 100) + "%) brightness(" + val("ortoLys", 100) + "%) contrast(" + val("ortoKontr", 100) + "%)";
+        function apply(no3d) {
+          pane.style.filter = filt();
+          pane.style.opacity = String(1 - val("ortoGj", 0) / 100);
+          let want = on() ? layers.filter((l) => l.aktiv) : [];
+          Object.keys(tl).forEach((id) => {
+            if (!want.some((l) => l.id === id)) {
+              map.removeLayer(tl[id]);
+              delete tl[id];
+            }
+          });
+          want.forEach((l) => {
+            if (tl[l.id]) return;
+            tl[l.id] = L.tileLayer("ortho/" + l.id + "/{z}/{x}/{y}.webp", {
+              pane: "orthoPane",
+              minZoom: l.zmin - 2,
+              maxZoom: 22,
+              minNativeZoom: l.zmin,
+              maxNativeZoom: l.zmax,
+              bounds: L.latLngBounds([l.bounds[0], l.bounds[1]], [l.bounds[2], l.bounds[3]]),
+              errorTileUrl: BLANK,
+              keepBuffer: 1,
+            }).addTo(map);
+          });
+          ui();
+          if (!no3d && typeof T3D !== "undefined") T3D.repaint();
+        }
+        function ui() {
+          if (!$("ortoOnBtn")) return;
+          let o = cfg.ortoOn !== false;
+          $("ortoOnBtn").classList.toggle("on", o);
+          $("ortoOnBtn").textContent = "ORIGINALE TERRENGFARGAR: " + (o ? "PÅ" : "AV") + (o && cfg.bgOn === false ? " (bakgrunn er av)" : "");
+          [["ortoMetn", 100], ["ortoLys", 100], ["ortoKontr", 100], ["ortoGj", 0]].forEach(([k, d]) => {
+            $(k).value = val(k, d);
+            $(k + "V").textContent = val(k, d) + " %";
+          });
+          $("ortoKurvBtn").classList.toggle("on", !!cfg.ortoKurver);
+          $("ortoKurvBtn").textContent = "HØGDEKURVER OPPÅ FOTOET I 3D: " + (cfg.ortoKurver ? "PÅ" : "AV");
+          $("ortoList").innerHTML = layers.length
+            ? layers
+                .map(
+                  (l) =>
+                    '<div class="tlayer' + (l.aktiv ? "" : " off") + '"><b>' + esc(l.namn) + "</b> " + (l.aktiv ? "" : "(av)") +
+                    "<br>Fargar · kjelde " + esc(l.kjelde) + " · " + Math.round(l.res * 1000) / 10 + " cm → lagra " + Math.round(l.lagra_res * 100) + " cm · " + esc(l.crs) +
+                    (l.dN || l.dE ? " · flytt N " + l.dN + " m, Ø " + l.dE + " m" : "") +
+                    "<br>" + l.fliser + " fliser · " + l.mb + " MB · importert " + esc(l.laga) +
+                    '<div class="acts"><button onclick="ORTO.aktiv(\'' + l.id + "')\">" + (l.aktiv ? "SLÅ AV" : "SLÅ PÅ") + "</button>" +
+                    '<button onclick="ORTO.vis(\'' + l.id + "')\">VIS PÅ KARTET</button>" +
+                    '<button onclick="ORTO.namn(\'' + l.id + "')\">NYTT NAMN</button>" +
+                    '<button onclick="ORTO.slett(\'' + l.id + "')\">SLETT</button></div></div>",
+                )
+                .join("")
+            : '<div class="history">Ingen terrengfargar enno. Legg til eit dronefoto/ortofoto under.</div>';
+        }
+        function set(k, v) {
+          cfg[k] = +v;
+          $(k + "V").textContent = v + " %";
+          pane.style.filter = filt();
+          pane.style.opacity = String(1 - val("ortoGj", 0) / 100);
+          persistCfg();
+          clearTimeout(rep);
+          rep = setTimeout(() => T3D.repaint(), 400); // 3D: mål teksturen på nytt når føraren sluttar å dra
+        }
+        async function load() {
+          let r;
+          try {
+            r = await (await fetch("api/ortho", { cache: "no-store" })).json();
+          } catch (e) {
+            return;
+          }
+          layers = r.layers || [];
+          job = r.job;
+          apply();
+          jobUi();
+        }
+        function jobUi() {
+          let el = $("ortoJob");
+          if (!el) return;
+          clearTimeout(pollT);
+          if (!job) return el.classList.add("hide");
+          el.classList.remove("hide");
+          if (job.aktiv) {
+            let pc = job.totalt ? Math.round((100 * job.gjort) / job.totalt) : 0;
+            el.innerHTML = "⏳ <b>Importerer fargelag</b> frå " + esc(job.fil) + "<br>" + esc(job.fase || "Startar") + " – " + pc + " % · " + job.sek + " s" +
+              "<br><span style='opacity:.75'>Køyringa går som vanleg medan importen går (eigen prosess med låg prioritet).</span>" +
+              '<br><button class="mini" onclick="ORTO.avbryt()">AVBRYT IMPORTEN</button>';
+            pollT = setTimeout(load, 2000);
+          } else if (job.feil) {
+            el.innerHTML = "⚠️ <b>Importen feila:</b> " + esc(job.feil) + '<br><button class="mini" onclick="ORTO.rydd()">OK</button>';
+          } else {
+            el.innerHTML = "✅ <b>Fargelaget er klart</b> (" + (job.meta ? job.meta.fliser + " fliser, " + job.meta.mb + " MB, " + job.sek + " s" : "") + ")." +
+              '<br><button class="mini" onclick="ORTO.rydd()">OK</button>';
+          }
+        }
+        function res(r) {
+          let i = r.info || {};
+          let h = (r.errors || []).map((e) => "<div style='color:#ff8b6e'>⛔ " + esc(e) + "</div>").join("") +
+            (r.warnings || []).map((w) => "<div style='color:#ffd33f'>⚠️ " + esc(w) + "</div>").join("");
+          if (r.ok)
+            h = "<div>✅ <b>" + esc(i.fil) + "</b>: fargar " + (i.alfa ? "RGBA" : "RGB") + (i.flyttal ? " (i fil med høgder)" : "") +
+              " · " + Math.round(i.res * 1000) / 10 + " cm · " + i.nx + " × " + i.ny + " piksel · " + i.area_km2 + " km² · " + esc(i.crs) +
+              "<br>Blir lagra med " + Math.round(i.lagra_res * 100) + " cm oppløysing, ca. " + i.mb + " MB" + (i.gb ? " (fila er " + i.gb + " GB)" : "") + ".</div>" + h;
+          $("ortoResult").innerHTML = '<div class="history">' + h + "</div>";
+          $("ortoImport").classList.toggle("hide", !r.ok);
+          if (r.ok) {
+            $("ortoName").value = (i.fil || "Fargelag").replace(/\.[^.]+$/, "");
+            $("ortoDN").value = 0;
+            $("ortoDE").value = 0;
+          }
+        }
+        async function analysePath() {
+          let p = $("ortoPath").value.trim();
+          if (!p) return toast("Lim inn stien til fila");
+          $("ortoResult").innerHTML = '<div class="history">Les fila …</div>';
+          let r = await (await fetch("api/ortho/analyse_path", { method: "POST", body: JSON.stringify({ path: p }) })).json();
+          analysed = r.ok ? { path: r.path } : null;
+          res(r);
+        }
+        async function analyseFile() {
+          let f = $("ortoFile").files[0];
+          if (!f) return toast("Vel ei fil først");
+          $("ortoResult").innerHTML = '<div class="history">Lastar opp ' + esc(f.name) + " (" + Math.round(f.size / 1e6) + " MB) …</div>";
+          let r = await (await fetch("api/ortho/analyse?file=" + encodeURIComponent(f.name), { method: "POST", body: f })).json();
+          analysed = r.ok ? { token: r.token } : null;
+          res(r);
+        }
+        async function importer() {
+          if (!analysed) return;
+          try {
+            await api("api/ortho/import", { ...analysed, name: $("ortoName").value, dN: +$("ortoDN").value || 0, dE: +$("ortoDE").value || 0 });
+          } catch (e) {
+            return toast(e.message);
+          }
+          analysed = null;
+          $("ortoImport").classList.add("hide");
+          $("ortoResult").innerHTML = "";
+          load();
+        }
+        async function act(path, body, msg) {
+          try {
+            await api(path, body);
+            if (msg) toast(msg);
+          } catch (e) {
+            toast(e.message);
+          }
+          cache.clear();
+          load();
+        }
+        // ---- 3D: flisene teikna inn i teksturen (cx) for området ox..ox+w/s (aust), oy..oy-h/s (nord) i lokale meter
+        function bm(key, url) {
+          let c = cache.get(key);
+          if (c !== undefined) {
+            if (c) {
+              cache.delete(key);
+              cache.set(key, c);
+            }
+            return c;
+          }
+          cache.set(key, 1);
+          pend++;
+          fetch(url)
+            .then((r) => (r.ok ? r.blob() : null))
+            .then((b) => (b ? createImageBitmap(b) : null)) // pakkar ut biletet utanfor hovudtråden
+            .then((im) => cache.set(key, im || 0))
+            .catch(() => cache.set(key, 0))
+            .finally(() => {
+              pend--;
+              if (cache.size > 500)
+                for (const [k, v] of cache) {
+                  if (cache.size <= 400) break;
+                  if (v && v.close) v.close();
+                  cache.delete(k);
+                }
+              clearTimeout(rep);
+              rep = setTimeout(() => T3D.repaint(), 300); // mål på nytt når flisene er komne
+            });
+          return 1;
+        }
+        function paint3d(cx, lat0, lon0, ox, oy, s, w, h) {
+          if (!on()) return false;
+          let act = layers.filter((l) => l.aktiv);
+          if (!act.length) return false;
+          let mlon = 111320 * Math.cos((lat0 * Math.PI) / 180),
+            mlat = 111320,
+            lonW = lon0 + ox / mlon,
+            lonE = lon0 + (ox + w / s) / mlon,
+            latN = lat0 + oy / mlat,
+            latS = lat0 + (oy - h / s) / mlat,
+            drew = false;
+          cx.save();
+          cx.filter = filt();
+          cx.globalAlpha = 1 - val("ortoGj", 0) / 100;
+          for (const l of act) {
+            if (l.bounds[2] < latS || l.bounds[0] > latN || l.bounds[3] < lonW || l.bounds[1] > lonE) continue;
+            let z = Math.round(Math.log2(156543.034 * Math.cos((lat0 * Math.PI) / 180) * s));
+            z = Math.max(l.zmin, Math.min(l.zmax, z));
+            let n = 2 ** z,
+              tx = (lon) => ((lon + 180) / 360) * n,
+              ty = (lat) => ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n,
+              lonOf = (x) => (x / n) * 360 - 180,
+              latOf = (y) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) * 180) / Math.PI,
+              x0 = Math.floor(tx(Math.max(lonW, l.bounds[1]))),
+              x1 = Math.floor(tx(Math.min(lonE, l.bounds[3]))),
+              y0 = Math.floor(ty(Math.min(latN, l.bounds[2]))),
+              y1 = Math.floor(ty(Math.max(latS, l.bounds[0])));
+            if ((x1 - x0 + 1) * (y1 - y0 + 1) > 400) continue;
+            drew = true;
+            for (let y = y0; y <= y1; y++)
+              for (let x = x0; x <= x1; x++) {
+                let im = bm(l.id + "/" + z + "/" + x + "/" + y, "ortho/" + l.id + "/" + z + "/" + x + "/" + y + ".webp");
+                if (!im || im === 1) continue;
+                let a = ((lonOf(x) - lon0) * mlon - ox) * s,
+                  b = (oy - (latOf(y) - lat0) * mlat) * s,
+                  c = ((lonOf(x + 1) - lon0) * mlon - ox) * s,
+                  d = (oy - (latOf(y + 1) - lat0) * mlat) * s;
+                cx.drawImage(im, a, b, c - a, d - b);
+              }
+          }
+          cx.restore();
+          return drew;
+        }
+        return {
+          apply,
+          load,
+          set,
+          paint3d,
+          analysePath,
+          analyseFile,
+          importer,
+          toggle() {
+            cfg.ortoOn = cfg.ortoOn === false;
+            persistCfg();
+            apply();
+            toast(cfg.ortoOn ? "Terrengfargar på" : "Terrengfargar av");
+          },
+          kurver() {
+            cfg.ortoKurver = !cfg.ortoKurver;
+            persistCfg();
+            apply();
+          },
+          standard() {
+            ["ortoMetn", "ortoLys", "ortoKontr", "ortoGj"].forEach((k) => delete cfg[k]);
+            persistCfg();
+            apply();
+          },
+          reset() {
+            analysed = null;
+            $("ortoImport").classList.add("hide");
+            $("ortoResult").innerHTML = "";
+          },
+          aktiv(id) {
+            let l = layers.find((x) => x.id === id);
+            if (l) act("api/ortho/update", { id, active: !l.aktiv });
+          },
+          namn(id) {
+            let l = layers.find((x) => x.id === id),
+              n = prompt("Nytt namn på fargelaget", l ? l.namn : "");
+            if (n && n.trim()) act("api/ortho/update", { id, name: n.trim() });
+          },
+          slett(id) {
+            let l = layers.find((x) => x.id === id);
+            if (confirm("Slette fargelaget «" + (l ? l.namn : id) + "»? Kjeldefila blir ikkje rørt.")) act("api/ortho/delete", { id }, "Fargelaget er sletta");
+          },
+          vis(id) {
+            let l = layers.find((x) => x.id === id);
+            if (!l) return;
+            toggleSettings();
+            map.fitBounds(L.latLngBounds([l.bounds[0], l.bounds[1]], [l.bounds[2], l.bounds[3]]));
+          },
+          avbryt() {
+            act("api/ortho/avbryt", {}, "Importen er avbroten");
+          },
+          rydd() {
+            act("api/ortho/rydd", {});
+          },
+          get n() {
+            return layers.length;
+          },
+          get pending() {
+            return pend;
+          },
+        };
+      })();
+      ORTO.load();
       let bigToken = null,
         bigInfo = null,
         bigName = "",

@@ -12,7 +12,7 @@ No third-party packages required for the core service.
 Windows COM ports are supported through a tiny PowerShell serial bridge if pyserial
 is not installed; installing pyserial is recommended for reliable binary RTCM.
 """
-VERSION="1.6.218"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
+VERSION="1.6.219"   # versjonen som er i bruk (same som APP_VERSION i driver.html)
 import sys
 import argparse, base64, shutil, collections, json, math, os, re, socket, threading, time, http.server, urllib.parse, urllib.request
 from pathlib import Path
@@ -26,6 +26,10 @@ VENDOR={"leaflet.js":"application/javascript","leaflet.css":"text/css","qrcode.j
         "trakkemaskin-3d-hogre.webp":"image/webp","trakkemaskin-3d-fres-bak.webp":"image/webp","trakkemaskin-3d.json":"application/json"}
 import terrain as T
 TERR=T.TerrainLibrary(DATA/"terrain")
+# v1.6.219: terrengfargar (dronefoto/ortofoto) som eige lag – aldri i høgderutenettet. Importen går i eigen prosess.
+import ortofoto as OF
+ORTO=OF.OrthoLibrary(DATA/"ortofoto",log=lambda m: LOG.event(m))
+ORTO_VENT={}   # opplasta fargefiler som ventar på import: token → {"fil","namn","t"}
 import snoflate as SF
 SURF=SF.SnowSurface(DATA/"snoflate.json")   # snøflateminne: målt snøoverflate, til estimat framfor maskina
 import ver as VER
@@ -1702,6 +1706,18 @@ class API(http.server.BaseHTTPRequestHandler):
             self.headers_ok(200,"image/svg+xml"); self.wfile.write((HERE/"vendor"/"vaersymbol"/(m.group(1)+".svg")).read_bytes()); return
         if u.path.startswith("/vendor/") and u.path[8:] in VENDOR:
             self.headers_ok(200,VENDOR[u.path[8:]]); self.wfile.write((HERE/"vendor"/u.path[8:]).read_bytes()); return
+        m=re.fullmatch(r"/ortho/([0-9a-f\-]{10,40})/(\d{1,2})/(\d{1,8})/(\d{1,8})\.webp",u.path)
+        if m:   # v1.6.219: fliser frå fargelaget – berre ferdige filer, ingen utrekning
+            f=ORTO.flis(m[1],m[2],m[3],m[4])
+            if f:
+                self.send_response(200); self.send_header("Content-Type","image/webp")
+                self.send_header("Cache-Control","max-age=604800"); self.end_headers()
+                self.wfile.write(f.read_bytes()); return
+            self.send_response(404); self.send_header("Cache-Control","max-age=3600"); self.end_headers(); return
+        if u.path=="/api/ortho":   # v1.6.219: fargelaga og importen som går
+            st=ORTO.status()
+            r={"ok":OF.AVAILABLE,"error":OF.IMPORT_ERROR or None,"layers":ORTO.listing(),"job":st}
+            self.headers_ok(); self.wfile.write(json.dumps(r).encode()); return
         m=re.fullmatch(r"/tiles/(\d{1,2})/(\d{1,8})/(\d{1,8})",u.path)
         if m:  # lokale kartfliser for offline drift: data/tiles/{z}/{x}/{y}.png|.jpg
             for ext,typ in ((".png","image/png"),(".jpg","image/jpeg"),(".jpeg","image/jpeg"),(".webp","image/webp")):
@@ -1737,6 +1753,30 @@ class API(http.server.BaseHTTPRequestHandler):
         if u.path=="/api/terrain/progress/clear":   # førarskjermen har vist resultatet
             if not TPROG.get("active"): tprog()
             self.headers_ok(); self.wfile.write(b'{"ok":true}'); return
+        if u.path=="/api/ortho/analyse":   # v1.6.219: opplasta fargefil – straumd til disk, ventar på import
+            name=urllib.parse.parse_qs(u.query).get("file",["opplasting.tif"])[0]
+            tmp=DATA/"upload"; tmp.mkdir(parents=True,exist_ok=True)
+            for k,v in list(ORTO_VENT.items()):   # rydd opplastingar som aldri vart importerte (over 1 time)
+                if time.time()-v["t"]>3600:
+                    try: Path(v["fil"]).unlink()
+                    except Exception: pass
+                    ORTO_VENT.pop(k,None)
+            tok=uuid4hex(); f=tmp/("orto_"+tok+Path(name).suffix.lower())
+            try:
+                left=n
+                with open(f,"wb") as out:
+                    while left>0:
+                        b=self.rfile.read(min(1<<20,left))
+                        if not b: break
+                        out.write(b); left-=len(b)
+                r=OF.analyse(f); r["info"]["fil"]=name
+                if r["ok"]: ORTO_VENT[tok]={"fil":str(f),"namn":name,"t":time.time()}; r["token"]=tok
+                else: f.unlink()
+            except Exception as e:
+                r={"ok":False,"errors":[str(e)],"warnings":[],"info":{}}
+                try: f.unlink()
+                except Exception: pass
+            self.headers_ok(); self.wfile.write(json.dumps(r).encode()); return
         if u.path=="/api/terrain/analyse":  # filopplasting blir straumd til disk
             name=urllib.parse.parse_qs(u.query).get("file",["opplasting"])[0]
             tmp=DATA/"upload"; tmp.mkdir(parents=True,exist_ok=True)
@@ -1964,6 +2004,45 @@ class API(http.server.BaseHTTPRequestHandler):
                 self.headers_ok(); self.wfile.write(json.dumps(r).encode())
             except Exception as e:
                 self.headers_ok(400); self.wfile.write(json.dumps({"ok":False,"error":str(e)}).encode())
+            return
+        if self.path.startswith("/api/ortho/"):   # v1.6.219: terrengfargar (dronefoto/ortofoto)
+            try:
+                d=json.loads(body or b"{}"); a=self.path[len("/api/ortho/"):]
+                if not OF.AVAILABLE: raise RuntimeError(OF.IMPORT_ERROR)
+                if a=="analyse_path":
+                    p=Path(str(d.get("path","")).strip().strip('"').strip("'"))
+                    if not str(p) or not p.is_file(): raise ValueError(f"Fann inga fil på «{p}». Sjekk stien.")
+                    if p.suffix.lower() not in (".tif",".tiff"): raise ValueError("Fargelag må vere GeoTIFF (.tif/.tiff).")
+                    r=OF.analyse(p); r["path"]=str(p)
+                elif a=="import":
+                    dN=max(-50.0,min(50.0,float(d.get("dN") or 0))); dE=max(-50.0,min(50.0,float(d.get("dE") or 0)))
+                    namn=" ".join(str(d.get("name","")).split())[:60]
+                    if d.get("token"):
+                        v=ORTO_VENT.pop(d["token"],None)
+                        if not v: raise ValueError("Opplastinga er for gammal – analyser fila på nytt.")
+                        lid=ORTO.start(v["fil"],namn or Path(v["namn"]).stem,dN,dE,slett_kjelde=True,kjeldenamn=v["namn"])
+                    else:
+                        p=Path(str(d.get("path","")).strip().strip('"').strip("'"))
+                        if not p.is_file(): raise ValueError(f"Fann inga fil på «{p}».")
+                        lid=ORTO.start(p,namn or p.stem,dN,dE)
+                    r={"ok":True,"id":lid}
+                elif a=="update":
+                    nm=d.get("name")
+                    if nm is not None:
+                        nm=" ".join(str(nm).split())[:60]
+                        if not nm: raise ValueError("Namnet kan ikkje vere tomt")
+                    r={"ok":True,"layer":ORTO.update(d["id"],namn=nm,aktiv=d.get("active"))}
+                    LOG.event(f"Fargelag {d['id']}: "+", ".join(f"{k}={v}" for k,v in (("namn",nm),("aktiv",d.get("active"))) if v is not None))
+                elif a=="delete":
+                    ORTO.delete(d["id"]); r={"ok":True}
+                elif a=="avbryt":
+                    r={"ok":ORTO.avbryt()}
+                elif a=="rydd":
+                    ORTO.rydd_feil(); r={"ok":True}
+                else: raise ValueError("Ukjend handling")
+                self.headers_ok(); self.wfile.write(json.dumps(r).encode())
+            except Exception as e:
+                self.headers_ok(400); self.wfile.write(json.dumps({"ok":False,"errors":[str(e)],"error":str(e),"warnings":[],"info":{}}).encode())
             return
         if self.path=="/api/terrain/crop":   # utsnitt av ei stor fil (Kartverket DTM1 o.l.)
             try:

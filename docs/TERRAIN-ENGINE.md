@@ -203,3 +203,22 @@ og læring per vindretning. Parameterane er litteraturverdiar og blir justerte a
 | **v1.7** | Anleggspakke |
 | **v1.8** | Trasear og anleggsobjekt (registrering, dekningsgrad, varsel, rapport per trasé) |
 | Seinare | Sjå `docs/VEGEN-VIDARE.md`: maskingeometri (fres/skjer), IMU, to antenner, målflate og snøflate |
+
+
+## Terrengfargar (dronefoto / ortofoto) – v1.6.219
+
+- **Aldri i høgderutenettet.** `terrain.klassifiser_geotiff()` går gjennom alle sider (IFD-ar) og band og finn høgder og
+  fargar. 8-bit (RGB/RGBA/YCbCr) og band som berre har heiltal 0–255 blir aldri tekne som høgder. Er det uklart, blir
+  ingen høgder lesne. Høgdebandet kan liggje i side 2 eller band 3 – `_read_window()` les rett band (også planar).
+- Retta feil (før v1.6.219): fem band lagra pikselvis (GDAL-standard) vart lesne som eit rutenett på breidd × 5 med
+  fargar som høgder – utan feilmelding.
+- **Fargelag** (`ortofoto.py`): flisepyramide i Web Mercator, `data/ortofoto/<id>/{z}/{x}/{y}.webp` (z14–z20, ca. 7 cm
+  ved 62° N) + `meta.json`. Import i **eigen prosess** med låg prioritet: kjeldefila blir lesen éin gong frå topp til botn
+  (stripe/flis), nedskalert (f × f, alfa-vekta snitt) til eit mellombels minnekartlagt rutenett, så reprojisert
+  UTM 32/33 → Web Mercator (bilineær, UTM-hjørne per flis) og bygd opp nivå for nivå. Valfri forskyving N/Ø (m).
+  RGB utan alfa: svart (0,0,0) blir gjennomsiktig.
+- **Vising:** 2D – Leaflet-lag i `orthoPane` (z 250: over bakgrunnskartet, under tidlegare spor og spor), CSS-filter for
+  metning/lysstyrke/kontrast, opacity for gjennomsikt. 3D – `ORTO.paint3d()` teiknar flisene inn i same tekstur som
+  høgdekurvene (`paintBase`, `dPaint`), med `createImageBitmap` og eit LRU-mellomlager; teksturen blir måla på nytt
+  berre når utsnittet blir bytt eller nye fliser kjem – ikkje per bilete.
+- Testar: `test/testortofoto.py` (band og sider, høgder byte for byte, plassering < 0,1 m, forskyving, kant, bibliotek).

@@ -18,7 +18,7 @@ Førebuing (Linux, testkopi av repoet, t.d. git worktree i /tmp/man):
 Bruk:  python verktoy/manual-bilete.py [snowdeep] [base] [office] [geo]     (standard: alle)
 Etterpå: python verktoy/lag-manualar.py, og last opp til Google Disk (sjå docs/brukarmanual/LES-MEG.md).
 """
-import asyncio
+import asyncio, os
 import sys
 from pathlib import Path
 
@@ -26,6 +26,7 @@ from playwright.async_api import async_playwright
 
 UT = Path(__file__).resolve().parent.parent / "docs" / "brukarmanual" / "bilete"
 SD, BA, OF, KART = "http://localhost:8798/", "http://localhost:8780/", "http://localhost:8790/", "http://localhost:8770/"
+SD = os.environ.get("MANUAL_SD", SD)   # v1.6.219: anna Snowdeep (t.d. med fargelag og simulator over anlegget)
 ADMIN, ADMIN_PW = "admin", "demo-admin-1"
 INNST = [("machine", "sd10_innst_maskin"), ("snow", "sd11_innst_snodjupne"), ("target", "sd12_innst_maldjupne"),
          ("map", "sd13_innst_kart_gnss"), ("cal", "sd14_innst_antenne"), ("terrain", "sd15_innst_terreng"),
@@ -116,6 +117,30 @@ async def oppdvarsel(b):
     await pg.close()
 
 
+async def terrengfargar(b):
+    """v1.6.219: terrengfargar (dronefoto/ortofoto). Krev eit fargelag i Snowdeep-en på SD og simulator over området
+    (simuler-leica.py --anlegg). Køyr: MANUAL_SD=http://localhost:8810/ python3 verktoy/manual-bilete.py fargar"""
+    pg = await b.new_page(viewport={"width": 1440, "height": 900})
+    E, W = pg.evaluate, pg.wait_for_timeout
+    await pg.goto(SD); await W(9000)
+    await E("NYV.set('ny')")
+    for x in ("PROF.box('L',false)", "PROF.box('T',false)"):
+        await E(x)
+    if "STOPP" not in (await E("document.getElementById('nyPrepTxt').textContent")).upper():
+        await E("togglePreparing()")
+    await W(9000); await E("map.setZoom(18)"); await W(4000)
+    await lagre(pg, "sd33_fargar_2d")
+    await E("setView('3d')"); await W(12000)
+    await lagre(pg, "sd34_fargar_3d")
+    await E("setView('kart')"); await W(800)
+    await E("toggleSettings()"); await W(1200); await E("showTab('terrain')"); await W(1500); await stort_innst(pg, 980)
+    await E("""(() => { let h = document.getElementById('ortoList').previousElementSibling.previousElementSibling; h.scrollIntoView();
+        let p = h.parentElement; while (p && p.scrollHeight <= p.clientHeight) p = p.parentElement; if (p) p.scrollTop -= 190; })()""")
+    await W(600)
+    await lagre(pg, "sd35_innst_fargar", "#settings")
+    await pg.close()
+
+
 async def logg_inn(pg, url):
     await pg.goto(url); await pg.wait_for_timeout(2500)
     inp = pg.locator("input:visible")
@@ -187,6 +212,7 @@ async def main(kva):
         if "base" in kva: await base(b)
         if "office" in kva: await office(b)
         if "geo" in kva: await geo(b)
+        if "fargar" in kva: await terrengfargar(b)
         await b.close()
     print("Bileta er lagra i", UT, "– sjå over dei før du lagar manualane.")
 

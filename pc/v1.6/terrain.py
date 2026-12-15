@@ -93,36 +93,148 @@ def _geokeys(tag_value):
 BIG_CELLS = 40_000_000  # over dette (160 MB som flyttal) blir berre eit utsnitt lese – sjå window i analyse_geotiff
 
 
-def _read_window(tf, page, r0, r1, c0, c1):
+def _hw(page):
+    """(rader, kolonnar) for ei side – også når banda er lagra band for band (planar: shape = (band, H, W))."""
+    if page.samplesperpixel > 1 and page.planarconfig == 2:
+        return page.shape[-2], page.shape[-1]
+    return page.shape[0], page.shape[1]
+
+
+def _read_window(tf, page, r0, r1, c0, c1, band=0):
     """Les berre radene r0:r1 og kolonnane c0:c1 frå ei (stor) GeoTIFF-side, rute for rute eller stripe for stripe.
-    Resten av fila blir aldri pakka ut, så ei fil på fleire GB kan klippast med lite minne."""
-    H, W = page.shape[:2]
+    Resten av fila blir aldri pakka ut, så ei fil på fleire GB kan klippast med lite minne.
+    band: kva band som skal lesast (v1.6.219 – før vart alltid band 0 lese, også når høgda låg i eit anna band)."""
+    H, W = _hw(page)
     out = np.full((r1 - r0, c1 - c0), np.nan, dtype=np.float32)
+    offs, cnts, jt = page.dataoffsets, page.databytecounts, page.jpegtables   # last inn før lesinga (tifffile les etter behov)
     fh = tf.filehandle
+    planar = page.samplesperpixel > 1 and page.planarconfig == 2
     if page.is_tiled:
         th, tw = page.tilelength, page.tilewidth
-        ntx = (W + tw - 1) // tw
+        ntx, nty = (W + tw - 1) // tw, (H + th - 1) // th
         cells = [(tr, tc) for tr in range(r0 // th, (r1 - 1) // th + 1) for tc in range(c0 // tw, (c1 - 1) // tw + 1)]
-        segs = [(tr * ntx + tc, tr * th, tc * tw) for tr, tc in cells]
+        segs = [(tr * ntx + tc + (band * ntx * nty if planar else 0), tr * th, tc * tw) for tr, tc in cells]
     else:
         rps = min(page.rowsperstrip or H, H)
-        segs = [(i, i * rps, 0) for i in range(r0 // rps, (r1 - 1) // rps + 1)]
+        nst = (H + rps - 1) // rps
+        segs = [(i + (band * nst if planar else 0), i * rps, 0) for i in range(r0 // rps, (r1 - 1) // rps + 1)]
     for idx, sr, sc in segs:
-        off, n = page.dataoffsets[idx], page.databytecounts[idx]
+        off, n = int(offs[idx]), int(cnts[idx])
         if not n:
             continue
         fh.seek(off)
-        seg, _, shape = page.decode(fh.read(n), idx, jpegtables=page.jpegtables)
+        seg, _, shape = page.decode(fh.read(n), idx, jpegtables=jt)
         if seg is None:
             continue
         seg = np.asarray(seg)
-        seg = seg.reshape(seg.shape[-3], seg.shape[-2], -1)[..., 0] if seg.ndim >= 3 else seg.reshape(seg.shape[-2:])
+        if seg.ndim >= 3:
+            seg = seg.reshape(seg.shape[-3], seg.shape[-2], -1)
+            seg = seg[..., 0] if planar else seg[..., band]
+        else:
+            seg = seg.reshape(seg.shape[-2:])
         h, w = seg.shape
         a0, a1 = max(r0, sr), min(r1, sr + h)
         b0, b1 = max(c0, sc), min(c1, sc + w)
         if a0 < a1 and b0 < b1:
             out[a0 - r0:a1 - r0, b0 - c0:b1 - c0] = seg[a0 - sr:a1 - sr, b0 - sc:b1 - sc]
     return out
+
+
+# ---------------------------------------------------------------------------------------------
+# v1.6.219: kva side og kva band i ei GeoTIFF er høgder, og kva er fargar (dronefoto/ortofoto)?
+# Regel: fargar kan aldri bli høgder. Er det uklart, blir ingen høgder lesne.
+# ---------------------------------------------------------------------------------------------
+_HOGD_ORD = ("height", "høgd", "hogd", "høyde", "hoyde", "elev", "dtm", "dem", "dsm", "terrain", "terreng")
+_FARGE_ORD = (("red", "raud", "rød"), ("green", "grøn", "grønn"), ("blue", "blå"), ("alpha", "alfa"))
+
+
+def _band_desc(tags):
+    """Bandskildringar frå GDAL-metadata (tag 42112): {band: tekst i små bokstavar}."""
+    import re
+    out = {}
+    for m in re.finditer(r'<Item name="DESCRIPTION" sample="(\d+)"[^>]*>([^<]*)</Item>', str(tags.get(42112) or "")):
+        out[int(m.group(1))] = m.group(2).strip().lower()
+    return out
+
+
+def _prove(tf, page, band):
+    """Eit utval av verdiane i eitt band (fem små ruter: midten og fire kvadrantar) – til å avgjere kva bandet er."""
+    H, W = _hw(page)
+    k = 128
+    vals = []
+    for fy, fx in ((0.5, 0.5), (0.25, 0.25), (0.25, 0.75), (0.75, 0.25), (0.75, 0.75)):
+        r0, c0 = max(0, int(H * fy) - k // 2), max(0, int(W * fx) - k // 2)
+        vals.append(_read_window(tf, page, r0, min(H, r0 + k), c0, min(W, c0 + k), band=band).ravel())
+    return np.concatenate(vals)
+
+
+def _berre_8bit(v, nodata=None):
+    v = v[np.isfinite(v)]
+    if nodata is not None:
+        v = v[v != nodata]
+    return v.size > 0 and float(v.min()) >= 0 and float(v.max()) <= 255 and bool(np.all(v == np.round(v)))
+
+
+def klassifiser_geotiff(tf):
+    """Finn høgder og fargar i alle sidene i fila (oversiktsbilete og masker blir hoppa over).
+    Returnerer {"hogd": (side, band) | None, "farge": {"side", "band": [r, g, b(, a)]} | None, "merk": [...], "feil": tekst | None}.
+    Fargar (8 bit, RGB/YCbCr, eller band som berre har heiltal 0–255) blir aldri tekne som høgder."""
+    res = {"hogd": None, "farge": None, "merk": [], "feil": None}
+    for i, p in enumerate(tf.pages):
+        try:
+            if int(p.subfiletype) & 5:            # 1 = oversiktsbilete, 4 = maske
+                continue
+            spp, dt, pm = p.samplesperpixel, np.dtype(p.dtype), int(p.photometric)
+        except Exception:
+            continue
+        if dt.itemsize == 1:                      # 8 bit: bilete – aldri høgder
+            if res["farge"] is None and spp >= 3:
+                res["farge"] = {"side": i, "band": [0, 1, 2] + ([3] if spp >= 4 else [])}
+            elif res["farge"] is None and spp == 1 and pm == 3:
+                res["farge"] = {"side": i, "band": [0], "palett": True}
+            elif spp == 1 and res["hogd"] is None and res["farge"] is None:
+                res["merk"].append("8bit")
+            continue
+        if spp == 1:
+            if res["hogd"] is None:
+                res["hogd"] = (i, 0)
+            continue
+        if res["hogd"] is not None:
+            continue
+        # fleire band med 16/32 bit eller flyttal i same bilete: høgd + fargar (t.d. høgd, R, G, B, A som Float32)
+        tags = {t.code: t.value for t in p.tags.values()}
+        desc = _band_desc(tags)
+        nod = tags.get(42113)
+        try:
+            nod = float(str(nod).strip("\x00 ")) if nod not in (None, "") else None
+        except ValueError:
+            nod = None
+        hb = next((b for b, d in desc.items() if b < spp and any(w in d for w in _HOGD_ORD)), None)
+        fb = [next((b for b, d in desc.items() if b < spp and any(w in d for w in ord_)), None) for ord_ in _FARGE_ORD]
+        if hb is None:
+            hb = 0
+        if fb[0] is None or fb[1] is None or fb[2] is None:
+            rest = [b for b in range(spp) if b != hb]
+            fb = (rest + [None] * 4)[:4] if len(rest) >= 3 else [None] * 4
+        if pm == 2 and hb in fb[:3]:              # merkt som RGB-bilete og «høgda» er ein fargekanal
+            res["feil"] = "Fila er merkt som eit fargebilete, og det er uklart kva band som er høgder. Ingen høgder blir lesne."
+            return res
+        try:
+            if _berre_8bit(_prove(tf, p, hb), nod):
+                res["feil"] = (f"Band {hb + 1} ser ut som ein fargekanal (berre heiltal 0–255), ikkje høgder. Ingen høgder blir lesne. "
+                               "Merk høgdebandet med skildring «Height» eller lagre høgdene i eiga fil.")
+                return res
+            farge_ok = all(b is not None for b in fb[:3]) and all(_berre_8bit(_prove(tf, p, b)) for b in fb[:3])
+        except Exception as e:
+            res["feil"] = f"Kunne ikkje lese banda i fila: {e}"
+            return res
+        res["hogd"] = (i, hb)
+        if farge_ok and res["farge"] is None:
+            res["farge"] = {"side": i, "band": [b for b in fb if b is not None], "flyttal": True}
+        elif spp > 1:
+            res["merk"].append(f"Berre band {hb + 1} (høgder) blir brukt – dei andre banda er ikkje fargar.")
+    return res
+
 
 
 def analyse_geotiff(path, window=None, filename=""):
@@ -135,9 +247,27 @@ def analyse_geotiff(path, window=None, filename=""):
     except Exception as e:
         return None, info, [f"Kunne ikkje lese fila som GeoTIFF: {e}"], warns
     with tf:
-        page = tf.pages[0]
-        tags = {t.code: t.value for t in page.tags.values()}
-        H, W = page.shape[:2]
+        # v1.6.219: finn høgdesida og høgdebandet (før: alltid side 0 og band 0 – fargar kunne bli lesne som høgder)
+        kl = klassifiser_geotiff(tf)
+        info["farge"] = kl["farge"]
+        if kl["feil"]:
+            return None, info, [kl["feil"]], warns
+        if kl["hogd"] is None:
+            if kl["farge"]:
+                return None, info, ["Fila inneheld berre fargar (dronefoto/ortofoto), ikkje høgder. Importer ho under "
+                                    "«Terrengfargar» lenger ned – høgdene kjem frå terrengmodellen du alt har."], warns
+            if "8bit" in kl["merk"]:
+                return None, info, ["Fila ser ut som eit bilete (8-bit), ikkje høgdedata."], warns
+            return None, info, ["Fann ingen høgder i fila."], warns
+        hside, hband = kl["hogd"]
+        page = tf.pages[hside]
+        tags = {t.code: t.value for t in tf.pages[0].tags.values()}
+        tags.update({t.code: t.value for t in page.tags.values()})   # georeferansen kan liggje berre på første side
+        H, W = _hw(page)
+        if kl["farge"]:
+            warns.append("Fila har òg fargar (dronefoto/ortofoto). Dei blir ikkje brukte som høgder – importer dei under "
+                         "«Terrengfargar» om du vil ha dei på kartet.")
+        warns += [m for m in kl["merk"] if m != "8bit"]
         scale, tie = tags.get(33550), tags.get(33922)
         win = None
         if scale and tie:
@@ -159,10 +289,12 @@ def analyse_geotiff(path, window=None, filename=""):
             if info.get("big"):
                 arr = None
             elif win:
-                arr = _read_window(tf, page, *win)
+                arr = _read_window(tf, page, *win, band=hband)
                 warns.append(f"Utsnitt av ei stor fil: {win[3] - win[2]} × {win[1] - win[0]} ruter ({(win[3] - win[2]) * dx0 / 1000:.1f} × {(win[1] - win[0]) * dy0 / 1000:.1f} km).")
             else:
                 arr = page.asarray()
+                if page.samplesperpixel > 1:   # v1.6.219: berre høgdebandet
+                    arr = arr[hband] if page.planarconfig == 2 else arr[..., hband]
         except Exception as e:
             return None, info, [f"Kunne ikkje lese høgdene i fila: {e}"], warns
     if win:  # tiepunktet blir øvre venstre hjørne av utsnittet
@@ -183,9 +315,6 @@ def analyse_geotiff(path, window=None, filename=""):
         else:
             errors.append("Fila manglar koordinatsystem (EUREF89 UTM 32/33) – kan ikkje klippast.")
         return None, info, errors, warns
-    if arr.ndim == 3:
-        arr = arr[..., 0] if arr.shape[-1] <= 4 else arr[0]
-        warns.append("Fila har fleire band – berre det første blir brukt.")
     if arr.ndim != 2:
         return None, info, ["Fila er ikkje eit høgderutenett (feil dimensjonar)."], warns
     if not np.issubdtype(arr.dtype, np.number):

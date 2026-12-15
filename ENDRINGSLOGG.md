@@ -7,6 +7,35 @@ Merke: **Nytt** · **Endra** · **Retta** · **Fjerna** · **Avgjerd** (val som 
 
 ---
 
+## 2026-12-15
+
+### SNOWMAN Snowdeep v1.6.219 – terrengfargar (dronefoto/ortofoto) som eige lag i 2D og 3D
+- **Bakgrunn (eigaren):** ønskte å importere terreng med originale naturfargar (ortofoto, dronekart, georefererte PDF-ar).
+  Fekk «ser ut som eit bilete (8-bit)», «fleire band – berre det første» og «høgdesystem ikkje oppgitt». Bad først om
+  analyse og forslag (prosjektdokumentet «forslag-terrengfargar-ortofoto»), så **«Godkjent: 2D og 3D»** (steg 1–3).
+- **Analyse:** `analyse_geotiff()` las berre side 1 og band 1. Høgder og RGB 8-bit kan ikkje liggje i same TIFF-bilete
+  (same datatype for alle band). Prøvefilene: «fargekart» = berre RGBA (ingen høgder, rutenett frå PDF brent inn);
+  «terreng + originalfargar» = side 1 høgder + side 2 fargar; ortomosaikken (Google Disk, 3,9 GB) = RGBA 2,7 cm, WGS 84 UTM
+  32, LZW i striper utan oversikt – ligg rett mot køyresporet 11.12 innanfor ca. 1 m.
+- **Retta feil:** fem band lagra pikselvis vart lesne som eit rutenett på breidd × 5 der fargar/alfa vart høgder –
+  utan feilmelding (stadfesta med testfil).
+- **Steg 1 (`terrain.py`):** `klassifiser_geotiff()` – alle sider og band; fargar (8 bit, RGB/YCbCr, eller berre heiltal
+  0–255) blir aldri høgder; uklart → ingen høgder. Høgder frå rett side/band (også planar og i store filer via
+  `_read_window(band=)`). Nye meldingar: «Fila inneheld berre fargar … importer under Terrengfargar» og «Fila har òg fargar».
+- **Steg 2 (ny `ortofoto.py`, API, 2D):** fargelag som flisepyramide (WebP, z14–z20, ca. 7 cm) i `data/ortofoto/`. Import
+  i eigen prosess med låg prioritet (les fila éin gong, minnekartlagt mellomlager, reprojisering UTM 32/33 → Web Mercator,
+  valfri forskyving N/Ø). API: `/api/ortho`, `/api/ortho/analyse(_path)`, `/import`, `/update`, `/delete`, `/avbryt`,
+  `/rydd`, fliser på `/ortho/<id>/{z}/{x}/{y}.webp`. Innst. › Terreng › TERRENGFARGAR: liste, PÅ/AV, metning 0–200 %,
+  lysstyrke, kontrast, gjennomsikt, høgdekurver oppå i 3D, tilbake til originalen. Følgjer BAKGRUNN.
+- **Steg 3 (3D):** fotoet blir teikna inn i terrengteksturen og detaljflata (`paintBase`, `dPaint`) frå same fliser
+  (`createImageBitmap`, LRU-mellomlager); ny måling berre når utsnittet blir bytt eller fliser kjem.
+- **Avgjerder:** innstillingane ligg i Innst. › Terreng (ikkje Kart og GNSS som i forslaget) saman med laga. «Kantar» for
+  snødjupne oppå fotoet er ikkje laga – spor og snødjupne ligg alltid oppå. Fordeling frå SNOWMAN Office er eige steg (4).
+- **Testa:** ny `testortofoto.py` (24 sjekkar: høgder byte for byte med og utan fargar, RGB aldri høgder, plassering 3 cm,
+  forskyving, gjennomsiktig kant, bibliotek og stiar); alle 20 pc-testar og Office-testane; nettlesar med simulator over
+  Fjellsætra (2D og 3D, ingen JS-feil); import av 1 GB stripefil medan simulatoren køyrde: 33 s, 210 MB minne, posisjonane
+  uendra (kvart 0,10 s, lengste opphald 0,107 s med og utan import). Manualen 5.1 og TERRAIN-ENGINE.md oppdaterte.
+
 ## 2026-12-11
 
 ### Avgjerd: deling mellom maskinene ventar (VEGEN-VIDARE kap. 6)

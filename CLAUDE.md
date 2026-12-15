@@ -20,6 +20,9 @@
   er prøvd i maskin og verkar (`git push origin <commit>:refs/heads/stabil` – det finst òg ein tagg «stabil» frå utgåva). Vanleg utvikling går til `main`.
 - Test med simulert GNSS før push: `simuler-leica.py` (og `--terreng` + `testterreng.py` for snødjupne mot fasit).
 - Spesifikasjon for terreng: `docs/TERRAIN-ENGINE.md`.
+- **Terrengfargar (2026-12-15, v1.6.219):** fargar (dronefoto/ortofoto) er eige lag (`pc/v1.6/ortofoto.py`,
+  `data/ortofoto/`) og skal aldri inn i høgderutenettet; RGB-verdiar skal aldri kunne bli høgder. Importen går i eigen
+  prosess. Endrar du GeoTIFF-lesinga eller fargelaget: `python3 test/testortofoto.py`.
 - SNOWMAN Base: `base/v1.0/` (eiga versjonsmappe, same reglar). **Berre satellittar og NTRIP** (avgjerd 2026-11-22) –
   ikkje legg andre funksjonar inn i Base. Endringar i casteren skal testast med
   `cd base/v1.0 && python -m unittest discover -s test` – testen brukar NTRIP-klienten i `pc/v1.6`.
